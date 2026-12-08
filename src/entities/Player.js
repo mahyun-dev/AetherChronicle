@@ -40,6 +40,7 @@ export class Player extends Entity {
 
     // 현재 재생 중인 애니메이션 키
     this.currentAnimation = null;
+    this.isPlayingAttack = false;
 
     // 이동 키 상태 추적
     this.movingKeys = {
@@ -50,7 +51,7 @@ export class Player extends Entity {
     };
 
     // 플레이어 스프라이트 생성 (씬에 직접 추가하여 애니메이션 문제 해결)
-    this.sprite = this.scene.add.sprite(0, 0, 'idle_down', 0);
+    this.sprite = this.scene.add.sprite(0, 0, `class_${this.getVisualClass()}`, 0);
     this.sprite.setScale(1);
     // Container에 추가하지 않고 씬에 직접 추가
     // this.add(this.sprite); // 제거
@@ -562,21 +563,19 @@ export class Player extends Entity {
     const angle = Phaser.Math.Angle.Between(this.x, this.y, targetX, targetY);
     const direction = this.getDirectionFromAngle(angle);
 
-    // 공격 애니메이션 재생 전 텍스처 변경
-    this.sprite.setTexture(`attack1_${direction}`);
-    const animKey = `attack1_${direction}`;
+    this.lastMoveDirection = direction;
+    const animKey = this.visualAnimationKey('attack1', direction);
     if (this.scene.anims.exists(animKey)) {
-      const anim = this.sprite.play(animKey);
+      this.isPlayingAttack = true;
       this.currentAnimation = animKey;
-      anim.once('animationcomplete', () => {
-        // 애니메이션 완료 후 idle 텍스처로 돌아감
-        this.sprite.setTexture(`idle_${this.lastMoveDirection}`);
-        this.updateMovement();
+      this.sprite.once('animationcomplete', () => {
+        this.isPlayingAttack = false;
+        this.currentAnimation = null;
+        if (!this.isDead) this.updateMovement();
       });
-    } else {
-      console.error(`[Player] Animation ${animKey} does not exist!`);
+      this.sprite.play(animKey);
     }
-    
+
     // 공격 이펙트 (임시 - 투사체)
     this.createProjectile(angle);
 
@@ -1250,7 +1249,7 @@ export class Player extends Entity {
    * 이동 및 애니메이션 업데이트 (키 입력 기반)
    */
   updateMovement() {
-    if (!this.sprite || !this.sprite.anims) return;
+    if (!this.sprite || !this.sprite.anims || this.isPlayingAttack) return;
 
     // 실제 이동 중인지 확인 (velocity가 0이 아니거나 키 입력이 있는 경우)
     const isMoving = (this.body.velocity.x !== 0 || this.body.velocity.y !== 0) || 
@@ -1285,7 +1284,7 @@ export class Player extends Entity {
       this.lastMoveDirection = direction;
 
       // 애니메이션 재생
-      const animKey = `run_${direction}`;
+      const animKey = this.visualAnimationKey('run', direction);
       if (this.currentAnimation !== animKey && this.scene.anims.exists(animKey)) {
         this.sprite.play(animKey);
         this.currentAnimation = animKey;
@@ -1294,7 +1293,7 @@ export class Player extends Entity {
       // 멈췄을 때 마지막 이동 방향
       direction = this.lastMoveDirection || 'down';
       // 애니메이션 재생
-      const animKey = `idle_${direction}`;
+      const animKey = this.visualAnimationKey('idle', direction);
       if (this.currentAnimation !== animKey && this.scene.anims.exists(animKey)) {
         this.sprite.play(animKey);
         this.currentAnimation = animKey;
@@ -1316,244 +1315,35 @@ export class Player extends Entity {
   /**
    * 애니메이션 생성 (각 동작별 별도 이미지 파일 사용)
    */
-  createAnimations(scene) {
-    // Idle 애니메이션 (각 방향별)
-    scene.anims.create({
-      key: 'idle_down',
-      frames: [
-        { key: 'idle_down', frame: 0 },
-        { key: 'idle_down', frame: 1 },
-        { key: 'idle_down', frame: 2 },
-        { key: 'idle_down', frame: 3 },
-        { key: 'idle_down', frame: 4 },
-        { key: 'idle_down', frame: 5 },
-        { key: 'idle_down', frame: 6 },
-        { key: 'idle_down', frame: 7 }
-      ],
-      frameRate: 4,
-      repeat: -1
-    });
-    scene.anims.create({
-      key: 'idle_left',
-      frames: [
-        { key: 'idle_left', frame: 0 },
-        { key: 'idle_left', frame: 1 },
-        { key: 'idle_left', frame: 2 },
-        { key: 'idle_left', frame: 3 },
-        { key: 'idle_left', frame: 4 },
-        { key: 'idle_left', frame: 5 },
-        { key: 'idle_left', frame: 6 },
-        { key: 'idle_left', frame: 7 }
-      ],
-      frameRate: 4,
-      repeat: -1
-    });
-    scene.anims.create({
-      key: 'idle_right',
-      frames: [
-        { key: 'idle_right', frame: 0 },
-        { key: 'idle_right', frame: 1 },
-        { key: 'idle_right', frame: 2 },
-        { key: 'idle_right', frame: 3 },
-        { key: 'idle_right', frame: 4 },
-        { key: 'idle_right', frame: 5 },
-        { key: 'idle_right', frame: 6 },
-        { key: 'idle_right', frame: 7 }
-      ],
-      frameRate: 4,
-      repeat: -1
-    });
-    scene.anims.create({
-      key: 'idle_up',
-      frames: [
-        { key: 'idle_up', frame: 0 },
-        { key: 'idle_up', frame: 1 },
-        { key: 'idle_up', frame: 2 },
-        { key: 'idle_up', frame: 3 },
-        { key: 'idle_up', frame: 4 },
-        { key: 'idle_up', frame: 5 },
-        { key: 'idle_up', frame: 6 },
-        { key: 'idle_up', frame: 7 }
-      ],
-      frameRate: 4,
-      repeat: -1
-    });
-
-    // Run 애니메이션 (각 방향별)
-    scene.anims.create({
-      key: 'run_down',
-      frames: [
-        { key: 'run_down', frame: 0 },
-        { key: 'run_down', frame: 1 },
-        { key: 'run_down', frame: 0 },
-        { key: 'run_down', frame: 2 }
-      ],
-      frameRate: 8,
-      repeat: -1
-    });
-    scene.anims.create({
-      key: 'run_left',
-      frames: [
-        { key: 'run_left', frame: 0 },
-        { key: 'run_left', frame: 1 },
-        { key: 'run_left', frame: 0 },
-        { key: 'run_left', frame: 2 }
-      ],
-      frameRate: 8,
-      repeat: -1
-    });
-    scene.anims.create({
-      key: 'run_right',
-      frames: [
-        { key: 'run_right', frame: 0 },
-        { key: 'run_right', frame: 1 },
-        { key: 'run_right', frame: 0 },
-        { key: 'run_right', frame: 2 }
-      ],
-      frameRate: 8,
-      repeat: -1
-    });
-    scene.anims.create({
-      key: 'run_up',
-      frames: [
-        { key: 'run_up', frame: 0 },
-        { key: 'run_up', frame: 1 },
-        { key: 'run_up', frame: 0 },
-        { key: 'run_up', frame: 2 }
-      ],
-      frameRate: 8,
-      repeat: -1
-    });
-
-    // Attack1 애니메이션 (각 방향별)
-    scene.anims.create({
-      key: 'attack1_down',
-      frames: [
-        { key: 'attack1_down', frame: 0 },
-        { key: 'attack1_down', frame: 1 },
-        { key: 'attack1_down', frame: 2 },
-        { key: 'attack1_down', frame: 3 },
-        { key: 'attack1_down', frame: 4 },
-        { key: 'attack1_down', frame: 5 },
-        { key: 'attack1_down', frame: 6 },
-        { key: 'attack1_down', frame: 7 }
-      ],
-      frameRate: 12,
-      repeat: 0
-    });
-    scene.anims.create({
-      key: 'attack1_left',
-      frames: [
-        { key: 'attack1_left', frame: 0 },
-        { key: 'attack1_left', frame: 1 },
-        { key: 'attack1_left', frame: 2 },
-        { key: 'attack1_left', frame: 3 },
-        { key: 'attack1_left', frame: 4 },
-        { key: 'attack1_left', frame: 5 },
-        { key: 'attack1_left', frame: 6 },
-        { key: 'attack1_left', frame: 7 }
-      ],
-      frameRate: 12,
-      repeat: 0
-    });
-    scene.anims.create({
-      key: 'attack1_right',
-      frames: [
-        { key: 'attack1_right', frame: 0 },
-        { key: 'attack1_right', frame: 1 },
-        { key: 'attack1_right', frame: 2 },
-        { key: 'attack1_right', frame: 3 },
-        { key: 'attack1_right', frame: 4 },
-        { key: 'attack1_right', frame: 5 },
-        { key: 'attack1_right', frame: 6 },
-        { key: 'attack1_right', frame: 7 }
-      ],
-      frameRate: 12,
-      repeat: 0
-    });
-    scene.anims.create({
-      key: 'attack1_up',
-      frames: [
-        { key: 'attack1_up', frame: 0 },
-        { key: 'attack1_up', frame: 1 },
-        { key: 'attack1_up', frame: 2 },
-        { key: 'attack1_up', frame: 3 },
-        { key: 'attack1_up', frame: 4 },
-        { key: 'attack1_up', frame: 5 },
-        { key: 'attack1_up', frame: 6 },
-        { key: 'attack1_up', frame: 7 }
-      ],
-      frameRate: 12,
-      repeat: 0
-    });
-
-    // Attack2 애니메이션 (비활성화: 나중에 구현 예정)
-    // scene.anims.create({
-    //   key: 'attack2_down',
-    //   frames: [
-    //     { key: 'attack2_down', frame: 0 },
-    //     { key: 'attack2_down', frame: 1 },
-    //     { key: 'attack2_down', frame: 2 },
-    //     { key: 'attack2_down', frame: 3 },
-    //     { key: 'attack2_down', frame: 4 },
-    //     { key: 'attack2_down', frame: 5 },
-    //     { key: 'attack2_down', frame: 6 },
-    //     { key: 'attack2_down', frame: 7 }
-    //   ],
-    //   frameRate: 12,
-    //   repeat: 0
-    // });
-    // scene.anims.create({
-    //   key: 'attack2_left',
-    //   frames: [
-    //     { key: 'attack2_left', frame: 0 },
-    //     { key: 'attack2_left', frame: 1 },
-    //     { key: 'attack2_left', frame: 2 },
-    //     { key: 'attack2_left', frame: 3 },
-    //     { key: 'attack2_left', frame: 4 },
-    //     { key: 'attack2_left', frame: 5 },
-    //     { key: 'attack2_left', frame: 6 },
-    //     { key: 'attack2_left', frame: 7 }
-    //   ],
-    //   frameRate: 12,
-    //   repeat: 0
-    // });
-    // scene.anims.create({
-    //   key: 'attack2_right',
-    //   frames: [
-    //     { key: 'attack2_right', frame: 0 },
-    //     { key: 'attack2_right', frame: 1 },
-    //     { key: 'attack2_right', frame: 2 },
-    //     { key: 'attack2_right', frame: 3 },
-    //     { key: 'attack2_right', frame: 4 },
-    //     { key: 'attack2_right', frame: 5 },
-    //     { key: 'attack2_right', frame: 6 },
-    //     { key: 'attack2_right', frame: 7 }
-    //   ],
-    //   frameRate: 12,
-    //   repeat: 0
-    // });
-    // scene.anims.create({
-    //   key: 'attack2_up',
-    //   frames: [
-    //     { key: 'attack2_up', frame: 0 },
-    //     { key: 'attack2_up', frame: 1 },
-    //     { key: 'attack2_up', frame: 2 },
-    //     { key: 'attack2_up', frame: 3 },
-    //     { key: 'attack2_up', frame: 4 },
-    //     { key: 'attack2_up', frame: 5 },
-    //     { key: 'attack2_up', frame: 6 },
-    //     { key: 'attack2_up', frame: 7 }
-    //   ],
-    //   frameRate: 12,
-    //   repeat: 0
-    // });
+  getVisualClass() {
+    return this.characterClass === 'fusionist' ? 'mage' :
+      ['warrior', 'archer', 'mage', 'rogue'].includes(this.characterClass) ? this.characterClass : 'warrior';
   }
 
-  /**
-   * 기본 HP/MP 자동 재생 적용
-   * @param {number} delta - 프레임 경과 시간 (ms)
-   */
+  visualAnimationKey(action, direction) {
+    return `class_${this.getVisualClass()}_${action}_${direction}`;
+  }
+
+  createAnimations(scene) {
+    const actions = ['idle', 'run', 'attack1'];
+    const directions = ['down', 'left', 'right', 'up'];
+    for (const key of ['warrior', 'archer', 'mage', 'rogue']) {
+      for (let a = 0; a < actions.length; a++) {
+        for (let d = 0; d < directions.length; d++) {
+          const name = `class_${key}_${actions[a]}_${directions[d]}`;
+          if (scene.anims.exists(name)) continue;
+          const start = (a * 4 + d) * 8;
+          scene.anims.create({
+            key: name,
+            frames: scene.anims.generateFrameNumbers(`class_${key}`, { start, end: start + 7 }),
+            frameRate: [4, 10, 12][a],
+            repeat: a === 2 ? 0 : -1
+          });
+        }
+      }
+    }
+  }
+
   applyBasicRegeneration(delta) {
     // 초당 1 HP, 2 MP 기본 재생 (레벨에 따라 증가 가능)
     const hpRegenRate = 1; // 초당 1 HP
