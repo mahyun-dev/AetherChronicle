@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GameConfig } from '../config/GameConfig.js';
 import { SaveManager } from '../managers/SaveManager.js';
 
 /**
@@ -47,7 +48,7 @@ export class MainMenuScene extends Phaser.Scene {
     });
 
     // 버전 표시
-    this.add.text(10, height - 30, 'v0.1.0 - Phase 1 프로토타입', {
+    this.add.text(10, height - 30, `v${GameConfig.VERSION} · ${typeof __BUILD_SHA__ === 'string' ? __BUILD_SHA__ : 'local'}`, {
       font: '14px Arial',
       fill: '#666666'
     });

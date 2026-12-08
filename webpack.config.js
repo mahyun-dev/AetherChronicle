@@ -1,4 +1,5 @@
 const path = require('path');
+const webpack = require('webpack');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 
@@ -8,7 +9,7 @@ module.exports = {
     path: path.resolve(__dirname, 'dist'),
     filename: 'bundle.[contenthash].js',
     clean: true,
-    publicPath: process.env.NODE_ENV === 'production' ? '/AetherChronicle/' : '/'
+    publicPath: 'auto'
   },
   devServer: {
     static: {
@@ -19,6 +20,7 @@ module.exports = {
     hot: true
   },
   plugins: [
+    new webpack.DefinePlugin({ __BUILD_SHA__: JSON.stringify((process.env.GITHUB_SHA || 'local').slice(0, 7)) }),
     new HtmlWebpackPlugin({
       template: './index.html',
       title: 'Aether Chronicle',
