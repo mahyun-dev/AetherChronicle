@@ -256,41 +256,18 @@ export class Monster extends Entity {
    * 상태에 따른 애니메이션 업데이트
    */
   updateAnimation() {
-    // spritesheet이 없는 경우 애니메이션 처리하지 않음
-    if (!this.hasSprite) return;
-    
-    const spriteKey = this.extractMonsterId();
-    let animationKey = '';
-    
-    // 상태에 따라 애니메이션 결정
-    switch (this.state) {
-      case 'chase':
-        if (this.monsterType === '슬라임') {
-          animationKey = `${spriteKey}_walk_${this.lastMoveDirection}`;
-        } else {
-          animationKey = `${spriteKey}_walk`;
-        }
-        break;
-      case 'attack':
-        animationKey = `${spriteKey}_attack`;
-        break;
-      case 'idle':
-      default:
-        if (this.monsterType === '슬라임') {
-          animationKey = `${spriteKey}_idle_${this.lastMoveDirection}`;
-        } else {
-          animationKey = `${spriteKey}_idle`;
-        }
-        break;
-    }
-    
-    // 현재 재생 중인 애니메이션과 다르면 전환
-    if (this.scene.anims.exists(animationKey) && (!this.sprite.anims.currentAnim || this.sprite.anims.currentAnim.key !== animationKey)) {
-      console.log(`[Monster] ${this.monsterType} switching to animation: ${animationKey}`);
-      this.sprite.play(animationKey);
-    }
+    if (!this.hasSprite || this.isDead) return;
+    const key = this.extractMonsterId();
+    const moving = this.state === 'chase' || this.state === 'return' ||
+      Math.abs(this.body.velocity.x) + Math.abs(this.body.velocity.y) > 1;
+    const state = this.state === 'attack' ? 'attack' : moving ? 'walk' : 'idle';
+    // Frames are authored facing front/left; mirror for the opposite side.
+    if (this.lastMoveDirection === 'left') this.sprite.setFlipX(false);
+    else if (this.lastMoveDirection === 'right') this.sprite.setFlipX(true);
+    const anim = `${key}_${state}`;
+    if (this.scene.anims.exists(anim)) this.sprite.play(anim, true);
   }
-  
+
   /**
    * 대상에서 후퇴
    */
@@ -674,7 +651,7 @@ export class Monster extends Entity {
       '고블린 전사': 'goblin_warrior',
       '하피': 'harpy',
       '오거': 'ogre',
-      '황금 그리폰': 'golden_griffon'
+      '황금 그리폰': 'golden_gryphon'
     };
     
     return typeMap[this.monsterType] || this.monsterType.toLowerCase();
@@ -684,106 +661,26 @@ export class Monster extends Entity {
    * 몬스터 애니메이션 생성
    */
   createAnimations() {
-    // spritesheet이 없는 경우 애니메이션 생성하지 않음
     if (!this.hasSprite) return;
-    
-    const spriteKey = this.extractMonsterId();
-    
-    // spritesheet이 로드되었는지 확인
-    if (this.scene.textures.exists(spriteKey)) {
-      // 몬스터 타입별 애니메이션 설정 (프레임 수와 사이즈가 다름)
-      
-      if (this.monsterType === '슬라임') {
-        // 슬라임: 방향별 애니메이션 (각 방향당 4프레임)
-        const directions = ['down', 'left', 'right', 'up'];
-        directions.forEach((dir, index) => {
-          const startFrame = index * 4;
-          
-          // idle 애니메이션
-          if (!this.scene.anims.exists(`${spriteKey}_idle_${dir}`)) {
-            this.scene.anims.create({
-              key: `${spriteKey}_idle_${dir}`,
-              frames: this.scene.anims.generateFrameNumbers(spriteKey, { start: startFrame, end: startFrame + 3 }),
-              frameRate: 4,
-              repeat: -1
-            });
-          }
-          
-          // walk 애니메이션
-          if (!this.scene.anims.exists(`${spriteKey}_walk_${dir}`)) {
-            this.scene.anims.create({
-              key: `${spriteKey}_walk_${dir}`,
-              frames: this.scene.anims.generateFrameNumbers(spriteKey, { start: startFrame + 16, end: startFrame + 19 }),
-              frameRate: 6,
-              repeat: -1
-            });
-          }
-        });
-      } else {
-        // 늑대 등 다른 몬스터들: 단일 방향 애니메이션
-        if (!this.scene.anims.exists(`${spriteKey}_idle`)) {
-          this.scene.anims.create({
-            key: `${spriteKey}_idle`,
-            frames: this.scene.anims.generateFrameNumbers(spriteKey, { start: 0, end: 0 }),
-            frameRate: 6,
-            repeat: -1
-          });
-        }
-        
-        if (!this.scene.anims.exists(`${spriteKey}_walk`)) {
-          this.scene.anims.create({
-            key: `${spriteKey}_walk`,
-            frames: this.scene.anims.generateFrameNumbers(spriteKey, { start: 0, end: 5 }),
-            frameRate: 6,
-            repeat: -1
-          });
-        }
-      }
-      
-      // attack 애니메이션 [6-8] (나중에 사용 가능)
-      if (!this.scene.anims.exists(`${spriteKey}_attack`)) {
+    const key = this.extractMonsterId();
+    const ranges = [
+      ['idle', 0, 3, 5, -1],
+      ['walk', 4, 7, 8, -1],
+      ['attack', 8, 9, 7, 0]
+    ];
+    for (const [state, start, end, frameRate, repeat] of ranges) {
+      const anim = `${key}_${state}`;
+      if (!this.scene.anims.exists(anim)) {
         this.scene.anims.create({
-          key: `${spriteKey}_attack`,
-          frames: this.scene.anims.generateFrameNumbers(spriteKey, { start: 6, end: 8 }),
-          frameRate: 8,
-          repeat: 0  // 공격은 한 번만
+          key: anim,
+          frames: this.scene.anims.generateFrameNumbers(key, { start, end }),
+          frameRate, repeat
         });
-      }
-      
-      // damaged 애니메이션 [9-11] (나중에 사용 가능)
-      if (!this.scene.anims.exists(`${spriteKey}_damaged`)) {
-        this.scene.anims.create({
-          key: `${spriteKey}_damaged`,
-          frames: this.scene.anims.generateFrameNumbers(spriteKey, { start: 9, end: 11 }),
-          frameRate: 10,
-          repeat: 0
-        });
-      }
-      
-      // death 애니메이션 [12] (나중에 사용 가능)
-      if (!this.scene.anims.exists(`${spriteKey}_death`)) {
-        this.scene.anims.create({
-          key: `${spriteKey}_death`,
-          frames: this.scene.anims.generateFrameNumbers(spriteKey, { start: 12, end: 12 }),
-          frameRate: 4,
-          repeat: 0
-        });
-      }
-      
-      // 초기 애니메이션 재생 (기본 방향)
-      this.sprite.play(this.monsterType === '슬라임' ? `${spriteKey}_idle_down` : `${spriteKey}_idle`);
-    } else {
-      // 단일 이미지인 경우 tint 적용 (spritesheet이 없는 경우)
-      // config.color가 있으면 적용
-      if (this.config && this.config.color) {
-        this.sprite.setTint(this.config.color);
       }
     }
+    this.sprite.play(`${key}_idle`);
   }
 
-  /**
-   * 각도로부터 방향 결정
-   */
   getDirectionFromAngle(angle) {
     const degrees = Phaser.Math.RadToDeg(angle);
     if (degrees >= -45 && degrees < 45) return 'right';

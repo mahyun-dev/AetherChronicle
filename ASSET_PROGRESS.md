@@ -1,0 +1,3 @@
+# Monster artwork integration (2026-12-08)
+
+The seven sheets in assets/images/characters/monsters were extracted from the approved concept art, isolated with transparent backgrounds, aligned, and optimized for the existing Phaser loader. They contain 10 frames per sheet: 0–3 idle, 4–7 walk/fly, 8–9 attack. Slime, wolf, goblin, goblin warrior: 32x32; harpy, ogre, golden gryphon: 48x48. Side-facing art uses horizontal mirroring; complete four-direction motion, hit and disappearance animations and independent VFX remain future work. Previous external sprites are retained in the repository but are no longer loaded for these monsters. The low-detail warrior test and whole design boards are not runtime assets.

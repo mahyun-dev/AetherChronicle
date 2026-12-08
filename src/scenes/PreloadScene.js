@@ -214,12 +214,13 @@ export class PreloadScene extends Phaser.Scene {
     });
     // Animation keys are registered exactly once as spritesheets.
 
-    // 몬스터 스프라이트
-    this.load.spritesheet('slime', 'assets/images/characters/slime.png', {
-      frameWidth: 32, frameHeight: 32
-    });
-    this.load.spritesheet('wolf', 'assets/images/characters/wolf.png', {
-      frameWidth: 32, frameHeight: 32
+    // Original concept-derived monster atlas strips, 10 frames each.
+    const monsters = { slime: 32, wolf: 32, goblin: 32, goblin_warrior: 32, harpy: 48, ogre: 48, golden_gryphon: 48 };
+    Object.entries(monsters).forEach(([key, size]) => {
+      const file = key === 'golden_gryphon' ? 'golden_griffon' : key;
+      this.load.spritesheet(key, `assets/images/characters/monsters/${file}.png`, {
+        frameWidth: size, frameHeight: size, endFrame: 9
+      });
     });
 
     // 마법사 공격 효과
