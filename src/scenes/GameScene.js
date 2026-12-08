@@ -877,9 +877,11 @@ export class GameScene extends Phaser.Scene {
       if (typeof color === 'undefined') {
         color = 0xFFFFFF;
       }
-      // 기존 알림 제거
-      if (this.notificationText) {
+      if(this.notificationTimer)this.notificationTimer.remove(false);
+      if(this.notificationText){
+        this.tweens.killTweensOf(this.notificationText);
         this.notificationText.destroy();
+        this.notificationText=null;
       }
 
       const width = this.cameras.main.width;
@@ -896,21 +898,13 @@ export class GameScene extends Phaser.Scene {
       if(this.notificationTimer)this.notificationTimer.remove(false);
       this.notificationText.setDepth(3000);
 
-      // 3초 후 자동 제거
-      this.notificationTimer=this.time.delayedCall(3000, () => {
-        if (this.notificationText) {
-          this.tweens.add({
-            targets: this.notificationText,
-            alpha: 0,
-            duration: 500,
-            onComplete: () => {
-              if (this.notificationText) {
-                this.notificationText.destroy();
-                this.notificationText = null;
-              }
-            }
-          });
-        }
+      const text=this.notificationText;
+      this.notificationTimer=this.time.delayedCall(3000,()=>{
+        if(!text.scene||this.notificationText!==text)return;
+        this.tweens.add({targets:text,alpha:0,duration:500,onComplete:()=>{
+          if(text.scene)text.destroy();
+          if(this.notificationText===text)this.notificationText=null;
+        }});
       });
   }
 }
