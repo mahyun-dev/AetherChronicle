@@ -3,6 +3,8 @@ import { Player } from '../entities/Player.js';
 import { Slime, Wolf, Goblin, GoblinWarrior, Harpy, Ogre, GoldenGryphon } from '../entities/Monster.js';
 import { DroppedItem, Item } from '../entities/Item.js';
 import { Equipment } from '../entities/Equipment.js';
+import { SaveManager } from '../managers/SaveManager.js';
+import { GameConfig } from '../config/GameConfig.js';
 import { DataManager } from '../managers/DataManager.js';
 import { FusionUI } from '../ui/FusionUI.js';
 import { FusionSkillUI } from '../ui/FusionSkillUI.js';
@@ -29,12 +31,14 @@ export class GameScene extends Phaser.Scene {
     // DataManager 초기화
     this.dataManager = DataManager.getInstance();
 
-    // 타일맵 로드
-    this.loadTilemap(this.currentMap);
+    const resume = this.registry.get('resumeSave');
+    this.registry.remove('resumeSave');
+    this.loadTilemap(resume?.currentMap || 'town');
 
     // 플레이어 생성 (선택된 클래스 사용)
     const selectedClass = this.registry.get('selectedClass') || 'warrior';
-    this.player = new Player(this, width / 2, height / 2, selectedClass);
+    this.player = new Player(this, Math.min(width / 2, this.actualMapWidth / 2), Math.min(height / 2, this.actualMapHeight / 2), selectedClass, Boolean(resume && resume.version === 2));
+    if (resume) SaveManager.restore(this, resume);
 
     // 카메라가 플레이어를 따라가도록 설정
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
@@ -69,6 +73,7 @@ export class GameScene extends Phaser.Scene {
 
     // 입력 설정 (ESC만, 나머지는 Player 클래스에서 처리)
     this.setupInput();
+    this.time.addEvent({ delay: GameConfig.AUTO_SAVE_INTERVAL, loop: true, callback: () => this.saveGame(true) });
 
     // FusionUI 초기화 (융합술사 전용) - Player 초기화 완료 후
     this.time.delayedCall(1000, () => {
@@ -441,8 +446,8 @@ export class GameScene extends Phaser.Scene {
 
     // 불러오기 버튼
     const [loadBg, loadText] = this.createSettingsButton(centerX - 960, centerY + buttonYStart + buttonSpacing * 2 - 430, '📁 불러오기', buttonWidth, buttonHeight, () => {
-      console.log('불러오기 버튼 클릭 (구현 예정)');
-      this.showNotification('불러오기 기능은 준비 중입니다');
+      if (!SaveManager.read()) { this.showNotification('저장된 데이터가 없습니다.'); return; }
+      if (confirm('마지막 저장으로 돌아가시겠습니까? 메인 메뉴에서 이어하기를 선택하세요.')) window.location.reload();
     });
     this.settingsMenu.add(loadBg);
     this.settingsMenu.add(loadText);
@@ -506,28 +511,10 @@ export class GameScene extends Phaser.Scene {
   /**
    * 게임 저장
    */
-  saveGame() {
-    try {
-      // 간단한 저장 데이터 (실제로는 더 많은 데이터 저장 필요)
-      const saveData = {
-        player: {
-          x: this.player.x,
-          y: this.player.y,
-          hp: this.player.hp,
-          mp: this.player.mp,
-          exp: this.player.exp
-        },
-        currentMap: this.currentMap,
-        timestamp: Date.now()
-      };
-
-      localStorage.setItem('aetherChronicle_save', JSON.stringify(saveData));
-      this.showNotification('게임이 저장되었습니다!', 0x4CAF50);
-      console.log('[GameScene] 게임 저장 완료');
-    } catch (error) {
-      console.error('[GameScene] 저장 실패:', error);
-      this.showNotification('저장 실패!', 0xF44336);
-    }
+  saveGame(silent = false) {
+    const ok = SaveManager.write(this);
+    if (!silent) this.showNotification(ok ? '게임이 저장되었습니다!' : '저장할 수 없습니다.', ok ? 0x4CAF50 : 0xF44336);
+    return ok;
   }
 
   /**
@@ -537,7 +524,7 @@ export class GameScene extends Phaser.Scene {
     this.hideSettingsMenu();
     // 게임 종료 확인
     if (confirm('정말 게임을 종료하시겠습니까?')) {
-      // 브라우저의 경우 페이지를 새로고침하거나 메인 메뉴로 돌아감
+      if (!this.player.isDead && !this.saveGame(true) && !confirm('저장에 실패했습니다. 종료할까요?')) return;
       window.location.reload();
     }
   }
@@ -551,8 +538,8 @@ export class GameScene extends Phaser.Scene {
       console.log('[GameScene] 마을에서는 몬스터를 생성하지 않습니다');
       return;
     }
-    const mapWidth = this.map ? this.map.widthInPixels : this.cameras.main.width * 2;
-    const mapHeight = this.map ? this.map.heightInPixels : this.cameras.main.height * 2;
+    const mapWidth = this.actualMapWidth || this.cameras.main.width * 2;
+    const mapHeight = this.actualMapHeight || this.cameras.main.height * 2;
     const centerX = mapWidth / 2;
     const centerY = mapHeight / 2;
 

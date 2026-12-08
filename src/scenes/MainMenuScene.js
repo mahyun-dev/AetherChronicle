@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { SaveManager } from '../managers/SaveManager.js';
 
 /**
  * MainMenuScene - 메인 메뉴 씬
@@ -95,6 +96,8 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   startNewGame() {
+    if (SaveManager.read() && !window.confirm('새 게임을 시작하면 다음 저장 시 기존 진행 상황이 교체됩니다. 계속할까요?')) return;
+    this.registry.remove('resumeSave');
     console.log('[MainMenuScene] 새 게임 시작');
     
     // 캐릭터 선택 씬으로 이동
@@ -102,16 +105,16 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   continueGame() {
-    console.log('[MainMenuScene] 이어하기');
-    
-    // TODO: 저장 데이터 확인 및 로드
-    const hasSaveData = false; // 임시
-    
-    if (hasSaveData) {
-      this.scene.start('GameScene');
-      this.scene.launch('UIScene');
-    } else {
-      console.log('저장된 데이터가 없습니다.');
+    const save = SaveManager.read();
+    if (!save) {
+      const msg = this.add.text(this.cameras.main.width / 2, this.cameras.main.height - 55,
+        '저장된 게임이 없습니다.', {font: '18px Arial', color: '#FFD700'}).setOrigin(0.5);
+      this.time.delayedCall(2000, () => msg.destroy());
+      return;
     }
+    this.registry.set('resumeSave', save);
+    this.registry.set('selectedClass', save.player.characterClass);
+    this.scene.start('GameScene');
+    this.scene.launch('UIScene');
   }
 }

@@ -5,7 +5,9 @@ import { InventoryManager } from '../managers/InventoryManager.js';
 import { QuestManager } from '../managers/QuestManager.js';
 import { createSkill } from './Skill.js';
 import { DataManager } from '../managers/DataManager.js';
-import { EquipmentManager } from './Equipment.js';
+import { Equipment, EquipmentManager } from './Equipment.js';
+import { Item } from './Item.js';
+import { GameConfig } from '../config/GameConfig.js';
 import { EquipmentEffects } from './EquipmentEffects.js';
 
 /**
@@ -17,10 +19,10 @@ export class Player extends Entity {
      * @type {'down'|'up'|'left'|'right'}
      */
     lastMoveDirection = 'down';
-  constructor(scene, x, y, characterClass = 'warrior') {
+  constructor(scene, x, y, characterClass = 'warrior', restoring = false) {
     super(scene, x, y, {
       maxHp: 100,
-      maxMp: 1000, // 테스트용으로 높게 설정
+      maxMp: GameConfig.DEBUG_STARTER_PACK ? 1000 : GameConfig.PLAYER.BASE_MP,
       speed: 200,
       attack: 15,
       defense: 5,
@@ -29,14 +31,14 @@ export class Player extends Entity {
 
     this.characterClass = characterClass;
     this.hasFusionistClassChange = false; // 퓨전리스트 전직 확인 플래그
-    this.level = 50; 
+    this.level = GameConfig.DEBUG_STARTER_PACK ? 50 : 1; 
     this.stats.level = this.level; // stats.level도 동기화
     this.exp = 0;
     this.gold = 0;
-    this.statPoints = 1000; // 레벨업 시 얻는 스탯 포인트
+    this.statPoints = GameConfig.DEBUG_STARTER_PACK ? 1000 : 0; // 레벨업 시 얻는 스탯 포인트
 
     // 테스트용 지능 스탯 설정
-    this.stats.int = 99;
+    if (GameConfig.DEBUG_STARTER_PACK) this.stats.int = 99;
 
     // 현재 재생 중인 애니메이션 키
     this.currentAnimation = null;
@@ -127,7 +129,7 @@ export class Player extends Entity {
     };
     
     // 초기 장비 지급 (테스트용)
-    this.giveStarterEquipment();
+    if (!restoring) this.giveStarterEquipment();
     
     // 퀘스트 로드
     this.questManager.loadQuests();
@@ -164,45 +166,27 @@ export class Player extends Entity {
    * 초기 장비 지급
    */
   giveStarterEquipment() {
-    const dataManager = DataManager.getInstance();
-    // Equipment는 상단 import 사용, Item만 require
-    const { Item } = require('./Item.js');
-
-    // 모든 장비 지급 (테스트용)
-    const allEquipments = dataManager.getAllEquipments ? dataManager.getAllEquipments() : Object.values(dataManager.equipments || {});
-    const { Equipment } = require('./Equipment.js');
-    allEquipments.forEach(eqData => {
-      const eq = new Equipment(eqData);
-      this.inventory.addItem(eq);
-    });
-
-    // 공통 아이템 지급 (테스트용)
-    const stoneData = dataManager.getItem('enhancement_stone_basic');
-    const hpData = dataManager.getItem('potion_hp_small');
-    const mpData = dataManager.getItem('potion_mp_small');
-
-    if (stoneData) {
-      const stone = new Item(stoneData);
-      stone.quantity = 100;
-      this.inventory.addItem(stone);
+    const dm = DataManager.getInstance();
+    const weapons = { warrior: 'sword_iron', archer: 'bow_hunting', mage: 'staff_apprentice', rogue: 'dagger_rusty', fusionist: 'staff_apprentice' };
+    const gear = GameConfig.DEBUG_STARTER_PACK ? dm.getAllEquipments() :
+      [weapons[this.characterClass], 'armor_cloth', 'boots_leather'].map(id => dm.getEquipment(id)).filter(Boolean);
+    for (const data of gear) this.inventory.addItem(new Equipment(data), {countForQuest:false});
+    for (const id of ['potion_hp_small','potion_mp_small','enhancement_stone_basic']) {
+      const data = dm.getItem(id);
+      if (!data) continue;
+      const item = new Item(data);
+      item.quantity = GameConfig.DEBUG_STARTER_PACK ? 100 : id === 'enhancement_stone_basic' ? 3 : 5;
+      this.inventory.addItem(item, {countForQuest:false});
     }
-
-    if (hpData) {
-      const potion = new Item(hpData);
-      potion.quantity = 100;
-      this.inventory.addItem(potion);
+    this.gold = GameConfig.DEBUG_STARTER_PACK ? 100000000000 : 100;
+    if (!GameConfig.DEBUG_STARTER_PACK) {
+      for (const type of ['weapon','armor','boots']) {
+        const i = this.inventory.slots.findIndex(item => item?.type === type);
+        if (i >= 0) this.inventory.equipItem(i);
+      }
     }
-
-    if (mpData) {
-      const mp = new Item(mpData);
-      mp.quantity = 100;
-      this.inventory.addItem(mp);
-    }
-
-    // 테스트용 골드 지급
-    this.gold = 100000000000;
   }
-  
+
   /**
    * 스킬 로드
    */

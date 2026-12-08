@@ -18,6 +18,8 @@ export class Quest {
     this.rewards = {
       exp: data.rewards?.exp || 0,
       gold: data.rewards?.gold || 0,
+      classChange: data.rewards?.classChange || null,
+      skillUnlock: data.rewards?.skillUnlock || null,
       items: data.rewards?.items || [] // [{ id, quantity }]
     };
     

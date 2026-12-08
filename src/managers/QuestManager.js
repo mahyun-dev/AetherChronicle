@@ -60,6 +60,7 @@ export class QuestManager {
    * 퀘스트 수락 가능 여부
    */
   canAcceptQuest(quest) {
+    if (quest.classRestriction && this.player.characterClass !== quest.classRestriction) return false;
     // 이미 진행 중이거나 완료한 퀘스트인지 확인
     if (this.isQuestActive(quest.id) || this.isQuestCompleted(quest.id)) {
       return false;

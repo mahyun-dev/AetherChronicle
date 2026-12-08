@@ -8,6 +8,7 @@ export const GameConfig = {
   
   // 디버그 모드
   DEBUG_MODE: false,
+  DEBUG_STARTER_PACK: false, // Enable only for local development/testing.
   
   // 청크 설정
   CHUNK_SIZE: 1024,
