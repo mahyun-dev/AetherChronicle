@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BossHUD } from '../ui/BossHUD.js';
+import { FIELD_ZONES, projectMinimap } from '../world/FieldZones.js';
 import { InventoryUI } from '../ui/InventoryUI.js';
 import { EquipmentUI } from '../ui/EquipmentUI.js';
 import { EnhancementUI } from '../ui/EnhancementUI.js';
@@ -379,6 +380,8 @@ export class UIScene extends Phaser.Scene {
     // 맵 그래픽 (실제 맵을 축소하여 표시)
     this.minimapMapGraphics = this.add.graphics();
     this.minimapContainer.add(this.minimapMapGraphics);
+    this.minimapBoss=this.add.rectangle(0,0,9,9,0xffd365).setAngle(45).setStrokeStyle(1,0x23172a).setVisible(false);
+    this.minimapContainer.add(this.minimapBoss);
     
     // 플레이어 위치 표시 (빨간 점) - 크기 키워서 가시성 향상
     this.minimapPlayer = this.add.circle(0, 0, 6, 0xFF0000, 0.9);
@@ -740,16 +743,24 @@ export class UIScene extends Phaser.Scene {
     // 포탈 표시 업데이트
     if (this.renderedPortalMap !== gameScene.map || this.renderedPortalScale !== scale) {
       this.updateMinimapPortals(gameScene, scale, minimapRadius);
+      this.minimapMapGraphics.clear();
+      if(gameScene.currentMap==='field'){
+        let y=-80;
+        for(const zone of FIELD_ZONES){const h=zone.end/64*160-80-y;this.minimapMapGraphics.fillStyle(zone.color,.24);this.minimapMapGraphics.fillRect(-80,y,160,h);y+=h;}
+      }
       this.renderedPortalMap = gameScene.map;
       this.renderedPortalScale = scale;
     }
     
+    const boss=gameScene.fieldBoss;
+    this.minimapBoss?.setVisible(Boolean(boss?.scene&&!boss.isDead&&gameScene.currentMap==='field'));
+    if(this.minimapBoss?.visible){const p=projectMinimap(boss.x,boss.y,mapWidth,mapHeight);this.minimapBoss.setPosition(p.x,p.y);}
     // 미니맵 텍스트 업데이트 (현재 맵 이름)
     if (this.minimapText) {
       let mapName = gameScene.currentMapName;
       if (mapName === 'town') mapName = '마을';
-      else if (mapName === 'field') mapName = '필드';
-      this.minimapText.setText(mapName);
+      else if (mapName === 'field') mapName = gameScene.activeFieldZone?.name || '필드';
+      if(this.minimapText.text!==mapName)this.minimapText.setText(mapName);
     }
   }
 

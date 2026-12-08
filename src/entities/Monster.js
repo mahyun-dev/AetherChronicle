@@ -3,6 +3,7 @@ import { Entity } from './Entity.js';
 import { DEPTH } from '../config/Constants.js';
 import { GryphonEncounter } from '../boss/GryphonEncounter.js';
 import { selectReward } from '../boss/GryphonPatterns.js';
+import { applyRankStats } from '../world/FieldZones.js';
 
 /**
  * Monster - 몬스터 베이스 클래스
@@ -101,6 +102,19 @@ export class Monster extends Entity {
   /**
    * 피해 입음 (공격자를 타겟으로 설정)
    */
+  applyRank(rank){
+    if(!applyRankStats(this,rank))return;
+    const rare=rank==='rare',color=rare?0xc691ff:0xffcc78;
+    const halo=this.scene.add.ellipse(0,10,38*this.size,16*this.size,color,.16);
+    halo.setStrokeStyle(1,color,.85);
+    this.addAt(halo,0);
+    const label=this.scene.add.text(0,-40*this.size,(rare?'희귀 ':'정예 ')+this.monsterType,{
+      font:'bold 12px Arial',color:rare?'#ddbbff':'#ffe1a3',stroke:'#171219',strokeThickness:3
+    }).setOrigin(.5);
+    this.add(label);
+    this.updateHealthBar();
+  }
+
   takeDamage(damage, attacker = null) {
     console.log(`[Monster] ${this.monsterType} takeDamage, attacker:`, attacker ? attacker.constructor.name : 'null');
     // 공격자를 타겟으로 설정
@@ -139,6 +153,10 @@ export class Monster extends Entity {
       this.checkPhaseTransition();
     }
     
+    if(this.state==='return'){
+      this.returnToSpawn();
+      return;
+    }
     // 플레이어 찾기
     if (!this.target || this.target.isDead) {
       this.findTarget();
@@ -517,6 +535,8 @@ export class Monster extends Entity {
     
     if (distance < 10) {
       this.stats.hp = this.stats.maxHp;
+      this.state='idle';
+      this.body.setVelocity(0);
       this.updateHealthBar();
     }
   }
@@ -552,6 +572,10 @@ export class Monster extends Entity {
 
       // 드롭 아이템
       this.dropItems(player);
+      if(this.rank==='elite'||this.rank==='rare'){
+        const id=this.rank==='rare'&&this.level>=10?'enhancement_stone_advanced':'enhancement_stone_basic';
+        this.scene.events.emit('item:drop',{itemId:id,x:this.x,y:this.y,quantity:this.rank==='rare'?3:1});
+      }
       if(this.encounter){
         const pool=this.scene.dataManager?.getMonster('golden_gryphon_lv20')?.guaranteedLoot;
         const itemId=selectReward(pool,Math.random());

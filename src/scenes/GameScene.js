@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { SkillCastVFX } from '../render/SkillCastVFX.js';
+import { FIELD_SPAWNS, zoneAt, rankForRoll } from '../world/FieldZones.js';
 import { Player } from '../entities/Player.js';
 import { Slime, Wolf, Goblin, GoblinWarrior, Harpy, Ogre, GoldenGryphon } from '../entities/Monster.js';
 import { DroppedItem, Item } from '../entities/Item.js';
@@ -60,6 +61,7 @@ export class GameScene extends Phaser.Scene {
     this.monsters = this.add.group();
     this.respawnTimers = new Set();
     this.fieldBoss = null;
+    this.activeFieldZone = null;
     this.skillCastVFX = new SkillCastVFX(this);
     this.spawnMonsters();
 
@@ -226,6 +228,7 @@ export class GameScene extends Phaser.Scene {
     // 플레이어 업데이트
     this.player.update(time, delta);
     this.skillCastVFX?.update(delta);
+    this.updateFieldZone();
 
     // 몬스터 업데이트
     this.monsters.getChildren().forEach(monster => {
@@ -280,8 +283,7 @@ export class GameScene extends Phaser.Scene {
     const timer = this.time.delayedCall(delay, () => {
       this.respawnTimers.delete(timer);
       if (this.currentMap !== 'field' || !this.scene.isActive()) return;
-      const next = new MonsterType(this,x,y,level);
-      this.monsters.add(next);
+      this.spawnFieldMonster(MonsterType,x,y,level);
     });
     this.respawnTimers.add(timer);
   }
@@ -562,80 +564,29 @@ export class GameScene extends Phaser.Scene {
    * 몬스터 스폰
    */
   spawnMonsters() {
-    // 마을에서는 몬스터 생성하지 않음
-    if (this.currentMap === 'town') {
-      console.log('[GameScene] 마을에서는 몬스터를 생성하지 않습니다');
-      return;
+    if(this.currentMap!=='field')return;
+    const types={slime:Slime,wolf:Wolf,goblin:Goblin,goblin_warrior:GoblinWarrior,
+      harpy:Harpy,ogre:Ogre,golden_gryphon:GoldenGryphon};
+    const tw=this.map.tileWidth*2,th=this.map.tileHeight*2;
+    for(const [id,level,x,y] of FIELD_SPAWNS){
+      this.spawnFieldMonster(types[id],(x+.5)*tw,(y+.5)*th,level);
     }
-    const mapWidth = this.actualMapWidth || this.cameras.main.width * 2;
-    const mapHeight = this.actualMapHeight || this.cameras.main.height * 2;
-    const centerX = mapWidth / 2;
-    const centerY = mapHeight / 2;
+  }
 
-    // 초보 구역 - 슬라임 5마리 (가까운 곳)
-    for (let i = 0; i < 5; i++) {
-      const angle = (i / 5) * Math.PI * 2;
-      const distance = 200 + Math.random() * 100;
-      const x = centerX + Math.cos(angle) * distance;
-      const y = centerY + Math.sin(angle) * distance;
+  spawnFieldMonster(Type,x,y,level){
+    const monster=new Type(this,x,y,level);
+    monster.applyRank(rankForRoll(Math.random(),monster.isBoss));
+    monster.body.setCollideWorldBounds(true);
+    this.monsters.add(monster);
+    return monster;
+  }
 
-      const slime = new Slime(this, x, y, Phaser.Math.Between(1, 3));
-      this.monsters.add(slime);
-    }
-
-    // 중급 구역 - 늑대 4마리
-    for (let i = 0; i < 4; i++) {
-      const angle = (i / 4) * Math.PI * 2 + 0.5;
-      const distance = 400 + Math.random() * 100;
-      const x = centerX + Math.cos(angle) * distance;
-      const y = centerY + Math.sin(angle) * distance;
-
-      const wolf = new Wolf(this, x, y, 5);
-      this.monsters.add(wolf);
-    }
-
-    // 중급+ 구역 - 고블린 3마리
-    for (let i = 0; i < 3; i++) {
-      const angle = (i / 3) * Math.PI * 2 + 1.0;
-      const distance = 550 + Math.random() * 100;
-      const x = centerX + Math.cos(angle) * distance;
-      const y = centerY + Math.sin(angle) * distance;
-
-      const goblin = new Goblin(this, x, y, 8);
-      this.monsters.add(goblin);
-    }
-
-    // 고급 구역 - 고블린 전사 2마리
-    for (let i = 0; i < 2; i++) {
-      const angle = (i / 2) * Math.PI * 2 + 1.5;
-      const distance = 700 + Math.random() * 50;
-      const x = centerX + Math.cos(angle) * distance;
-      const y = centerY + Math.sin(angle) * distance;
-
-      const goblinWarrior = new GoblinWarrior(this, x, y, 10);
-      this.monsters.add(goblinWarrior);
-    }
-
-    // 원거리 - 하피 2마리
-    for (let i = 0; i < 2; i++) {
-      const angle = (i / 2) * Math.PI * 2;
-      const distance = 800 + Math.random() * 100;
-      const x = centerX + Math.cos(angle) * distance;
-      const y = centerY + Math.sin(angle) * distance;
-
-      const harpy = new Harpy(this, x, y, 13);
-      this.monsters.add(harpy);
-    }
-
-    // 탱커 - 오거 1마리
-    const ogre = new Ogre(this, centerX + 600, centerY + 600, 17);
-    this.monsters.add(ogre);
-
-    // 필드 보스 - 황금 그리폰 (멀리 배치)
-    const boss = new GoldenGryphon(this, centerX + 1000, centerY - 1000, 20);
-    this.monsters.add(boss);
-
-    console.log(`[GameScene] 총 ${this.monsters.getLength()}마리 몬스터 스폰 완료`);
+  updateFieldZone(){
+    if(this.currentMap!=='field'){this.activeFieldZone=null;return;}
+    const zone=zoneAt(this.player.y,this.map.tileHeight*2);
+    if(this.activeFieldZone?.id===zone.id)return;
+    this.activeFieldZone=zone;
+    this.showNotification(zone.name+' · Lv. '+zone.level,zone.color);
   }
 
   /**
@@ -723,7 +674,8 @@ export class GameScene extends Phaser.Scene {
 
     // 충돌 레이어 설정
     if (this.collisionLayer) {
-      this.collisionLayer.setCollisionByProperty({ collides: true });
+      this.collisionLayer.setCollision([1]);
+      this.collisionLayer.setVisible(false);
 
       // 디버그용: 충돌 영역 표시 (개발 중에만)
       // this.collisionLayer.renderDebug(this.add.graphics(), {
@@ -771,6 +723,8 @@ export class GameScene extends Phaser.Scene {
       this.playerCollider = null;
     }
 
+    if(this.monsterTileCollider){this.monsterTileCollider.destroy();this.monsterTileCollider=null;}
+    if(this.collisionLayer&&this.monsters)this.monsterTileCollider=this.physics.add.collider(this.monsters,this.collisionLayer);
     // 새 collider 생성
     if (this.collisionLayer && this.player) {
       this.playerCollider = this.physics.add.collider(this.player, this.collisionLayer);
@@ -869,6 +823,8 @@ export class GameScene extends Phaser.Scene {
       this.playerCollider = null;
     }
 
+    if(this.monsterTileCollider){this.monsterTileCollider.destroy();this.monsterTileCollider=null;}
+    this.activeFieldZone=null;
     // 기존 맵 정리
     if (this.groundLayer) this.groundLayer.destroy();
     if (this.collisionLayer) this.collisionLayer.destroy();
@@ -936,10 +892,12 @@ export class GameScene extends Phaser.Scene {
         strokeThickness: 2
       });
       this.notificationText.setOrigin(0.5);
+      this.notificationText.setScrollFactor(0);
+      if(this.notificationTimer)this.notificationTimer.remove(false);
       this.notificationText.setDepth(3000);
 
       // 3초 후 자동 제거
-      this.time.delayedCall(3000, () => {
+      this.notificationTimer=this.time.delayedCall(3000, () => {
         if (this.notificationText) {
           this.tweens.add({
             targets: this.notificationText,
