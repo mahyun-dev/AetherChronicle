@@ -335,7 +335,7 @@ export class Entity extends Phaser.GameObjects.Container {
   getCurrentSpeed() {
     if (this.isStunned) return 0;
     
-    let speed = this.stats.speed;
+    let speed = this.stats.speed + Math.max(0, (this.stats.moveSpeed || 1) - 1);
     
     if (this.isFrozen) {
       speed *= (1 - this.freezeSpeedReduction / 100);

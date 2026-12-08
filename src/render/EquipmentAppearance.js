@@ -1,4 +1,5 @@
 import { APPEARANCE_PROFILES, measureFrame, paintLayer } from './AppearanceMaterials.js';
+import { enhancementVisualLevel } from '../managers/EnhancementTransaction.js';
 
 const WIDTH = 96, HEIGHT = 80, COUNT = 96, COLUMNS = 8;
 const SLOTS = ['armor', 'boots', 'gloves', 'belt', 'helmet'];
@@ -18,6 +19,8 @@ export class EquipmentAppearance {
     this.dirty = true;
     this.baseKey = null;
     this.sourceFrames = null;
+    this.glow = null;
+    this.glowLevel = 0;
     this.scene.events.on('equipment:changed', this.invalidate, this);
     this.scene.events.on('player:class_changed', this.invalidate, this);
     this.scene.events.on('postupdate', this.sync, this);
@@ -104,6 +107,7 @@ export class EquipmentAppearance {
     }
     if (this.dirty) {
       this.dirty = false;
+      this.glowLevel = enhancementVisualLevel(this.player.equipment.slots);
       for (const slot of SLOTS) {
         const item = this.player.equipment.getEquipment(slot);
         const existing = this.layers.get(slot);
@@ -115,6 +119,7 @@ export class EquipmentAppearance {
         }
       }
     }
+    this.syncGlow(base, frame);
     for (let i = 0; i < SLOTS.length; i++) {
       const entry = this.layers.get(SLOTS[i]);
       if (!entry) continue;
@@ -128,8 +133,42 @@ export class EquipmentAppearance {
     }
   }
 
+  syncGlow(base, frame) {
+    const level = this.glowLevel;
+    if (level < 3) {
+      if (this.glow) this.glow.setVisible(false);
+      return;
+    }
+    if (!this.glow) this.glow = this.scene.add.graphics();
+    const g = this.glow;
+    const bounds = this.sourceFrames?.[Number(frame)]?.bounds;
+    const footY = bounds ? bounds.bottom - HEIGHT * base.originY : 18;
+    const color = level >= 12 ? 0xffd37e : level >= 9 ? 0xc28aff : level >= 6 ? 0x63d8ff : 0x8fd5a5;
+    const t = this.scene.time.now * 0.001;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+    g.clear();
+    g.setPosition(base.x, base.y + footY * base.scaleY);
+    g.setScale(base.scaleX, base.scaleY);
+    if (g.depth !== base.depth - 0.01) g.setDepth(base.depth - 0.01);
+    g.setAlpha(base.alpha).setVisible(base.visible);
+    g.fillStyle(color, 0.06 + pulse * 0.08);
+    g.fillEllipse(0, 0, 34, 13);
+    g.lineStyle(1, color, 0.25 + pulse * 0.35);
+    g.strokeEllipse(0, 0, 34, 13);
+    if (level >= 6) {
+      for (let i = 0; i < (level >= 9 ? 4 : 2); i++) {
+        const angle = t * 1.5 + i * Math.PI * 0.5;
+        const rise = ((t * 0.8 + i * 0.27) % 1);
+        g.fillStyle(color, (1-rise) * 0.65);
+        g.fillCircle(Math.cos(angle)*16, Math.sin(angle)*6-rise*20, level >= 12 ? 1.5 : 1);
+      }
+    }
+  }
+
   destroy() {
     if (!this.scene) return;
+    if (this.glow?.scene) this.glow.destroy();
+    this.glow = null;
     this.scene.events.off('equipment:changed', this.invalidate, this);
     this.scene.events.off('player:class_changed', this.invalidate, this);
     this.scene.events.off('postupdate', this.sync, this);

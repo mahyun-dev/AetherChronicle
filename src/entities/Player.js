@@ -541,7 +541,7 @@ export class Player extends Entity {
    * 기본 공격
    */
   attack(targetX, targetY) {
-    if (!this.canAttack || this.isDead || !this.canAct()) {
+    if (!this.canAttack || this.isPlayingAttack || this.isDead || !this.canAct()) {
       return;
     }
 
@@ -558,17 +558,22 @@ export class Player extends Entity {
       this.currentAnimation = animKey;
       this.sprite.once('animationcomplete', () => {
         this.isPlayingAttack = false;
+        this.sprite.anims.timeScale = 1;
         this.currentAnimation = null;
         if (!this.isDead) this.updateMovement();
       });
+      const rate = Math.max(0.25, 1 + (this.stats.attackSpeed - 1) / 100);
       this.sprite.play(animKey);
+      this.sprite.anims.timeScale = rate;
     }
 
     // 공격 이펙트 (임시 - 투사체)
     this.createProjectile(angle);
 
     // 쿨다운
-    this.scene.time.delayedCall(this.attackCooldown, () => {
+    const baseCooldown = this.characterClass === 'warrior' ? 1200 : this.characterClass === 'fusionist' ? 1100 : 500;
+    const speedRate = Math.max(0.25, 1 + (this.stats.attackSpeed - 1) / 100);
+    this.scene.time.delayedCall(Math.max(100, baseCooldown / speedRate), () => {
       this.canAttack = true;
     });
   }

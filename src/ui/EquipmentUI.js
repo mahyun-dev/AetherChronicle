@@ -337,76 +337,43 @@ export class EquipmentUI {
    * 이벤트 설정
    */
   setupEvents() {
-    // 장비 변경 이벤트 (GameScene에서 발생하므로 player.scene 사용)
-    this.player.scene.events.on('equipment:changed', () => {
-      this.updateSlots();
+    this.player.scene.events.on('equipment:changed', this.onEquipmentChanged, this);
+    this.container.once('destroy', () => {
+      this.player.scene.events.off('equipment:changed', this.onEquipmentChanged, this);
     });
   }
-  
-  /**
-   * 표시
-   */
-  show() {
-    this.container.setVisible(true);
-    this.setupEvents();
-    this.updateSlots();
-  }
-  
-  /**
-   * 숨김
-   */
-  hide() {
-    this.container.setVisible(false);
-    this.hideTooltip();
-    
-    // 이벤트 리스너 제거
-    this.player.scene.events.off('equipment:changed');
-  }
-  
-  /**
-   * 파괴
-   */
-  destroy() {
-    // 이벤트 리스너 정리
-    this.player.scene.events.off('equipment:changed');
-    
-    if (this.container) {
-      this.container.destroy();
-      this.container = null;
-    }
-    
-    this.hideTooltip();
-  }
-  
-  /**
-   * 토글
-   */
-  toggle() {
-    if (this.container.visible) {
-      this.hide();
-    } else {
-      this.show();
-    }
-  }
-  
-  /**
-   * 표시 여부
-   */
-  isVisible() {
-    return this.container.visible;
-  }
-  
-  /**
-   * 정리
-   */
-  destroy() {
-    this.hideTooltip();
-    this.container.destroy();
+
+  onEquipmentChanged() {
+    if (this.container?.visible) this.updateSlots();
   }
 
-  /**
-   * 메뉴 드래그 기능 설정
-   */
+  show() {
+    if (!this.container) return;
+    this.container.setVisible(true);
+    this.updateSlots();
+  }
+
+  hide() {
+    if (!this.container) return;
+    this.container.setVisible(false);
+    this.hideTooltip();
+  }
+
+  toggle() {
+    if (this.container?.visible) this.hide();
+    else this.show();
+  }
+
+  isVisible() { return Boolean(this.container?.visible); }
+
+  destroy() {
+    this.player.scene.events.off('equipment:changed', this.onEquipmentChanged, this);
+    this.hideTooltip();
+    if (this.container) this.container.destroy();
+    this.container = null;
+  }
+
+  /** 메뉴 드래그 기능 설정 */
   setupMenuDrag(menuBg) {
     let isDragging = false;
     let dragOffset = { x: 0, y: 0 };

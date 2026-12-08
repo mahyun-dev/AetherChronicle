@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { enhancementCheck, enhanceOwnedEquipment, findOwnedEquipment } from '../managers/EnhancementTransaction.js';
 
 /**
  * EnhancementUI - 장비 강화 UI
@@ -403,7 +404,7 @@ export class EnhancementUI {
 
     this.clearEquipmentSlot();
 
-    if (!equipment) return;
+    if (!findOwnedEquipment(this.player, equipment)) return;
 
     this.selectedEquipment = equipment;
     this.equipmentSlot.equipment = equipment;
@@ -593,13 +594,13 @@ export class EnhancementUI {
 
     text += `💰 비용: ${cost} 골드\n`;
 
-    if (this.selectedEnhancementStone) {
-      const stone = this.selectedEnhancementStone;
-      const stoneCount = this.player.inventory.getItemCount(stone.id);
-      text += `💎 ${stone.name}: 1개 (보유: ${stoneCount})\n\n`;
-    } else {
-      text += `💎 강화석: 선택 필요\n\n`;
+    const material = equipment.getEnhanceMaterialCost();
+    const count = this.player.inventory.getItemCount(material.materialId);
+    text += `💎 ${material.materialName}: ${material.amount}개 (보유: ${count})\n`;
+    if (this.selectedEnhancementStone && this.selectedEnhancementStone.id !== material.materialId) {
+      text += '필요한 강화석 종류가 다릅니다.\n';
     }
+    text += '\n';
 
     text += `✅ 성공 확률: ${successRate}%\n`;
 
@@ -609,85 +610,39 @@ export class EnhancementUI {
 
     if (equipment.enhanceLevel >= 5) {
       const destroyRate = Math.max(5, 30 - successRate);
-      text += `💥 파괴 확률: ${destroyRate}%`;
+      text += `💥 실패 시 파괴 확률: ${destroyRate}%`;
     }
 
     this.infoText.setText(text);
   }
 
   updateEnhanceButton() {
-    if (this.selectedEquipment && this.selectedEnhancementStone) {
-      const equipment = this.selectedEquipment;
-      const stone = this.selectedEnhancementStone;
-
-      // 강화 가능 여부 확인
-      const canEnhance = equipment.enhanceLevel < equipment.getMaxEnhanceLevel() &&
-                        this.player.gold >= equipment.getEnhanceCost() &&
-                        this.player.inventory.getItemCount(stone.id) >= 1;
-
-      this.enhanceButton.setAlpha(canEnhance ? 1 : 0.5);
-    } else {
-      this.enhanceButton.setAlpha(0.5);
-    }
+    if (!this.enhanceButton) return;
+    const check = enhancementCheck(this.player, this.selectedEquipment, this.selectedEnhancementStone?.id);
+    this.enhanceButton.setAlpha(check.ok ? 1 : 0.5);
   }
 
   attemptEnhance() {
-    if (!this.selectedEquipment || !this.selectedEnhancementStone) {
-      this.showMessage('장비와 강화석을 모두 선택해주세요.');
-      return;
-    }
-
     const equipment = this.selectedEquipment;
     const stone = this.selectedEnhancementStone;
-
-    if (equipment.enhanceLevel >= equipment.getMaxEnhanceLevel()) {
-      this.showMessage('이미 최대 강화 레벨입니다.');
+    const outcome = enhanceOwnedEquipment(this.player, equipment, stone?.id);
+    if (!outcome.ok) {
+      this.showMessage(outcome.message);
+      this.updateInfoPanel();
+      this.updateEnhanceButton();
       return;
     }
-
-    const cost = equipment.getEnhanceCost();
-
-    // 비용 확인
-    if (this.player.gold < cost) {
-      this.showMessage('골드가 부족합니다.');
-      return;
-    }
-
-    if (this.player.inventory.getItemCount(stone.id) < 1) {
-      this.showMessage(`${stone.name}이(가) 부족합니다.`);
-      return;
-    }
-
-    // 비용 차감
-    this.player.gold -= cost;
-    this.player.inventory.removeItem(stone.id, 1);
-
-    // 강화 시도
-    const result = equipment.attemptEnhance();
-
-    // 결과 표시
+    const result = outcome.result;
     this.showEnhanceResult(result);
-
-    // UI 업데이트
-    if (result.destroyed) {
-      // 장비 파괴됨
-      this.clearEquipmentSlot();
-    } else {
-      this.setSelectedEquipment(equipment);
+    if (result.destroyed) this.clearEquipmentSlot();
+    else this.setSelectedEquipment(equipment);
+    if (stone) this.setSelectedStone(stone);
+    if (this.scene.inventoryUI?.isOpen) {
+      for (const slot of this.scene.inventoryUI.slotButtons) this.scene.inventoryUI.updateSlot(slot);
     }
-
-    // 강화석 수량 업데이트
-    if (this.selectedEnhancementStone) {
-      this.setSelectedStone(this.selectedEnhancementStone);
-    }
-
-    // 플레이어 스탯 재계산
-    if (this.player.equipment) {
-      this.player.equipment.updateAllStats();
-    }
-
-    // 이벤트 발생
-    this.scene.events.emit('player:gold_changed', this.player.gold);
+    this.scene.equipmentUI?.updateSlots();
+    this.updateInfoPanel();
+    this.updateEnhanceButton();
   }
 
   setupDragAndDrop() {
@@ -704,7 +659,7 @@ export class EnhancementUI {
     }
 
     // 장비 슬롯 영역 체크
-    if (this.equipmentSlot && this.isPointerInSlot(pointer, this.equipmentSlot) && !item.id.startsWith('enhancement_stone')) {
+    if (this.equipmentSlot && this.isPointerInSlot(pointer, this.equipmentSlot) && findOwnedEquipment(this.player, item)) {
       this.setSelectedEquipment(item);
       return true;
     }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { statDelta } from '../managers/EnhancementTransaction.js';
 
 /**
  * Equipment - 장비 아이템 클래스
@@ -571,7 +572,7 @@ export class EquipmentManager {
     
     // 이동 속도 적용
     if (stats.moveSpeed > 0) {
-      this.player.body.setMaxVelocity(this.player.stats.speed + stats.moveSpeed);
+      this.player.body.setMaxVelocity(this.player.stats.speed + Math.max(0, this.player.stats.moveSpeed - 1));
     }
     
     console.log(`[Equipment] ${equipment.name} 착용 후 - HP: ${this.player.stats.hp}/${this.player.stats.maxHp}, MP: ${this.player.stats.mp}/${this.player.stats.maxMp}`);
@@ -611,7 +612,7 @@ export class EquipmentManager {
     
     // 이동 속도 적용
     if (stats.moveSpeed !== 0) {
-      this.player.body.setMaxVelocity(this.player.stats.speed);
+      this.player.body.setMaxVelocity(this.player.stats.speed + Math.max(0, this.player.stats.moveSpeed - 1));
     }
     
     console.log(`[Equipment] ${equipment.name} 해제 후 - HP: ${this.player.stats.hp}/${this.player.stats.maxHp}, MP: ${this.player.stats.mp}/${this.player.stats.maxMp}`);
@@ -674,23 +675,22 @@ export class EquipmentManager {
   /**
    * 모든 장비 스탯 재계산 (강화 후 호출)
    */
-  updateAllStats() {
-    // 모든 장비를 벗고 다시 착용하여 스탯 재계산
-    const equippedItems = [];
-    
-    // 현재 장비들 저장
-    Object.entries(this.slots).forEach(([slotKey, equipment]) => {
-      if (equipment) {
-        equippedItems.push({ slotKey, equipment });
-        this.removeEquipmentStats(equipment);
-      }
-    });
-    
-    // 다시 착용하여 스탯 재적용
-    equippedItems.forEach(({ equipment }) => {
-      this.applyEquipmentStats(equipment);
-    });
-    
-    console.log('[EquipmentManager] 모든 장비 스탯 재계산 완료');
+  applyEnhancementDelta(slotKey, before) {
+    const item = this.slots[slotKey];
+    if (!item) return;
+    const stats = this.player.stats;
+    const delta = statDelta(before, item.getEnhancedStats());
+    for (const [key, value] of Object.entries(delta)) {
+      if (key !== 'magicAttack' && Number.isFinite(stats[key])) stats[key] += value;
+    }
+    stats.hp = Math.max(0, Math.min(stats.hp, stats.maxHp));
+    stats.mp = Math.max(0, Math.min(stats.mp, stats.maxMp));
+    this.player.calculateStats();
+    this.player.body.setMaxVelocity(stats.speed + Math.max(0, stats.moveSpeed - 1));
+    const events = this.player.scene.events;
+    events.emit('equipment:changed', slotKey, item);
+    events.emit('player:stats_changed');
+    events.emit('player:hp_changed', stats.hp, stats.maxHp);
+    events.emit('player:mp_changed', stats.mp, stats.maxMp);
   }
 }
