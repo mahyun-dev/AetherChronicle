@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GameConfig } from '../config/GameConfig.js';
 import { SaveManager } from '../managers/SaveManager.js';
+import {makeFrontBackdrop,frontButton} from '../ui/FrontTheme.js';
 
 /**
  * MainMenuScene - 메인 메뉴 씬
@@ -11,89 +12,17 @@ export class MainMenuScene extends Phaser.Scene {
     super({ key: 'MainMenuScene' });
   }
 
-  create() {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
-
-    // 배경
-    this.add.rectangle(width / 2, height / 2, width, height, 0x0f0f1e);
-
-    // 타이틀
-    const title = this.add.text(width / 2, height / 3, 'AETHER CHRONICLE', {
-      font: 'bold 64px Arial',
-      fill: '#FFD700',
-      stroke: '#000000',
-      strokeThickness: 8
-    });
-    title.setOrigin(0.5);
-
-    // 부제목
-    const subtitle = this.add.text(width / 2, height / 3 + 60, '2D 오픈월드 액션 RPG', {
-      font: '20px Arial',
-      fill: '#CCCCCC'
-    });
-    subtitle.setOrigin(0.5);
-
-    // 버튼들
-    this.createButton(width / 2, height / 2 + 50, '새 게임', () => {
-      this.startNewGame();
-    });
-
-    this.createButton(width / 2, height / 2 + 130, '이어하기', () => {
-      this.continueGame();
-    });
-
-    this.createButton(width / 2, height / 2 + 210, '설정', () => {
-      console.log('설정 메뉴 (구현 예정)');
-    });
-
-    // 버전 표시
-    this.add.text(10, height - 30, `v${GameConfig.VERSION} · ${typeof __BUILD_SHA__ === 'string' ? __BUILD_SHA__ : 'local'}`, {
-      font: '14px Arial',
-      fill: '#666666'
-    });
-
-    // 크레딧
-    this.add.text(width - 10, height - 30, 'by mahyun-dev', {
-      font: '14px Arial',
-      fill: '#666666'
-    }).setOrigin(1, 0);
-  }
-
-  createButton(x, y, text, callback) {
-    // 버튼 배경
-    const button = this.add.rectangle(x, y, 300, 50, 0x333333);
-    button.setStrokeStyle(2, 0xFFD700);
-    button.setInteractive({ useHandCursor: true });
-
-    // 버튼 텍스트
-    const buttonText = this.add.text(x, y, text, {
-      font: 'bold 24px Arial',
-      fill: '#FFFFFF'
-    });
-    buttonText.setOrigin(0.5);
-
-    // 호버 효과
-    button.on('pointerover', () => {
-      button.setFillStyle(0x444444);
-      buttonText.setColor('#FFD700');
-    });
-
-    button.on('pointerout', () => {
-      button.setFillStyle(0x333333);
-      buttonText.setColor('#FFFFFF');
-    });
-
-    button.on('pointerdown', () => {
-      button.setFillStyle(0x222222);
-    });
-
-    button.on('pointerup', () => {
-      button.setFillStyle(0x444444);
-      callback();
-    });
-
-    return { button, buttonText };
+  create(){
+    const {width:w,height:h}=this.cameras.main;
+    makeFrontBackdrop(this,'art3_title');
+    const save=SaveManager.read(),center=w/2,bw=Math.min(360,w*.72),top=h*.50,step=Math.min(62,h*.09);
+    frontButton(this,center,top,bw,48,'새 게임',()=>this.startNewGame(),true,true);
+    frontButton(this,center,top+step,bw,48,'이어하기',()=>this.continueGame(),!!save);
+    frontButton(this,center,top+step*2,bw,48,GameConfig.TEST_MODE?'Lv.30 테스트 모드 · 전환':'일반 모드 · 전환',()=>{GameConfig.TEST_MODE=!GameConfig.TEST_MODE;this.scene.restart();});
+    const label=save?'저장 기록 · Lv.'+(save.player.level||1)+' · '+(save.currentMap==='town'?'마을':'필드'):'저장된 기록 없음';
+    this.add.text(center,top+step*3-5,label,{font:'15px Arial',color:'#cfbfa1'}).setOrigin(.5);
+    const report=this.registry.get('artReport')||{};
+    this.add.text(center,h-40,`v${GameConfig.VERSION} · ${typeof __BUILD_SHA__==='string'?__BUILD_SHA__:'local'} · VFX ${report.vfx||0}/16 · ICON ${report.icons||0}/16`,{font:'13px Arial',color:'#b2becf'}).setOrigin(.5);
   }
 
   startNewGame() {

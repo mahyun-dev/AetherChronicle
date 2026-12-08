@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { DataManager } from '../managers/DataManager.js';
 import { VFX_ATLASES } from '../render/VFXAtlases.js';
 import { PROP_KEYS } from '../world/WorldVisualData.js';
+import { assetMode,BASIC_CLASSES } from '../config/ArtRevision.js';
+import { makeFrontBackdrop,frontPanel } from '../ui/FrontTheme.js';
 
 /**
  * PreloadScene - 에셋 프리로드 씬
@@ -13,6 +15,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload() {
+    this.loadingStage=0;
     this.createLoadingScreen();
     this.loadAssets();
     this.loadGameData();
@@ -22,6 +25,8 @@ export class PreloadScene extends Phaser.Scene {
     console.log('[PreloadScene] 에셋 로딩 완료');
 
     // 게임 데이터 로딩 대기
+    this.loadingStage=1;
+    this.loadingStatus?.setText('게임 데이터 불러오는 중…');
     await this.dataManager.loadAllData();
 
     // 아이템 아이콘 로드
@@ -31,79 +36,33 @@ export class PreloadScene extends Phaser.Scene {
     this.loadSkillIcons();
     
     // 로더를 시작하고 완료 대기 (아이템 아이콘이 큐에 있을 경우에만 동작)
-    await new Promise(resolve => {
-      this.load.once('complete', () => {
-        // 전역 이벤트로 알림
-        try { this.game.events.emit('icons:loaded'); } catch (e) {}
-        resolve();
-      });
-      this.load.start();
-    });
+    if(this.load.list.size>0)await new Promise(resolve=>{this.load.once('complete',resolve);this.load.start();});
+    this.game.events.emit('icons:loaded');
+    const vfx=Object.entries(VFX_ATLASES).filter(([id,a])=>this.textures.exists('vfx_'+id)&&this.textures.get('vfx_'+id).has(a.frameCount-1)).length;
+    const icons=this.dataManager.getAllSkills().filter(s=>BASIC_CLASSES.some(k=>s.id.startsWith(k+'_'))&&this.textures.exists(s.id)).length;
+    this.registry.set('artReport',{vfx,icons,revision:assetMode(this)?3:2});
 
     // MainMenuScene으로 전환
     this.scene.start('MainMenuScene');
   }
 
-  createLoadingScreen() {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
-
-    // 배경
-    this.add.rectangle(width / 2, height / 2, width, height, 0x1a1a2e);
-
-    // 타이틀
-    const title = this.add.text(width / 2, height / 2 - 100, 'AETHER CHRONICLE', {
-      font: 'bold 48px Arial',
-      fill: '#FFD700',
-      stroke: '#000000',
-      strokeThickness: 6
-    });
-    title.setOrigin(0.5);
-
-    // 로딩 텍스트
-    const loadingText = this.add.text(width / 2, height / 2 - 20, '로딩 중...', {
-      font: '20px Arial',
-      fill: '#FFFFFF'
-    });
-    loadingText.setOrigin(0.5);
-
-    // 진행률 텍스트
-    const percentText = this.add.text(width / 2, height / 2 + 50, '0%', {
-      font: '18px Arial',
-      fill: '#FFD700'
-    });
-    percentText.setOrigin(0.5);
-
-    // 로딩 바 배경
-    const progressBox = this.add.graphics();
-    progressBox.fillStyle(0x333333, 0.8);
-    progressBox.fillRect(width / 2 - 200, height / 2 + 20, 400, 30);
-
-    // 로딩 바
-    const progressBar = this.add.graphics();
-
-    // 로딩 이벤트 리스너
-    this.load.on('progress', (value) => {
-      try {
-        // 퍼센트 텍스트 업데이트는 텍스처/폰트 관련 race 문제를 일으킬 수 있어 제거
-        progressBar.clear();
-        progressBar.fillStyle(0xFFD700, 1);
-        progressBar.fillRect(width / 2 - 190, height / 2 + 25, 380 * value, 20);
-      } catch (e) {
-        console.warn('[PreloadScene] progress handler error', e);
-      }
-    });
-
-    this.load.on('complete', () => {
-      try {
-        progressBar.destroy();
-        progressBox.destroy();
-        loadingText.destroy();
-        percentText.destroy();
-      } catch (e) {
-        console.warn('[PreloadScene] complete handler error', e);
-      }
-    });
+  createLoadingScreen(){
+    const {width:w,height:h}=this.cameras.main;
+    makeFrontBackdrop(this,'art3_loading');
+    const y=h*.66,bw=Math.min(650,w*.76);
+    frontPanel(this,w/2,y+54,bw+60,146);
+    this.loadingStatus=this.add.text(w/2,y-8,'월드 리소스 불러오는 중…',{font:'bold 20px Arial',color:'#f3deb4'}).setOrigin(.5);
+    const bar=this.add.graphics(),percent=this.add.text(w/2,y+55,'0%',{font:'bold 17px Arial',color:'#dcf6ff'}).setOrigin(.5);
+    let last=0;
+    const draw=value=>{
+      last=Math.max(last,Math.min(1,this.loadingStage? .82+.18*value:.82*value));
+      bar.clear().fillStyle(0x111e31,1).fillRoundedRect(w/2-bw/2,y+24,bw,20,8);
+      bar.lineStyle(1,0xb89a67,1).strokeRoundedRect(w/2-bw/2,y+24,bw,20,8);
+      if(last>0)bar.fillStyle(0x48bbdc,1).fillRoundedRect(w/2-bw/2+3,y+27,(bw-6)*last,14,6);
+      percent.setText(Math.floor(last*100)+'%');
+    };
+    draw(0);this.load.on('progress',draw);
+    this.events.once('shutdown',()=>this.load.off('progress',draw));
   }
 
   loadAssets() {
@@ -176,7 +135,8 @@ export class PreloadScene extends Phaser.Scene {
     skills.forEach(skill => {
       const iconKey = skill.id;
       console.log(`[PreloadScene] 스킬 아이콘 로드: ${iconKey}`);
-      this.load.image(iconKey, `assets/images/skills/${iconKey}.png`);
+      const newArt=assetMode(this)&&BASIC_CLASSES.some(k=>iconKey.startsWith(k+'_'));
+      this.load.image(iconKey,newArt?`assets/images/ui/art_v3/skills/${iconKey}.png`:`assets/images/skills/${iconKey}.png`);
     });
 
     console.log('[PreloadScene] 스킬 아이콘 로드 완료');
@@ -187,11 +147,8 @@ export class PreloadScene extends Phaser.Scene {
    */
   loadCharacterSprites() {
     // One atlas per playable class. Hidden classes may reuse a base-class atlas.
-    for (const key of ['warrior', 'archer', 'mage', 'rogue']) {
-      this.load.spritesheet(`class_${key}`, `assets/images/characters/classes/${key}.png`, {
-        frameWidth: 96, frameHeight: 80, endFrame: 95
-      });
-    }
+    const revision=assetMode(this);
+    for(const key of BASIC_CLASSES)this.load.spritesheet('class_'+key,`assets/images/characters/${revision?'classes_v3':'classes'}/${key}.png`,{frameWidth:96,frameHeight:80,endFrame:revision?127:95});
 
     // Original concept-derived monster atlas strips, 10 frames each.
     const monsters = { slime: 32, wolf: 32, goblin: 32, goblin_warrior: 32, harpy: 48, ogre: 48, golden_gryphon: 48 };

@@ -1,7 +1,7 @@
 import { APPEARANCE_PROFILES, measureFrame, paintLayer } from './AppearanceMaterials.js';
 import { enhancementVisualLevel } from '../managers/EnhancementTransaction.js';
 
-const WIDTH = 96, HEIGHT = 80, COUNT = 96, COLUMNS = 8;
+const WIDTH=96,HEIGHT=80,COLUMNS=8;
 const SLOTS = ['armor', 'boots', 'gloves', 'belt', 'helmet'];
 let nextId = 0;
 
@@ -31,13 +31,14 @@ export class EquipmentAppearance {
 
   readSource(baseKey) {
     const source = this.scene.textures.get(baseKey).getSourceImage();
-    if (!source || source.width !== WIDTH*COLUMNS || source.height !== HEIGHT*12) return null;
+    if(!source||source.width!==WIDTH*COLUMNS||![HEIGHT*12,HEIGHT*16].includes(source.height))return null;
+    const count=source.height/HEIGHT*COLUMNS;
     const canvas = document.createElement('canvas');
     canvas.width = WIDTH; canvas.height = HEIGHT;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     const frames = [];
-    for (let i = 0; i < COUNT; i++) {
+    for(let i=0;i<count;i++) {
       ctx.clearRect(0, 0, WIDTH, HEIGHT);
       ctx.drawImage(source, (i%COLUMNS)*WIDTH, Math.floor(i/COLUMNS)*HEIGHT,
         WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT);
@@ -60,19 +61,21 @@ export class EquipmentAppearance {
     const visualClass = baseKey.slice(6);
     const authored = 'equipment_visual_' + visualClass + '_' + item.id;
     let key = authored, owned = false;
-    if (!manager.exists(authored)) {
+    const sourceCount=manager.get(baseKey).has(127)?128:96;
+    if(!manager.exists(authored)||!manager.get(authored).has(sourceCount-1)){
       const profile = APPEARANCE_PROFILES[item.id];
       if (!profile || profile.slot !== slot) return;
       if (!this.sourceFrames) this.sourceFrames = this.readSource(baseKey);
       if (!this.sourceFrames) return;
       key = '__equipment_material_' + this.uid + '_' + slot;
-      const texture = manager.createCanvas(key, WIDTH*COLUMNS, HEIGHT*12);
+      const count=this.sourceFrames.length;
+      const texture=manager.createCanvas(key,WIDTH*COLUMNS,HEIGHT*(count/COLUMNS));
       if (!texture) return;
       owned = true;
       try {
         const ctx = texture.getContext();
         const pixels = ctx.createImageData(WIDTH, HEIGHT);
-        for (let i = 0; i < COUNT; i++) {
+        for(let i=0;i<count;i++) {
           const x = (i%COLUMNS)*WIDTH, y = Math.floor(i/COLUMNS)*HEIGHT;
           const f = this.sourceFrames[i];
           pixels.data.set(paintLayer(f.data, WIDTH, HEIGHT, profile, f.bounds));

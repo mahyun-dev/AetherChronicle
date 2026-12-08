@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { EquipmentAppearance } from '../render/EquipmentAppearance.js';
 import { advanceRegeneration } from '../render/AppearanceMaterials.js';
-import { CHARACTER_VISUAL_SCALE, CHARACTER_VISUAL_ORIGIN_Y, canUnlockSkill } from '../config/Presentation.js';
+import { CHARACTER_VISUAL_SCALE, canUnlockSkill } from '../config/Presentation.js';
+import { BASIC_CLASSES, DIRECTIONS, startingStats, animationLayout, validV3, artOrigin } from '../config/ArtRevision.js';
 import { Entity } from './Entity.js';
 import { DEPTH } from '../config/Constants.js';
 import { InventoryManager } from '../managers/InventoryManager.js';
@@ -34,11 +35,11 @@ export class Player extends Entity {
 
     this.characterClass = characterClass;
     this.hasFusionistClassChange = false; // 퓨전리스트 전직 확인 플래그
-    this.level = GameConfig.DEBUG_STARTER_PACK ? 50 : 1; 
-    this.stats.level = this.level; // stats.level도 동기화
-    this.exp = 0;
-    this.gold = 0;
-    this.statPoints = GameConfig.DEBUG_STARTER_PACK ? 1000 : 0; // 레벨업 시 얻는 스탯 포인트
+    const starter=startingStats(!restoring&&GameConfig.TEST_MODE?GameConfig.TEST_START_LEVEL:1);
+    this.level=starter.level;
+    for(const k of ['level','maxHp','maxMp','attack','defense'])this.stats[k]=starter[k];
+    this.stats.hp=this.stats.maxHp;this.stats.mp=this.stats.maxMp;
+    this.exp=0;this.gold=0;this.statPoints=starter.statPoints;
 
     // 테스트용 지능 스탯 설정
     if (GameConfig.DEBUG_STARTER_PACK) this.stats.int = 99;
@@ -57,7 +58,7 @@ export class Player extends Entity {
 
     // 플레이어 스프라이트 생성 (씬에 직접 추가하여 애니메이션 문제 해결)
     this.sprite = this.scene.add.sprite(0, 0, `class_${this.getVisualClass()}`, 0);
-    this.sprite.setScale(CHARACTER_VISUAL_SCALE).setOrigin(.5,CHARACTER_VISUAL_ORIGIN_Y);
+    this.sprite.setScale(CHARACTER_VISUAL_SCALE).setOrigin(.5,artOrigin(scene,this.sprite.texture.key));
     this.groundShadow=scene.add.ellipse(x,y,32,12,0x17231a,.32);
     // Container에 추가하지 않고 씬에 직접 추가
     // this.add(this.sprite); // 제거
@@ -393,6 +394,8 @@ export class Player extends Entity {
   update(time, delta) {
     // Keep the independent sprite and all appearance layers in sync, including death tweens.
     this.sprite.setPosition(this.x, this.y+8);
+    const origin=artOrigin(this.scene,this.sprite.texture.key);
+    if(this.sprite.originY!==origin)this.sprite.setOrigin(.5,origin);
     this.sprite.setScale(this.scaleX*CHARACTER_VISUAL_SCALE/1.5, this.scaleY*CHARACTER_VISUAL_SCALE/1.5);
     this.groundShadow?.setPosition(this.x,this.y+8).setAlpha(this.alpha*.32).setVisible(this.visible&&!this.isDead);
     this.sprite.setRotation(this.rotation);
@@ -427,7 +430,7 @@ export class Player extends Entity {
       return;
     }
     
-    const speed = this.getCurrentSpeed();
+    const speed=this.getCurrentSpeed()*(this.cursors.shift?.isDown?1:.62);
     this.body.setVelocity(0);
 
     // 이동 입력
@@ -1139,8 +1142,7 @@ export class Player extends Entity {
     if (!this.sprite || !this.sprite.anims || this.isPlayingAttack) return;
 
     // 실제 이동 중인지 확인 (velocity가 0이 아니거나 키 입력이 있는 경우)
-    const isMoving = (this.body.velocity.x !== 0 || this.body.velocity.y !== 0) || 
-                     this.movingKeys.up || this.movingKeys.down || this.movingKeys.left || this.movingKeys.right;
+    const isMoving=Math.abs(this.body.velocity.x)+Math.abs(this.body.velocity.y)>0.01;
 
     let direction;
     if (isMoving) {
@@ -1171,11 +1173,11 @@ export class Player extends Entity {
       this.lastMoveDirection = direction;
 
       // 애니메이션 재생
-      const animKey = this.visualAnimationKey('run', direction);
-      if (this.currentAnimation !== animKey && this.scene.anims.exists(animKey)) {
-        this.sprite.play(animKey);
-        this.currentAnimation = animKey;
-      }
+      const running=!!this.cursors?.shift?.isDown;
+      const walk=this.visualAnimationKey('walk',direction);
+      const animKey=running||!this.scene.anims.exists(walk)?this.visualAnimationKey('run',direction):walk;
+      if(this.currentAnimation!==animKey&&this.scene.anims.exists(animKey)){this.sprite.play(animKey);this.currentAnimation=animKey;}
+      this.sprite.anims.timeScale=!running&&animKey!==walk ? .65 : 1;
     } else {
       // 멈췄을 때 마지막 이동 방향
       direction = this.lastMoveDirection || 'down';
@@ -1185,6 +1187,7 @@ export class Player extends Entity {
         this.sprite.play(animKey);
         this.currentAnimation = animKey;
       }
+      this.sprite.anims.timeScale=1;
     }
   }
 
@@ -1211,22 +1214,14 @@ export class Player extends Entity {
     return `class_${this.getVisualClass()}_${action}_${direction}`;
   }
 
-  createAnimations(scene) {
-    const actions = ['idle', 'run', 'attack1'];
-    const directions = ['down', 'left', 'right', 'up'];
-    for (const key of ['warrior', 'archer', 'mage', 'rogue']) {
-      for (let a = 0; a < actions.length; a++) {
-        for (let d = 0; d < directions.length; d++) {
-          const name = `class_${key}_${actions[a]}_${directions[d]}`;
-          if (scene.anims.exists(name)) continue;
-          const start = (a * 4 + d) * 8;
-          scene.anims.create({
-            key: name,
-            frames: scene.anims.generateFrameNumbers(`class_${key}`, { start, end: start + 7 }),
-            frameRate: [4, 10, 12][a],
-            repeat: a === 2 ? 0 : -1
-          });
-        }
+  createAnimations(scene){
+    for(const key of BASIC_CLASSES){
+      const texture='class_'+key,layout=animationLayout(validV3(scene.textures.get(texture)));
+      for(let a=0;a<layout.length;a++)for(let d=0;d<DIRECTIONS.length;d++){
+        const [action,count,rate]=layout[a],name=texture+'_'+action+'_'+DIRECTIONS[d];
+        if(scene.anims.exists(name))continue;
+        const start=(a*4+d)*8;
+        scene.anims.create({key:name,frames:scene.anims.generateFrameNumbers(texture,{start,end:start+count-1}),frameRate:rate,repeat:action==='attack1'?0:-1});
       }
     }
   }

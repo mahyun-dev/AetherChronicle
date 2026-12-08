@@ -1,5 +1,6 @@
 import {worldDepth} from '../world/WorldVisualData.js';
-import { CHARACTER_VISUAL_SCALE, CHARACTER_VISUAL_ORIGIN_Y } from '../config/Presentation.js';
+import { CHARACTER_VISUAL_SCALE } from '../config/Presentation.js';
+import { artOrigin } from '../config/ArtRevision.js';
 
 export class PresenceClient {
  constructor(scene){
@@ -40,7 +41,7 @@ export class PresenceClient {
    if(typeof p.id!=='string'||p.map!==s.currentMap||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!['warrior','archer','mage','rogue'].includes(p.visualClass)||!['up','down','left','right'].includes(p.direction))continue;
    seen.add(p.id);let peer=this.peers.get(p.id);
    if(!peer){
-    const sprite=s.add.sprite(p.x,p.y,'class_'+p.visualClass,0).setScale(CHARACTER_VISUAL_SCALE).setOrigin(.5,CHARACTER_VISUAL_ORIGIN_Y);
+    const sprite=s.add.sprite(p.x,p.y,'class_'+p.visualClass,0).setScale(CHARACTER_VISUAL_SCALE).setOrigin(.5,artOrigin(s,'class_'+p.visualClass));
     const label=s.add.text(p.x,p.y-55,'모험가',{font:'12px Arial',color:'#bce9ff',stroke:'#16202b',strokeThickness:3}).setOrigin(.5);
     peer={sprite,label,x:p.x,y:p.y};this.peers.set(p.id,peer);
    }

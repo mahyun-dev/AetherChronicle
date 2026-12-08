@@ -16,7 +16,7 @@ export class SkillCastVFX {
     this.g = scene.add.graphics().setDepth(19);
     this.g.setVisible(false);
     for (const e of this.pool) {
-      e.image = scene.add.image(0,0,'__DEFAULT').setVisible(false).setDepth(20).setBlendMode(1);
+      e.image = scene.add.image(0,0,'__DEFAULT').setVisible(false).setDepth(180).setBlendMode(0);
     }
     scene.events.once('shutdown', this.destroy, this);
   }
@@ -31,6 +31,8 @@ export class SkillCastVFX {
     const key='vfx_'+id, atlas=VFX_ATLASES[id];
     e.atlas=atlas && this.scene.textures.exists(key) && this.scene.textures.get(key).has(atlas.frameCount-1) ? atlas : null;
     e.image.setVisible(Boolean(e.atlas));
+    if(e.atlas)e.duration=Math.max(520,e.duration);
+    this.scene.events.emit('skill:vfx_played',{id,asset:Boolean(e.atlas)});
     if(e.atlas){
       e.image.setTexture(key,0).setPosition(x,y-6).setRotation(atlas.directional?e.angle:0)
         .setDisplaySize(e.radius*2.6,e.radius*2.6).setAlpha(.9);

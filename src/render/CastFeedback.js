@@ -7,7 +7,7 @@ export function settleCast(skill,caster,target){
  const mp=caster.stats.mp;
  caster.stats.mp=Math.max(0,mp-skill.mpCost);
  let result;
- try{result=skill.execute(caster,target?.x,target?.y);}
+ try{result=skill.execute(caster,target);}
  catch(error){caster.stats.mp=mp;caster.scene?.events.emit("player:mp_changed",mp,caster.stats.maxMp);console.error("[Skill]",skill.id,error);return false;}
  if(result===false){
   caster.stats.mp=mp;

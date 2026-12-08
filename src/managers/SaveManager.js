@@ -6,7 +6,7 @@ import { SET_STAT_KEYS } from './EquipmentSets.js';
 const CLASSES = ['warrior', 'archer', 'mage', 'rogue', 'fusionist'];
 const MAPS = ['town', 'field'];
 const LEGACY_KEY = 'aetherChronicle_save';
-const BACKUP_KEY = GameConfig.SAVE_KEY + '_backup';
+const currentKey=()=>GameConfig.SAVE_KEY+(GameConfig.TEST_MODE?'_test30':'');
 const finite = (value, fallback) => Number.isFinite(value) ? value : fallback;
 const integer = (value, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) =>
   Number.isSafeInteger(value) ? Math.max(min, Math.min(max, value)) : fallback;
@@ -35,9 +35,8 @@ export class SaveManager {
 
   static read(storage = localStorage) {
     try {
-      return this.parse(storage.getItem(GameConfig.SAVE_KEY)) ||
-        this.parse(storage.getItem(BACKUP_KEY)) ||
-        this.parse(storage.getItem(LEGACY_KEY));
+      const key=currentKey();
+      return this.parse(storage.getItem(key))||this.parse(storage.getItem(key+'_backup'))||(!GameConfig.TEST_MODE?this.parse(storage.getItem(LEGACY_KEY)):null);
     } catch (_) { return null; }
   }
 
@@ -67,9 +66,9 @@ export class SaveManager {
     try {
       const raw = JSON.stringify(snapshot);
       if (!this.parse(raw)) return false;
-      const previous = storage.getItem(GameConfig.SAVE_KEY);
-      if (this.parse(previous)) storage.setItem(BACKUP_KEY, previous);
-      storage.setItem(GameConfig.SAVE_KEY, raw);
+      const key=currentKey(),previous=storage.getItem(key);
+      if(this.parse(previous))storage.setItem(key+'_backup',previous);
+      storage.setItem(key,raw);
       return true;
     } catch (_) { return false; }
   }

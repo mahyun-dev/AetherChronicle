@@ -8,7 +8,9 @@ export const GameConfig = {
   
   // 디버그 모드
   DEBUG_MODE: false,
-  DEBUG_STARTER_PACK: false, // Enable only for local development/testing.
+  DEBUG_STARTER_PACK: false,
+  TEST_MODE: true,
+  TEST_START_LEVEL: 30,
   
   // 청크 설정
   CHUNK_SIZE: 1024,
@@ -26,7 +28,7 @@ export const GameConfig = {
   AUTO_SAVE_INTERVAL: 300000, // 5분 (밀리초)
   
   // 게임 버전
-  VERSION: '0.2.1',
+  VERSION: '0.2.2',
   
   // 클래스 정보
   CLASSES: {
