@@ -8,7 +8,10 @@
     "attack": 5,
     "defense": 1,
     "expReward": 10,
-    "goldReward": [1, 3],
+    "goldReward": [
+      1,
+      3
+    ],
     "aggroRange": 250,
     "attackRange": 40,
     "attackCooldown": 1500,
@@ -17,11 +20,24 @@
       {
         "itemId": "slime_jelly",
         "chance": 0.5,
-        "quantity": [1, 2]
+        "quantity": [
+          1,
+          2
+        ]
       },
       {
         "itemId": "potion_hp_small",
         "chance": 0.1,
+        "quantity": 1
+      },
+      {
+        "itemId": "gloves_cloth",
+        "chance": 0.08,
+        "quantity": 1
+      },
+      {
+        "itemId": "enhancement_stone_basic",
+        "chance": 0.15,
         "quantity": 1
       }
     ]
@@ -35,7 +51,10 @@
     "attack": 8,
     "defense": 2,
     "expReward": 20,
-    "goldReward": [3, 6],
+    "goldReward": [
+      3,
+      6
+    ],
     "aggroRange": 300,
     "attackRange": 50,
     "attackCooldown": 1400,
@@ -44,11 +63,24 @@
       {
         "itemId": "slime_jelly",
         "chance": 0.7,
-        "quantity": [2, 4]
+        "quantity": [
+          2,
+          4
+        ]
       },
       {
         "itemId": "potion_hp_small",
         "chance": 0.2,
+        "quantity": 1
+      },
+      {
+        "itemId": "armor_cloth",
+        "chance": 0.1,
+        "quantity": 1
+      },
+      {
+        "itemId": "enhancement_stone_basic",
+        "chance": 0.25,
         "quantity": 1
       }
     ]
@@ -62,7 +94,10 @@
     "attack": 12,
     "defense": 5,
     "expReward": 35,
-    "goldReward": [5, 10],
+    "goldReward": [
+      5,
+      10
+    ],
     "aggroRange": 400,
     "attackRange": 60,
     "attackCooldown": 1000,
@@ -76,11 +111,39 @@
       {
         "itemId": "wolf_leather",
         "chance": 0.4,
-        "quantity": [1, 2]
+        "quantity": [
+          1,
+          2
+        ]
       },
       {
         "itemId": "potion_hp_small",
         "chance": 0.15,
+        "quantity": 1
+      },
+      {
+        "itemId": "boots_leather",
+        "chance": 0.12,
+        "quantity": 1
+      },
+      {
+        "itemId": "helmet_leather",
+        "chance": 0.1,
+        "quantity": 1
+      },
+      {
+        "itemId": "belt_leather",
+        "chance": 0.09,
+        "quantity": 1
+      },
+      {
+        "itemId": "dagger_rusty",
+        "chance": 0.07,
+        "quantity": 1
+      },
+      {
+        "itemId": "enhancement_stone_basic",
+        "chance": 0.3,
         "quantity": 1
       }
     ]
@@ -94,7 +157,10 @@
     "attack": 18,
     "defense": 8,
     "expReward": 50,
-    "goldReward": [8, 15],
+    "goldReward": [
+      8,
+      15
+    ],
     "aggroRange": 450,
     "attackRange": 80,
     "attackCooldown": 1200,
@@ -109,11 +175,34 @@
       {
         "itemId": "potion_hp_small",
         "chance": 0.25,
-        "quantity": [1, 2]
+        "quantity": [
+          1,
+          2
+        ]
       },
       {
         "itemId": "sword_iron",
         "chance": 0.05,
+        "quantity": 1
+      },
+      {
+        "itemId": "staff_apprentice",
+        "chance": 0.08,
+        "quantity": 1
+      },
+      {
+        "itemId": "bow_hunting",
+        "chance": 0.08,
+        "quantity": 1
+      },
+      {
+        "itemId": "gloves_leather",
+        "chance": 0.1,
+        "quantity": 1
+      },
+      {
+        "itemId": "enhancement_stone_basic",
+        "chance": 0.35,
         "quantity": 1
       }
     ]
@@ -127,7 +216,10 @@
     "attack": 25,
     "defense": 12,
     "expReward": 80,
-    "goldReward": [15, 25],
+    "goldReward": [
+      15,
+      25
+    ],
     "aggroRange": 500,
     "attackRange": 90,
     "attackCooldown": 1100,
@@ -147,7 +239,35 @@
       {
         "itemId": "potion_hp_small",
         "chance": 0.3,
-        "quantity": [2, 3]
+        "quantity": [
+          2,
+          3
+        ]
+      },
+      {
+        "itemId": "armor_leather",
+        "chance": 0.1,
+        "quantity": 1
+      },
+      {
+        "itemId": "gloves_leather",
+        "chance": 0.15,
+        "quantity": 1
+      },
+      {
+        "itemId": "ring_strength",
+        "chance": 0.06,
+        "quantity": 1
+      },
+      {
+        "itemId": "ring_vitality",
+        "chance": 0.06,
+        "quantity": 1
+      },
+      {
+        "itemId": "enhancement_stone_basic",
+        "chance": 0.45,
+        "quantity": 1
       }
     ]
   },
@@ -160,7 +280,10 @@
     "attack": 22,
     "defense": 6,
     "expReward": 90,
-    "goldReward": [18, 30],
+    "goldReward": [
+      18,
+      30
+    ],
     "aggroRange": 600,
     "attackRange": 200,
     "attackCooldown": 900,
@@ -170,7 +293,10 @@
       {
         "itemId": "wolf_fang",
         "chance": 0.4,
-        "quantity": [2, 3]
+        "quantity": [
+          2,
+          3
+        ]
       },
       {
         "itemId": "bow_hunting",
@@ -180,7 +306,30 @@
       {
         "itemId": "potion_hp_small",
         "chance": 0.2,
-        "quantity": [1, 2]
+        "quantity": [
+          1,
+          2
+        ]
+      },
+      {
+        "itemId": "ring_agility",
+        "chance": 0.12,
+        "quantity": 1
+      },
+      {
+        "itemId": "ring_intelligence",
+        "chance": 0.1,
+        "quantity": 1
+      },
+      {
+        "itemId": "necklace_sapphire",
+        "chance": 0.06,
+        "quantity": 1
+      },
+      {
+        "itemId": "enhancement_stone_advanced",
+        "chance": 0.2,
+        "quantity": 1
       }
     ]
   },
@@ -193,7 +342,10 @@
     "attack": 40,
     "defense": 20,
     "expReward": 150,
-    "goldReward": [30, 50],
+    "goldReward": [
+      30,
+      50
+    ],
     "aggroRange": 400,
     "attackRange": 100,
     "attackCooldown": 1800,
@@ -213,11 +365,34 @@
       {
         "itemId": "potion_hp_small",
         "chance": 0.4,
-        "quantity": [3, 5]
+        "quantity": [
+          3,
+          5
+        ]
       },
       {
         "itemId": "sword_steel",
         "chance": 0.12,
+        "quantity": 1
+      },
+      {
+        "itemId": "belt_reinforced",
+        "chance": 0.12,
+        "quantity": 1
+      },
+      {
+        "itemId": "ring_vitality",
+        "chance": 0.15,
+        "quantity": 1
+      },
+      {
+        "itemId": "necklace_ruby",
+        "chance": 0.12,
+        "quantity": 1
+      },
+      {
+        "itemId": "enhancement_stone_advanced",
+        "chance": 0.35,
         "quantity": 1
       }
     ]
@@ -231,7 +406,10 @@
     "attack": 60,
     "defense": 30,
     "expReward": 500,
-    "goldReward": [100, 200],
+    "goldReward": [
+      100,
+      200
+    ],
     "aggroRange": 800,
     "attackRange": 150,
     "attackCooldown": 800,
@@ -241,8 +419,8 @@
     "phases": [
       {
         "hpPercent": 100,
-        "speedMultiplier": 1.0,
-        "attackMultiplier": 1.0
+        "speedMultiplier": 1,
+        "attackMultiplier": 1
       },
       {
         "hpPercent": 60,
@@ -273,8 +451,44 @@
       },
       {
         "itemId": "potion_hp_small",
-        "chance": 1.0,
-        "quantity": [5, 10]
+        "chance": 1,
+        "quantity": [
+          5,
+          10
+        ]
+      },
+      {
+        "itemId": "bow_composite",
+        "chance": 0.3,
+        "quantity": 1
+      },
+      {
+        "itemId": "boots_swift",
+        "chance": 0.3,
+        "quantity": 1
+      },
+      {
+        "itemId": "belt_reinforced",
+        "chance": 0.25,
+        "quantity": 1
+      },
+      {
+        "itemId": "necklace_sapphire",
+        "chance": 0.3,
+        "quantity": 1
+      },
+      {
+        "itemId": "enhancement_stone_advanced",
+        "chance": 1,
+        "quantity": [
+          2,
+          4
+        ]
+      },
+      {
+        "itemId": "enhancement_stone_rare",
+        "chance": 0.15,
+        "quantity": 1
       }
     ]
   }

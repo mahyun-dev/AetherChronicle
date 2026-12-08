@@ -57,6 +57,7 @@ export class GameScene extends Phaser.Scene {
 
     // 몬스터 그룹 생성
     this.monsters = this.add.group();
+    this.respawnTimers = new Set();
     this.spawnMonsters();
 
     // 드롭 아이템 그룹
@@ -255,6 +256,30 @@ export class GameScene extends Phaser.Scene {
     this.events.on('item:drop', (data) => {
       this.dropItem(data.itemId, data.x, data.y, data.quantity);
     });
+    this.events.on('monster:defeated', this.scheduleMonsterRespawn, this);
+    this.events.once('shutdown', () => {
+      this.events.off('monster:defeated', this.scheduleMonsterRespawn, this);
+      this.clearRespawns();
+    });
+  }
+
+  clearRespawns() {
+    for (const timer of this.respawnTimers || []) timer.remove(false);
+    this.respawnTimers?.clear();
+  }
+
+  scheduleMonsterRespawn(monster) {
+    if (this.currentMap !== 'field' || !this.respawnTimers) return;
+    const MonsterType = monster.constructor;
+    const {spawnX:x,spawnY:y,level,isBoss} = monster;
+    const delay = isBoss ? 90000 : 15000;
+    const timer = this.time.delayedCall(delay, () => {
+      this.respawnTimers.delete(timer);
+      if (this.currentMap !== 'field' || !this.scene.isActive()) return;
+      const next = new MonsterType(this,x,y,level);
+      this.monsters.add(next);
+    });
+    this.respawnTimers.add(timer);
   }
 
   /**
@@ -845,7 +870,8 @@ export class GameScene extends Phaser.Scene {
     if (this.collisionLayer) this.collisionLayer.destroy();
     if (this.map) this.map.destroy();
 
-    // 기존 몬스터 제거
+    // Cancel delayed spawns before leaving the map.
+    this.clearRespawns();
     this.monsters.clear(true, true);
 
     // 기존 아이템 제거
@@ -869,12 +895,12 @@ export class GameScene extends Phaser.Scene {
     // 플레이어 위치 이동 (맵 스케일링 고려)
     const scaleFactor = 2;
     this.player.setPosition(targetX * scaleFactor, targetY * scaleFactor);
+    this.player.body.reset(this.player.x, this.player.y);
 
     // 충돌 재설정
     this.setupPlayerCollision();
 
-    // 포탈 재설정
-    this.setupPortals();
+    // loadTilemap already created portals; don't create duplicate triggers.
     
     // 필드 맵이면 몬스터 스폰
     if (targetMap === 'field') {

@@ -26,24 +26,14 @@ export class EquipmentUI {
     this.container.setDepth(1000);
     this.container.setVisible(false);
     
-    // 슬롯 정보 (위치 및 라벨) - 동적 계산
-    const centerX = this.width / 2;
-    const slotYStart = this.height * 0.08 + 50;
-    const slotYSpacing = this.height * 0.08 + 30;
-    const sidePadding = this.width * 0.15;
-    
-    this.slotPositions = {
-      [EquipmentSlot.WEAPON]: { x: centerX, y: slotYStart, label: '무기' },
-      [EquipmentSlot.HELMET]: { x: centerX, y: slotYStart + slotYSpacing, label: '투구' },
-      [EquipmentSlot.ARMOR]: { x: centerX, y: slotYStart + slotYSpacing * 2, label: '갑옷' },
-      [EquipmentSlot.GLOVES]: { x: sidePadding, y: slotYStart + slotYSpacing * 2, label: '장갑' },
-      [EquipmentSlot.BOOTS]: { x: this.width - sidePadding, y: slotYStart + slotYSpacing * 2, label: '신발' },
-      [EquipmentSlot.NECKLACE]: { x: centerX, y: slotYStart + slotYSpacing * 3, label: '목걸이' },
-      [EquipmentSlot.RING_1]: { x: sidePadding, y: slotYStart + slotYSpacing * 4, label: '반지1' },
-      [EquipmentSlot.RING_2]: { x: this.width - sidePadding, y: slotYStart + slotYSpacing * 4, label: '반지2' },
-      [EquipmentSlot.BELT]: { x: centerX, y: slotYStart + slotYSpacing * 5, label: '벨트' }
-    };
-    
+    // Compact 3×3 layout leaves room for the set progress footer.
+    const keys = [['weapon','무기'],['helmet','투구'],['armor','갑옷'],
+      ['gloves','장갑'],['boots','신발'],['belt','벨트'],
+      ['necklace','목걸이'],['ring_1','반지1'],['ring_2','반지2']];
+    this.slotPositions = Object.fromEntries(keys.map(([key,label],i)=>[key,{
+      x: this.width * (1 + 2*(i%3))/6, y: 80 + Math.floor(i/3)*76, label
+    }]));
+
     this.slotGraphics = {};
     this.slotTexts = {};
     this.slotIcons = {};
@@ -80,9 +70,10 @@ export class EquipmentUI {
     title.setOrigin(0.5, 0);
     this.container.add(title);
     
-    // 캐릭터 실루엣 (중앙) - 동적 위치
-    const silhouette = this.scene.add.rectangle(this.width / 2, this.height * 0.35, 40, 60, 0x555555, 0.3);
-    this.container.add(silhouette);
+    const divider = this.scene.add.rectangle(this.width/2, 305, this.width-24, 1, 0x78668e);
+    this.container.add(divider);
+    this.setText = this.scene.add.text(12, 313, '', {font:'12px Arial', fill:'#ded2f3', lineSpacing:3, wordWrap:{width:this.width-24}});
+    this.container.add(this.setText);
     
     // 장비 슬롯 생성
     Object.entries(this.slotPositions).forEach(([slotKey, pos]) => {
@@ -231,7 +222,8 @@ export class EquipmentUI {
       }
     });
     
-    // this.updateTotalStats();
+    const lines = (this.player.equipment.setProgress || []).map(set => `${set.name}  ${set.count}/${set.max}  ${set.active.length ? '◆ '+set.active.length+'단계' : '◇'}`);
+    this.setText.setText(['세트 효과', ...lines]);
   }
   
   /**
@@ -291,6 +283,8 @@ export class EquipmentUI {
   /**
    * 툴팁 표시
    */
+  getRarityStroke(equipment) { return parseInt(equipment.getRarityColor().slice(1), 16); }
+
   showTooltip(slotKey) {
     const equipment = this.player.equipment.getEquipment(slotKey);
     if (!equipment) return;
@@ -308,7 +302,7 @@ export class EquipmentUI {
     // 배경
     const bg = this.scene.add.rectangle(0, 0, maxWidth, lines.length * 18 + 20, 0x1a1a2e, 0.95);
     bg.setOrigin(0);
-    bg.setStrokeStyle(2, equipment.getRarityColor());
+    bg.setStrokeStyle(2, this.getRarityStroke(equipment));
     tooltip.add(bg);
     
     // 텍스트
@@ -318,7 +312,10 @@ export class EquipmentUI {
       wordWrap: { width: maxWidth - 20 }
     });
     tooltip.add(text);
-    
+    bg.height = text.height + 20;
+    const cam = this.scene.cameras.main;
+    tooltip.x = Math.max(0, Math.min(tooltip.x, cam.width-maxWidth));
+    tooltip.y = Math.max(0, Math.min(tooltip.y, cam.height-bg.height));
     tooltip.setDepth(2000);
     this.tooltip = tooltip;
   }

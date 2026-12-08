@@ -1207,6 +1207,7 @@ export class Player extends Entity {
         break;
     }
     
+    this.calculateStats();
     console.log(`[Player] ${statType.toUpperCase()} +${amount}, 스탯 포인트: ${this.statPoints}`);
     
     // 이벤트 발생
@@ -1435,6 +1436,7 @@ export class Player extends Entity {
    * 스탯 계산 (장비 효과 포함)
    */
   calculateStats() {
+    this.equipment?.refreshSetBonuses();
     // 기본 마법 공격력 = 지능 * 2
     this.stats.magicAttack = this.stats.int * 2;
     

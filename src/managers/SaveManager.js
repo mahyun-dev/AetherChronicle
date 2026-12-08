@@ -1,6 +1,7 @@
 import { GameConfig } from '../config/GameConfig.js';
 import { Item } from '../entities/Item.js';
 import { Equipment } from '../entities/Equipment.js';
+import { SET_STAT_KEYS } from './EquipmentSets.js';
 
 const CLASSES = ['warrior', 'archer', 'mage', 'rogue', 'fusionist'];
 const MAPS = ['town', 'field'];
@@ -54,6 +55,7 @@ export class SaveManager {
       player: {
         x: p.x, y: p.y, characterClass: p.characterClass, level: p.level, exp: p.exp,
         gold: p.gold, statPoints: p.statPoints, stats: { ...p.stats },
+        appliedSetStats: { ...p.equipment.appliedSetStats },
         lastMoveDirection: p.lastMoveDirection,
         inventory: p.inventory.slots.map(pack), equipment: equipped,
         quickSlots: [...p.inventory.quickSlots], quests,
@@ -113,6 +115,8 @@ export class SaveManager {
       p.equipment.slots[key] = eq instanceof Equipment && eq.type === type ? eq : null;
       if (p.equipment.slots[key]) p.equipmentEffects.applyEquipmentEffects(eq);
     }
+    // Existing v2 saves lack this field and therefore receive set bonuses exactly once.
+    p.equipment.appliedSetStats = Object.fromEntries(SET_STAT_KEYS.map(key => [key, integer(s.appliedSetStats?.[key], 0, 0, 10000)]));
     p.inventory.quickSlots = Array.from({length:3}, (_,i) => {
       const index = s.quickSlots?.[i];
       return Number.isInteger(index) && p.inventory.slots[index]?.type === 'consumable' ? index : null;

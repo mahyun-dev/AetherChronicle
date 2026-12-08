@@ -25,7 +25,9 @@ export class Monster extends Entity {
     this.level = config.level || 1;
     this.expReward = config.expReward || 10;
     this.goldReward = config.goldReward || [1, 5];
-    this.drops = config.drops || []; // 드롭 아이템 목록 추가
+    const dropKey = this.monsterType === '슬라임' ? `slime_lv${this.level >= 3 ? 3 : 1}` : `${this.extractMonsterId()}_lv${this.level}`;
+    const table = scene.dataManager?.getMonster(dropKey);
+    this.drops = Array.isArray(table?.drops) ? table.drops : (config.drops || []);
     
     // AI 상태
     this.state = 'idle'; // idle, chase, attack, return
@@ -550,6 +552,9 @@ export class Monster extends Entity {
       console.log(`[Monster] No player found for ${this.monsterType}`);
     }
 
+    this.body?.setVelocity(0);
+    if (this.body) this.body.enable = false;
+    this.scene.events.emit('monster:defeated', this);
     // 부모 클래스 onDeath 호출 (마지막에 호출)
     super.onDeath();
   }
@@ -594,7 +599,7 @@ export class Monster extends Entity {
       console.log(`[Monster] ${dropData.itemId}: ${(roll * 100).toFixed(1)}% vs ${(dropData.chance * 100)}%`);
       
       // 확률 체크
-      if (roll > dropData.chance) return;
+      if (roll >= dropData.chance) return;
       
       // 수량 결정
       let quantity = 1;
@@ -864,27 +869,7 @@ export class Ogre extends Monster {
     });
   }
 
-  /**
-   * 드롭 아이템 처리
-   */
-  dropItems(player) {
-    this.drops.forEach(drop => {
-      const roll = Math.random();
-      if (roll < drop.chance) {
-        const quantity = Array.isArray(drop.quantity) 
-          ? Phaser.Math.Between(drop.quantity[0], drop.quantity[1])
-          : drop.quantity;
 
-        // GameScene에 아이템 드롭 이벤트 발생
-        player.scene.events.emit('item:drop', {
-          itemId: drop.itemId,
-          x: this.x,
-          y: this.y,
-          quantity: quantity
-        });
-      }
-    });
-  }
 }
 
 /**

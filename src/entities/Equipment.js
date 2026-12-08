@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { statDelta } from '../managers/EnhancementTransaction.js';
+import { EQUIPMENT_SETS, evaluateSets, applySetDelta, describeBonus } from '../managers/EquipmentSets.js';
 
 /**
  * Equipment - 장비 아이템 클래스
@@ -218,6 +219,11 @@ export class Equipment {
       text += `\n\n${this.description}`;
     }
     
+    for (const set of EQUIPMENT_SETS) {
+      if (!set.members.includes(this.id)) continue;
+      text += `\n\n[${set.name} 세트]`;
+      for (const tier of set.thresholds) text += `\n${tier.count}부위: ${describeBonus(tier.stats)}`;
+    }
     text += `\n\n판매 가격: ${this.price} 골드`;
     
     return text;
@@ -360,6 +366,8 @@ export const EquipmentSlot = {
 export class EquipmentManager {
   constructor(player) {
     this.player = player;
+    this.appliedSetStats = {};
+    this.setProgress = evaluateSets({}).progress;
     
     // 장비 슬롯 (9개)
     this.slots = {
@@ -407,6 +415,7 @@ export class EquipmentManager {
     // 기존 장비 제거
     if (!Object.prototype.hasOwnProperty.call(this.slots, slotKey)) return null;
     const oldEquipment = this.slots[slotKey];
+    const hp = this.player.stats.hp, mp = this.player.stats.mp;
     if (oldEquipment) {
       this.removeEquipmentStats(oldEquipment);
       // 기존 장비 효과 제거
@@ -429,6 +438,8 @@ export class EquipmentManager {
       this.player.calculateStats();
     }
     
+    this.player.stats.hp = Math.min(hp, this.player.stats.maxHp);
+    this.player.stats.mp = Math.min(mp, this.player.stats.maxMp);
     // 이벤트 발생
     this.player.scene.events.emit('equipment:changed', slotKey, equipment);
     
@@ -476,7 +487,12 @@ export class EquipmentManager {
     }
     
     // 기존 장비 제거
-    const oldEquipment = this.unequip(slotKey);
+    const oldEquipment = this.slots[slotKey];
+    const hp = this.player.stats.hp, mp = this.player.stats.mp;
+    if (oldEquipment) {
+      this.removeEquipmentStats(oldEquipment);
+      this.player.equipmentEffects?.removeEquipmentEffects(oldEquipment);
+    }
     
     // 새 장비 착용
     this.slots[slotKey] = equipment;
@@ -492,6 +508,8 @@ export class EquipmentManager {
       this.player.calculateStats();
     }
     
+    this.player.stats.hp = Math.min(hp, this.player.stats.maxHp);
+    this.player.stats.mp = Math.min(mp, this.player.stats.maxMp);
     // 이벤트 발생
     this.player.scene.events.emit('equipment:changed', slotKey, equipment);
     
@@ -643,6 +661,15 @@ export class EquipmentManager {
   /**
    * 총 스탯 보너스 계산
    */
+  refreshSetBonuses() {
+    const result = evaluateSets(this.slots);
+    applySetDelta(this.player.stats, this.appliedSetStats, result.stats);
+    this.appliedSetStats = result.stats;
+    this.setProgress = result.progress;
+    const s = this.player.stats;
+    this.player.body?.setMaxVelocity(s.speed + Math.max(0, s.moveSpeed - 1));
+  }
+
   getTotalStatBonus() {
     const total = {
       attack: 0,
