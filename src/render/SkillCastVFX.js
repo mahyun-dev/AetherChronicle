@@ -1,4 +1,5 @@
 import { CAST_PROFILES, allocateEffect } from './CastFeedback.js';
+import { VFX_ATLASES } from './VFXAtlases.js';
 
 const CAPACITY = 24;
 const TAU = Math.PI * 2;
@@ -10,10 +11,13 @@ export class SkillCastVFX {
     this.scene = scene;
     this.pool = Array.from({length:CAPACITY}, () => ({
       active:false, age:0, duration:1, x:0,y:0,angle:0, radius:0,
-      mode:'',color:0,highlight:0,count:0
+      mode:'',color:0,highlight:0,count:0, atlas:null, image:null
     }));
     this.g = scene.add.graphics().setDepth(19);
     this.g.setVisible(false);
+    for (const e of this.pool) {
+      e.image = scene.add.image(0,0,'__DEFAULT').setVisible(false).setDepth(20).setBlendMode(1);
+    }
     scene.events.once('shutdown', this.destroy, this);
   }
 
@@ -24,10 +28,17 @@ export class SkillCastVFX {
     e.active=true; e.age=0; e.x=x; e.y=y;
     e.angle=Number.isFinite(angle)?angle:0;
     e.mode=p[0];e.color=p[1];e.highlight=p[2];e.duration=p[3];e.radius=p[4];e.count=p[5];
+    const key='vfx_'+id, atlas=VFX_ATLASES[id];
+    e.atlas=atlas && this.scene.textures.exists(key) && this.scene.textures.get(key).has(atlas.frameCount-1) ? atlas : null;
+    e.image.setVisible(Boolean(e.atlas));
+    if(e.atlas){
+      e.image.setTexture(key,0).setPosition(x,y-6).setRotation(atlas.directional?e.angle:0)
+        .setDisplaySize(e.radius*2.6,e.radius*2.6).setAlpha(.9);
+    }
   }
 
   clear() {
-    for (const e of this.pool) e.active=false;
+    for (const e of this.pool) {e.active=false;if(e.image?.scene)e.image.setVisible(false);}
     if(this.g?.scene) this.g.clear().setVisible(false);
   }
 
@@ -39,9 +50,16 @@ export class SkillCastVFX {
     for(const e of this.pool) {
       if(!e.active) continue;
       e.age+=clamp(Number.isFinite(delta)?delta:0,0,100);
-      if(e.age>=e.duration){e.active=false;continue;}
+      if(e.age>=e.duration){e.active=false;e.image.setVisible(false);continue;}
       visible=true;
-      this.draw(g,e);
+      if(e.atlas){
+        const t=e.age/e.duration;
+        const frame=Math.min(e.atlas.frameCount-1,Math.floor(t*e.atlas.frameCount));
+        if(Number(e.image.frame.name)!==frame)e.image.setFrame(frame);
+        e.image.setAlpha(.9*Math.min(1,(1-t)*5));
+        g.lineStyle(1,e.color,.28*(1-t));
+        g.strokeEllipse(e.x,e.y,e.radius*2*t,e.radius*.9*t);
+      }else this.draw(g,e);
     }
     g.setVisible(visible);
   }
@@ -107,6 +125,7 @@ export class SkillCastVFX {
     if(!this.scene)return;
     this.scene.events.off('shutdown',this.destroy,this);
     this.clear();
+    for(const e of this.pool){if(e.image?.scene)e.image.destroy();e.image=null;}
     if(this.g?.scene)this.g.destroy();
     this.g=null;this.scene=null;
   }

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DataManager } from '../managers/DataManager.js';
+import { VFX_ATLASES } from '../render/VFXAtlases.js';
 
 /**
  * PreloadScene - 에셋 프리로드 씬
@@ -115,6 +116,9 @@ export class PreloadScene extends Phaser.Scene {
 
     // 캐릭터 스프라이트 로드
     this.loadCharacterSprites();
+    for(const [id,atlas] of Object.entries(VFX_ATLASES)){
+      this.load.spritesheet('vfx_'+id,atlas.path,{frameWidth:atlas.frameSize,frameHeight:atlas.frameSize,endFrame:atlas.frameCount-1});
+    }
 
     // 아이템 아이콘 로드 (DataManager가 초기화되기 전에 로드할 수 없으므로 create에서 처리)
   }
