@@ -861,32 +861,6 @@ export class Player extends Entity {
   /**
    * 스킬 사용
    */
-  useSkill(skillSlot) {
-    console.log(`[Player] useSkill called with slot: ${skillSlot}`);
-    const skill = this.skills[skillSlot];
-    console.log(`[Player] skill in slot ${skillSlot}:`, skill);
-    
-    if (!skill) {
-      const skillData = this.skillData[skillSlot];
-      console.log(`[Player] skillData in slot ${skillSlot}:`, skillData);
-      if (skillData && skillData.unlockLevel) {
-        console.log(`❌ 스킬 잠김: Lv ${skillData.unlockLevel}에 해금됩니다.`);
-      } else {
-        console.log(`스킬 슬롯 ${skillSlot}에 스킬이 없습니다.`);
-      }
-      return false;
-    }
-    
-    // 마우스 위치를 타겟으로 사용 - GameScene의 카메라 사용
-    const gameScene = this.scene.scene.get('GameScene') || this.scene;
-    const pointer = gameScene.input.activePointer;
-    const worldPoint = gameScene.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    
-    console.log(`[Player] Using skill ${skill.name} at position:`, worldPoint);
-    const result = skill.use(this, { x: worldPoint.x, y: worldPoint.y });
-    console.log(`[Player] Skill use result:`, result);
-    return result;
-  }
 
   /**
    * 퀵슬롯 사용
@@ -1482,8 +1456,7 @@ export class Player extends Entity {
       const selectedSkill = this.scene.fusionSkillUI.getSelectedSkill(slotKey);
       if (selectedSkill) {
         console.log('[Player] 선택된 스킬 사용:', selectedSkill.name, selectedSkill.id);
-        this.executeSkillById(selectedSkill.id);
-        return;
+        return this.executeSkillById(selectedSkill.id);
       }
     }
 
@@ -1491,10 +1464,11 @@ export class Player extends Entity {
     const skill = this.skills[slotKey];
     if (skill && typeof skill.use === 'function') {
       console.log('[Player] 슬롯 스킬 사용:', skill.name, slotKey);
-      skill.use(this);
-    } else {
-      console.warn('[Player] 스킬이 없거나 실행할 수 없음, slotKey:', slotKey, 'skill:', skill);
+      const pointer = this.scene.input.activePointer;
+      const point = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      return skill.use(this, point);
     }
+    return false;
   }
 
   /**

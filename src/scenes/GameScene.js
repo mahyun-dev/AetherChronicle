@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { SkillCastVFX } from '../render/SkillCastVFX.js';
 import { Player } from '../entities/Player.js';
 import { Slime, Wolf, Goblin, GoblinWarrior, Harpy, Ogre, GoldenGryphon } from '../entities/Monster.js';
 import { DroppedItem, Item } from '../entities/Item.js';
@@ -58,6 +59,7 @@ export class GameScene extends Phaser.Scene {
     // 몬스터 그룹 생성
     this.monsters = this.add.group();
     this.respawnTimers = new Set();
+    this.skillCastVFX = new SkillCastVFX(this);
     this.spawnMonsters();
 
     // 드롭 아이템 그룹
@@ -222,6 +224,7 @@ export class GameScene extends Phaser.Scene {
 
     // 플레이어 업데이트
     this.player.update(time, delta);
+    this.skillCastVFX?.update(delta);
 
     // 몬스터 업데이트
     this.monsters.getChildren().forEach(monster => {
@@ -872,6 +875,7 @@ export class GameScene extends Phaser.Scene {
 
     // Cancel delayed spawns before leaving the map.
     this.clearRespawns();
+    this.skillCastVFX?.clear();
     this.monsters.clear(true, true);
 
     // 기존 아이템 제거

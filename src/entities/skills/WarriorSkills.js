@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import { Skill } from '../Skill.js';
 
 /**

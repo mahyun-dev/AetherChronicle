@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { settleCast } from '../render/CastFeedback.js';
 
 /**
  * Skill - 스킬 베이스 클래스
@@ -61,33 +62,14 @@ export class Skill {
    * 스킬 사용
    */
   use(caster, target = null) {
-    if (!this.canUse(caster)) return false;
-    
-    // MP 소모
-    caster.stats.mp = Math.max(0, caster.stats.mp - this.mpCost);
-    if (caster.scene) {
-      caster.scene.events.emit('player:mp_changed', caster.stats.mp, caster.stats.maxMp);
-    }
-    
-    console.log(`[Skill] ${this.name} execute 호출, caster:`, caster, 'target:', target);
-    // 스킬 실행
-    const executeResult = this.execute(caster, target?.x, target?.y);
-    
-    // execute()가 true를 반환할 때만 쿨다운 적용 (SystemSkill처럼 창 열기만 하는 스킬은 쿨다운 적용 안 함)
-    if (executeResult !== false) {
-      // 쿨다운 감소 효과 적용
-      let actualCooldown = this.cooldown;
-      if (caster.equipmentEffects) {
-        const reduction = caster.equipmentEffects.getCooldownReduction();
-        actualCooldown = Math.floor(this.cooldown * (1 - reduction));
-      }
-      
-      // 쿨다운 시작
-      this.currentCooldown = actualCooldown;
-    }
-    
-    console.log(`✨ ${this.name} 사용! (MP: ${this.mpCost}, 쿨다운: ${this.cooldown / 1000}초)`);
-    return true;
+    const x=caster?.x, y=caster?.y;
+    const scene=caster?.scene;
+    const pointer=scene?.input.activePointer;
+    const point=target || (pointer && scene.cameras.main.getWorldPoint(pointer.x,pointer.y));
+    const angle=point ? Math.atan2(point.y-y,point.x-x) : 0;
+    const success=settleCast(this,caster,target);
+    if(success) scene?.skillCastVFX?.play(this.id,x,y,angle);
+    return success;
   }
 
   /**
@@ -95,6 +77,7 @@ export class Skill {
    */
   execute(caster, target) {
     console.warn(`${this.name} execute() 메서드가 구현되지 않았습니다.`);
+    return false;
   }
 
   /**
@@ -110,7 +93,7 @@ export class Skill {
    * 쿨다운 비율 (0~1)
    */
   getCooldownRatio() {
-    return this.currentCooldown / this.cooldown;
+    return this.cooldown > 0 ? Math.max(0, Math.min(1, this.currentCooldown / this.cooldown)) : 0;
   }
 }
 

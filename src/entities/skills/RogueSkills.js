@@ -538,7 +538,7 @@ export class DashSkill extends Skill {
 
     if (!closestMonster) {
       console.log("그림자 밟기: 대상이 없음");
-      return;
+      return false;
     }
 
     // 몬스터의 뒤쪽으로 순간이동
