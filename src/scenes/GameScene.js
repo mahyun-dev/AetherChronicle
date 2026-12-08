@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PresenceClient } from '../net/PresenceClient.js';
 import { SkillCastVFX } from '../render/SkillCastVFX.js';
 import { FIELD_SPAWNS, zoneAt, rankForRoll } from '../world/FieldZones.js';
 import { WorldDecoration } from '../world/WorldDecoration.js';
@@ -79,6 +80,7 @@ export class GameScene extends Phaser.Scene {
 
     // 이벤트 설정
     this.setupEvents();
+    this.presenceClient=new PresenceClient(this);
 
     // 입력 설정 (ESC만, 나머지는 Player 클래스에서 처리)
     this.setupInput();
@@ -258,6 +260,7 @@ export class GameScene extends Phaser.Scene {
 
     // 포탈 충돌 체크
     this.checkPortalCollision();
+    this.presenceClient?.update(delta);
   }
 
   /**
@@ -860,6 +863,7 @@ export class GameScene extends Phaser.Scene {
     if(this.monsterTileCollider){this.monsterTileCollider.destroy();this.monsterTileCollider=null;}
     this.activeFieldZone=null;
     this.worldDecoration?.clear();
+    this.presenceClient?.clear();
     // 기존 맵 정리
     if (this.groundLayer) this.groundLayer.destroy();
     if (this.collisionLayer) this.collisionLayer.destroy();
