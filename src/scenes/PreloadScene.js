@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DataManager } from '../managers/DataManager.js';
 import { VFX_ATLASES } from '../render/VFXAtlases.js';
+import { PROP_KEYS } from '../world/WorldVisualData.js';
 
 /**
  * PreloadScene - 에셋 프리로드 씬
@@ -108,6 +109,8 @@ export class PreloadScene extends Phaser.Scene {
   loadAssets() {
     // 타일맵 및 타일셋 로드
     this.load.image('grassland_tileset', 'assets/tilesets/grassland_tileset.png');
+    this.load.svg('world_tileset_v2','assets/tilesets/world_v2.svg');
+    for(const key of PROP_KEYS)this.load.svg('world_'+key,'assets/images/environment/'+key+'.svg');
     this.load.tilemapTiledJSON('town', 'assets/tilemaps/town.json');
     this.load.tilemapTiledJSON('field', 'assets/tilemaps/field.json');
 

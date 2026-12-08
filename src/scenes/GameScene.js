@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { SkillCastVFX } from '../render/SkillCastVFX.js';
 import { FIELD_SPAWNS, zoneAt, rankForRoll } from '../world/FieldZones.js';
+import { WorldDecoration } from '../world/WorldDecoration.js';
+import { worldDepth, findWalkableCell } from '../world/WorldVisualData.js';
 import { Player } from '../entities/Player.js';
 import { Slime, Wolf, Goblin, GoblinWarrior, Harpy, Ogre, GoldenGryphon } from '../entities/Monster.js';
 import { DroppedItem, Item } from '../entities/Item.js';
@@ -41,6 +43,7 @@ export class GameScene extends Phaser.Scene {
     const selectedClass = this.registry.get('selectedClass') || 'warrior';
     this.player = new Player(this, Math.min(width / 2, this.actualMapWidth / 2), Math.min(height / 2, this.actualMapHeight / 2), selectedClass, Boolean(resume && resume.version === 2));
     if (resume) SaveManager.restore(this, resume);
+    this.relocatePlayerIfBlocked();
 
     // 카메라가 플레이어를 따라가도록 설정
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
@@ -237,6 +240,8 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
+    this.updateWorldDepth();
+    this.worldDecoration?.update(time,delta);
     // UI 업데이트
     if (this.fusionSkillUI) {
       this.fusionSkillUI.update();
@@ -666,7 +671,8 @@ export class GameScene extends Phaser.Scene {
     this.currentMapName = mapKey; // 맵 이름 저장
 
     // 타일셋 추가
-    const tileset = this.map.addTilesetImage('grassland_tileset', 'grassland_tileset');
+    const textureKey=this.textures.exists('world_tileset_v2')?'world_tileset_v2':'grassland_tileset';
+    const tileset = this.map.addTilesetImage('grassland_tileset', textureKey);
 
     // 레이어 생성
     this.groundLayer = this.map.createLayer('Ground', tileset, 0, 0);
@@ -709,6 +715,8 @@ export class GameScene extends Phaser.Scene {
 
     console.log(`[GameScene] 타일맵 크기: ${mapWidth}x${mapHeight} (확장됨)`);
 
+    if(!this.worldDecoration?.scene)this.worldDecoration=new WorldDecoration(this);
+    this.worldDecoration.rebuild(mapKey);
     // 포탈 설정
     this.setupPortals();
   }
@@ -716,6 +724,30 @@ export class GameScene extends Phaser.Scene {
   /**
    * 플레이어와 충돌 레이어 충돌 설정
    */
+  updateWorldDepth(){
+    const height=this.actualMapHeight||1;
+    const p=this.player,depth=worldDepth(p.y,height);
+    if(p.depth!==depth)p.setDepth(depth);
+    if(p.sprite?.scene&&p.sprite.depth!==depth)p.sprite.setDepth(depth);
+    for(const m of this.monsters.getChildren()){
+      const d=worldDepth(m.y,height);if(m.depth!==d)m.setDepth(d);
+    }
+  }
+
+  relocatePlayerIfBlocked(){
+    const p=this.player,m=this.map,l=this.collisionLayer;
+    if(!p||!m||!l)return;
+    const tw=m.tileWidth*2,th=m.tileHeight*2;
+    const x=Math.floor(p.x/tw),y=Math.floor(p.y/th);
+    const blocked=(a,b)=>l.getTileAt(a,b)?.index===1;
+    if(x>=0&&x<m.width&&y>=0&&y<m.height&&!blocked(x,y))return;
+    const cell=findWalkableCell(x,y,m.width,m.height,blocked);
+    if(cell){
+      p.setPosition((cell.x+.5)*tw,(cell.y+.5)*th);
+      p.body?.reset(p.x,p.y);
+    }
+  }
+
   setupPlayerCollision() {
     // 기존 collider 제거
     if (this.playerCollider) {
@@ -748,14 +780,16 @@ export class GameScene extends Phaser.Scene {
         const portalY = obj.y * scaleFactor;
 
         // 포탈 시각적 표시
-        const portal = this.add.circle(portalX, portalY, 24, 0x00FFFF, 0.5);
-        portal.setDepth(50);
+        const portal = this.textures.exists('world_portal')
+          ? this.add.image(portalX,portalY,'world_portal').setDisplaySize(104,84).setOrigin(.5,.64)
+          : this.add.circle(portalX, portalY, 24, 0x00FFFF, 0.5);
+        portal.setDepth(7.9);
 
         // 애니메이션 효과
         this.tweens.add({
           targets: portal,
-          alpha: 0.2,
-          duration: 1000,
+          alpha: 0.68,
+          duration: 1200,
           yoyo: true,
           repeat: -1
         });
@@ -825,6 +859,7 @@ export class GameScene extends Phaser.Scene {
 
     if(this.monsterTileCollider){this.monsterTileCollider.destroy();this.monsterTileCollider=null;}
     this.activeFieldZone=null;
+    this.worldDecoration?.clear();
     // 기존 맵 정리
     if (this.groundLayer) this.groundLayer.destroy();
     if (this.collisionLayer) this.collisionLayer.destroy();
@@ -840,12 +875,13 @@ export class GameScene extends Phaser.Scene {
     this.droppedItems.clear(true, true);
 
     // 기존 포탈 힌트 제거
-    this.children.list.forEach(child => {
+    this.children.list.slice().forEach(child => {
       if (child.hintText) {
         child.hintText.destroy();
         child.hintText = null;
       }
       if (child.portalData) {
+        this.tweens.killTweensOf(child);
         child.destroy();
       }
     });
@@ -858,6 +894,7 @@ export class GameScene extends Phaser.Scene {
     const scaleFactor = 2;
     this.player.setPosition(targetX * scaleFactor, targetY * scaleFactor);
     this.player.body.reset(this.player.x, this.player.y);
+    this.relocatePlayerIfBlocked();
 
     // 충돌 재설정
     this.setupPlayerCollision();
