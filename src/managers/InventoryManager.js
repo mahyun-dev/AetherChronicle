@@ -29,56 +29,48 @@ export class InventoryManager {
   /**
    * 아이템 추가
    */
-  addItem(item) {
-    // 퀘스트 진행도 업데이트 (아이템 획득)
-    if (this.player && this.player.questManager) {
-      this.player.questManager.updateProgress('collect', item.id, item.quantity);
+  // Atomic capacity check: a rejected pickup never mutates the inventory.
+  canAddItem(item) {
+    if (!item || !Number.isSafeInteger(item.quantity) || item.quantity <= 0) return false;
+    const limit = item.stackable ? Math.max(1, item.maxStack || 1) : 1;
+    let space = 0;
+    for (const slot of this.slots) {
+      if (!slot) space += limit;
+      else if (item.stackable && slot.stackable && slot.id === item.id) space += Math.max(0, limit - slot.quantity);
+      if (space >= item.quantity) return true;
     }
-    
-    // 스택 가능한 아이템인 경우 기존 슬롯에 추가 시도
-    if (item.stackable) {
-      for (let i = 0; i < this.maxSlots; i++) {
-        const slotItem = this.slots[i];
-        if (slotItem && slotItem.id === item.id) {
-          // 같은 아이템 발견, 스택 가능 여부 확인
-          if (slotItem.quantity + item.quantity <= item.maxStack) {
-            slotItem.quantity += item.quantity;
-            console.log(`[Inventory] ${item.name} x${item.quantity} 추가 (스택)`);
-            return true;
-          } else {
-            // 스택 최대치 초과, 일부만 추가
-            const addable = item.maxStack - slotItem.quantity;
-            slotItem.quantity = item.maxStack;
-            item.quantity -= addable;
-            
-            if (item.quantity > 0) {
-              // 남은 수량은 새 슬롯에 추가
-              continue;
-            } else {
-              return true;
-            }
-          }
-        }
-      }
-    }
-    
-    // 빈 슬롯 찾기
-    for (let i = 0; i < this.maxSlots; i++) {
-      if (this.slots[i] === null) {
-        this.slots[i] = item.clone();
-        console.log(`[Inventory] ${item.name} x${item.quantity || 1} 추가 (슬롯 ${i})`);
-        return true;
-      }
-    }
-    
-    console.warn('[Inventory] 인벤토리가 가득 찼습니다!');
     return false;
+  }
+
+  addItem(item, { countForQuest = true } = {}) {
+    if (!this.canAddItem(item)) return false;
+    let remaining = item.quantity;
+    const limit = item.stackable ? Math.max(1, item.maxStack || 1) : 1;
+    if (item.stackable) {
+      for (const slot of this.slots) {
+        if (!remaining) break;
+        if (!slot || !slot.stackable || slot.id !== item.id) continue;
+        const added = Math.min(remaining, Math.max(0, limit - slot.quantity));
+        slot.quantity += added;
+        remaining -= added;
+      }
+    }
+    for (let i = 0; i < this.maxSlots && remaining; i++) {
+      if (this.slots[i] !== null) continue;
+      const copy = item.clone();
+      copy.quantity = Math.min(remaining, limit);
+      this.slots[i] = copy;
+      remaining -= copy.quantity;
+    }
+    if (countForQuest && this.player.questManager) this.player.questManager.updateProgress('collect', item.id, item.quantity);
+    return true;
   }
 
   /**
    * 아이템 제거 (슬롯 인덱스로)
    */
   removeItem(slotIndexOrItemId, quantity = 1) {
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) return false;
     // itemId로 전달된 경우 (문자열)
     if (typeof slotIndexOrItemId === 'string') {
       return this.removeItemById(slotIndexOrItemId, quantity);
@@ -99,6 +91,7 @@ export class InventoryManager {
     if (item.quantity <= quantity) {
       // 전체 제거
       this.slots[slotIndex] = null;
+      this.quickSlots = this.quickSlots.map(index => index === slotIndex ? null : index);
       console.log(`[Inventory] ${item.name} 제거`);
     } else {
       // 일부 제거
@@ -113,6 +106,7 @@ export class InventoryManager {
    * 아이템 제거 (아이템 ID로)
    */
   removeItemById(itemId, quantity = 1) {
+    if (!Number.isSafeInteger(quantity) || quantity <= 0 || !this.hasItem(itemId, quantity)) return false;
     let remaining = quantity;
     
     for (let i = 0; i < this.maxSlots; i++) {
@@ -122,6 +116,7 @@ export class InventoryManager {
         
         if (item.quantity <= removeAmount) {
           this.slots[i] = null;
+          this.quickSlots = this.quickSlots.map(index => index === i ? null : index);
         } else {
           item.quantity -= removeAmount;
         }
@@ -181,29 +176,13 @@ export class InventoryManager {
    * 장비 착용
    */
   equipItem(slotIndex) {
-    if (slotIndex < 0 || slotIndex >= this.maxSlots) return false;
-    
+    if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= this.maxSlots) return false;
     const item = this.slots[slotIndex];
-    if (!item) return false;
-    
-    // Equipment 클래스 확인
-    if (!this.player.equipment) {
-      console.warn('[Inventory] 장비 시스템이 초기화되지 않았습니다.');
-      return false;
-    }
-    
-    // 인벤토리에서 제거
-    this.slots[slotIndex] = null;
-    
-    // 장비 착용 (기존 장비가 있으면 반환됨)
-    const oldEquipment = this.player.equipment.equip(item);
-    
-    // 교체된 장비가 있으면 인벤토리에 추가
-    if (oldEquipment) {
-      this.addItem(oldEquipment);
-    }
-    
-    console.log(`[Inventory] ${item.name} 착용 완료`);
+    const manager = this.player.equipment;
+    if (!item || !manager || typeof item.getEnhancedStats !== 'function' || this.player.level < item.level) return false;
+    const old = manager.equip(item);
+    if (!Object.values(manager.slots).includes(item)) return false;
+    this.slots[slotIndex] = old || null;
     return true;
   }
 
@@ -224,6 +203,7 @@ export class InventoryManager {
     if (!toItem) {
       this.slots[toSlot] = fromItem;
       this.slots[fromSlot] = null;
+      this.quickSlots = this.quickSlots.map(i => i === fromSlot ? toSlot : i);
       console.log(`[Inventory] 슬롯 ${fromSlot} → ${toSlot} 이동`);
       return true;
     }
@@ -233,6 +213,7 @@ export class InventoryManager {
       if (toItem.quantity + fromItem.quantity <= toItem.maxStack) {
         toItem.quantity += fromItem.quantity;
         this.slots[fromSlot] = null;
+        this.quickSlots = this.quickSlots.map(i => i === fromSlot ? toSlot : i);
         console.log(`[Inventory] 스택 병합 완료`);
         return true;
       }
@@ -241,6 +222,7 @@ export class InventoryManager {
     // 아이템 교환
     this.slots[fromSlot] = toItem;
     this.slots[toSlot] = fromItem;
+    this.quickSlots = this.quickSlots.map(i => i === fromSlot ? toSlot : i === toSlot ? fromSlot : i);
     console.log(`[Inventory] 슬롯 ${fromSlot} ↔ ${toSlot} 교환`);
     return true;
   }
@@ -313,6 +295,7 @@ export class InventoryManager {
    */
   sort() {
     // null이 아닌 아이템만 추출
+    const quickItems = this.quickSlots.map(i => i === null ? null : this.slots[i]);
     const items = this.slots.filter(item => item !== null);
     
     // 타입별, 이름별 정렬
@@ -329,6 +312,7 @@ export class InventoryManager {
       this.slots[index] = item;
     });
     
+    this.quickSlots = quickItems.map(item => item && items.includes(item) ? items.indexOf(item) : null);
     console.log('[Inventory] 인벤토리 정렬 완료');
   }
 

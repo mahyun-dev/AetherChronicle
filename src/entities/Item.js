@@ -175,6 +175,7 @@ export class DroppedItem extends Phaser.GameObjects.Container {
    * 플레이어가 습득 가능한 범위인지 체크
    */
   canPickup(player) {
+    if (this.pickedUp || !this.active || player.isDead) return false;
     const distance = Phaser.Math.Distance.Between(
       this.x, this.y,
       player.x, player.y
@@ -186,6 +187,11 @@ export class DroppedItem extends Phaser.GameObjects.Container {
    * 습득
    */
   pickup(player) {
+    if (this.pickedUp) return null;
+    this.pickedUp = true;
+    if (this.body) this.body.enable = false;
+    this.scene.tweens.killTweensOf(this);
+    this.scene.tweens.killTweensOf(this.sprite);
     console.log(`${this.itemData.name} 습득!`);
     
     // 습득 애니메이션

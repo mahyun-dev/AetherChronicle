@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Player } from '../entities/Player.js';
 import { Slime, Wolf, Goblin, GoblinWarrior, Harpy, Ogre, GoldenGryphon } from '../entities/Monster.js';
 import { DroppedItem, Item } from '../entities/Item.js';
+import { Equipment } from '../entities/Equipment.js';
 import { DataManager } from '../managers/DataManager.js';
 import { FusionUI } from '../ui/FusionUI.js';
 import { FusionSkillUI } from '../ui/FusionSkillUI.js';
@@ -45,7 +46,7 @@ export class GameScene extends Phaser.Scene {
 
     // UIScene을 직접 가져와서 setPlayer 호출 (이벤트가 안될 경우 대비)
     const uiScene = this.scene.get('UIScene');
-    if (uiScene && uiScene.setPlayer) {
+    if (uiScene && this.scene.isActive('UIScene') && uiScene.setPlayer) {
       console.log('[GameScene] UIScene.setPlayer 직접 호출');
       uiScene.setPlayer(this.player);
     }
@@ -257,7 +258,7 @@ export class GameScene extends Phaser.Scene {
   dropItem(itemId, x, y, quantity = 1) {
     console.log(`[GameScene] 아이템 드롭 시도: ${itemId} x${quantity}`);
 
-    const itemData = this.dataManager.getItem(itemId);
+    const itemData = this.dataManager.getItem(itemId) || this.dataManager.getEquipment(itemId);
     if (!itemData) {
       console.warn(`아이템을 찾을 수 없음: ${itemId}`);
       console.log('사용 가능한 아이템:', this.dataManager.getAllItems().map(i => i.id));
@@ -267,7 +268,7 @@ export class GameScene extends Phaser.Scene {
     console.log(`[GameScene] 아이템 드롭 성공: ${itemData.name}`);
 
     // 아이템 객체 생성
-    const item = new Item(itemData);
+    const item = this.dataManager.getEquipment(itemId) ? new Equipment(itemData) : new Item(itemData);
     item.quantity = quantity;
 
     // 드롭된 아이템 생성 (약간 랜덤한 위치)
@@ -282,24 +283,20 @@ export class GameScene extends Phaser.Scene {
    * 아이템 습득 체크
    */
   checkItemPickup() {
-    this.droppedItems.getChildren().forEach(droppedItem => {
-      if (droppedItem.canPickup(this.player)) {
-        const item = droppedItem.pickup(this.player);
-
-        // 플레이어 인벤토리에 추가
-        const success = this.player.inventory.addItem(item);
-
-        if (success) {
-          console.log(`${item.name} x${item.quantity} 획득!`);
-
-          // 획득 텍스트 표시
-          this.showObtainText(item.name, item.quantity, droppedItem.x, droppedItem.y);
-        } else {
-          console.log('인벤토리가 가득 찼습니다!');
-          // TODO: 아이템을 다시 필드에 드롭
-        }
+    for (const droppedItem of this.droppedItems.getChildren()) {
+      if (!droppedItem.canPickup(this.player)) continue;
+      const item = droppedItem.itemData;
+      if (!this.player.inventory.canAddItem(item)) continue;
+      const x = droppedItem.x, y = droppedItem.y;
+      droppedItem.pickedUp = true;
+      if (!this.player.inventory.addItem(item)) {
+        droppedItem.pickedUp = false;
+        continue;
       }
-    });
+      droppedItem.pickedUp = false;
+      droppedItem.pickup(this.player);
+      this.showObtainText(item.name, item.quantity, x, y);
+    }
   }
 
   /**

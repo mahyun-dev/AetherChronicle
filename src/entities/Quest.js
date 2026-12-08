@@ -6,12 +6,13 @@ export class Quest {
     this.id = data.id;
     this.name = data.name;
     this.description = data.description;
+    this.classRestriction = data.classRestriction || null;
     this.type = data.type; // 'hunt', 'collect', 'talk', 'explore'
     this.level = data.level || 1; // 권장 레벨
     this.giver = data.giver || 'unknown'; // NPC ID
     
     // 목표
-    this.objectives = data.objectives || []; // [{ type, target, current, required, description }]
+    this.objectives = (data.objectives || []).map(objective => ({ ...objective })); // [{ type, target, current, required, description }]
     
     // 보상
     this.rewards = {

@@ -212,23 +212,7 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet('attack1_up', 'assets/images/characters/ATTACK 1/attack1_up.png', {
       frameWidth: 96, frameHeight: 80
     });
-    // IDLE 애니메이션
-    this.load.image('idle_down', 'assets/images/characters/IDLE/idle_down.png');
-    this.load.image('idle_left', 'assets/images/characters/IDLE/idle_left.png');
-    this.load.image('idle_right', 'assets/images/characters/IDLE/idle_right.png');
-    this.load.image('idle_up', 'assets/images/characters/IDLE/idle_up.png');
-
-    // RUN 애니메이션
-    this.load.image('run_down', 'assets/images/characters/RUN/run_down.png');
-    this.load.image('run_left', 'assets/images/characters/RUN/run_left.png');
-    this.load.image('run_right', 'assets/images/characters/RUN/run_right.png');
-    this.load.image('run_up', 'assets/images/characters/RUN/run_up.png');
-
-    // ATTACK1 애니메이션
-    this.load.image('attack1_down', 'assets/images/characters/ATTACK 1/attack1_down.png');
-    this.load.image('attack1_left', 'assets/images/characters/ATTACK 1/attack1_left.png');
-    this.load.image('attack1_right', 'assets/images/characters/ATTACK 1/attack1_right.png');
-    this.load.image('attack1_up', 'assets/images/characters/ATTACK 1/attack1_up.png');
+    // Animation keys are registered exactly once as spritesheets.
 
     // 몬스터 스프라이트
     this.load.spritesheet('slime', 'assets/images/characters/slime.png', {

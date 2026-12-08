@@ -152,12 +152,11 @@ export class QuestManager {
       return false;
     }
     
-    // 보상 지급
-    this.giveRewards(quest);
-    
-    // active에서 제거하고 completed에 추가
+    // Remove from active first: item rewards may recursively trigger collect events.
     this.activeQuests = this.activeQuests.filter(q => q.id !== questId);
+    quest.status = 'completed';
     this.completedQuests.push(quest);
+    this.giveRewards(quest);
     
     // 새로운 퀘스트 해금 확인
     this.checkUnlockedQuests();
@@ -196,7 +195,9 @@ export class QuestManager {
         if (itemData) {
           const item = new Item(itemData);
           item.quantity = rewardItem.quantity || 1;
-          this.player.inventory.addItem(item);
+          if (!this.player.inventory.addItem(item)) {
+            this.player.scene.events.emit('item:drop', { itemId: item.id, quantity: item.quantity, x: this.player.x, y: this.player.y });
+          }
           console.log(`[QuestManager] 아이템 획득: ${item.name} x${item.quantity}`);
         }
       });

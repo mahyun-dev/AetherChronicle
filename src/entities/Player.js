@@ -934,16 +934,17 @@ export class Player extends Entity {
    * 경험치 획득
    */
   gainExp(amount) {
+    if (!Number.isFinite(amount) || amount <= 0) return;
     this.exp += amount;
     
     // 레벨업 체크
-    const requiredExp = this.getRequiredExp();
-    if (this.exp >= requiredExp) {
+    while (this.exp >= this.getRequiredExp()) {
+      this.exp -= this.getRequiredExp();
       this.levelUp();
     }
     
     // UI 업데이트 이벤트
-    this.scene.events.emit('player:exp_changed', this.exp, requiredExp);
+    this.scene.events.emit('player:exp_changed', this.exp, this.getRequiredExp());
   }
 
   /**
@@ -960,7 +961,7 @@ export class Player extends Entity {
   levelUp() {
     this.level += 1;
     this.stats.level = this.level;
-    this.exp = 0; // 경험치 초기화
+    // Preserve overflow experience when leveling up.
     
     // 스탯 포인트 지급 (레벨당 5포인트)
     this.statPoints += 5;
@@ -1176,7 +1177,7 @@ export class Player extends Entity {
    * 스탯 포인트 사용 (STR, DEX, INT, VIT)
    */
   spendStatPoint(statType, amount = 1) {
-    if (this.statPoints < amount) {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || this.statPoints < amount) {
       console.log('[Player] 스탯 포인트가 부족합니다.');
       return false;
     }

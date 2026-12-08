@@ -170,9 +170,13 @@ export class EquipmentUI {
       }
       
       // 일반 클릭 시 장비 해제
+      if (!this.player.inventory.canAddItem(equipment)) {
+        this.player.scene.showNotification('인벤토리가 가득 찼습니다.', 0xF44336);
+        return;
+      }
       const unequipped = this.player.equipment.unequip(slotKey);
       if (unequipped) {
-        this.player.inventory.addItem(unequipped);
+        this.player.inventory.addItem(unequipped, { countForQuest: false });
         
         // 인벤토리 UI 수동 업데이트 (이벤트가 작동하지 않을 경우를 대비)
         if (this.scene.inventoryUI && this.scene.inventoryUI.isOpen) {
@@ -256,8 +260,8 @@ export class EquipmentUI {
       gloves: 'gloves',
       boots: 'boots',
       necklace: 'necklace',
-      ring1: 'ring',
-      ring2: 'ring',
+      ring_1: 'ring',
+      ring_2: 'ring',
       belt: 'belt'
     };
     
@@ -267,32 +271,12 @@ export class EquipmentUI {
       return;
     }
     
-    // 인벤토리에서 아이템 제거
-    const removed = this.player.inventory.removeItem(sourceSlotIndex, 1);
-    console.log(`[EquipmentUI] removeItem 호출: slotIndex=${sourceSlotIndex}, removed=${removed}`);
-    if (!removed) {
-      console.log('[EquipmentUI] 인벤토리에서 아이템 제거 실패');
-      return;
-    }
-    
-    // 기존 장비 해제 (있을 경우)
-    const oldEquipment = this.player.equipment.unequip(slotKey);
-    if (oldEquipment) {
-      // 기존 장비를 인벤토리에 추가
-      this.player.inventory.addItem(oldEquipment);
-      console.log(`[EquipmentUI] ${oldEquipment.name}을(를) 해제하고 인벤토리에 추가`);
-    }
-    
-    // 새 장비 착용
-    const success = this.player.equipment.equipToSlot(slotKey, item);
-    if (success) {
-      console.log(`[EquipmentUI] ${item.name}을(를) ${slotKey} 슬롯에 착용`);
-    } else {
-      // 착용 실패 시 인벤토리에 다시 추가
-      this.player.inventory.addItem(item);
-      console.log(`[EquipmentUI] ${item.name} 착용 실패, 인벤토리로 복귀`);
-    }
-    
+    const inventory = this.player.inventory;
+    if (inventory.slots[sourceSlotIndex] !== item || this.player.level < item.level) return;
+    const oldEquipment = this.player.equipment.getEquipment(slotKey);
+    if (!this.player.equipment.equipToSlot(slotKey, item)) return;
+    inventory.slots[sourceSlotIndex] = oldEquipment || null;
+
     // UI 업데이트
     this.updateSlots();
     

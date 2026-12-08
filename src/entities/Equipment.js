@@ -31,7 +31,8 @@ export class Equipment {
       attackSpeed: data.stats?.attackSpeed || 0,
       moveSpeed: data.stats?.moveSpeed || 0,
       critRate: data.stats?.critRate || 0,
-      critDamage: data.stats?.critDamage || 0
+      critDamage: data.stats?.critDamage || 0,
+      evasion: data.stats?.evasion || 0
     };
     
     // 특수 옵션
@@ -403,6 +404,7 @@ export class EquipmentManager {
     }
     
     // 기존 장비 제거
+    if (!Object.prototype.hasOwnProperty.call(this.slots, slotKey)) return null;
     const oldEquipment = this.slots[slotKey];
     if (oldEquipment) {
       this.removeEquipmentStats(oldEquipment);
@@ -460,11 +462,12 @@ export class EquipmentManager {
       gloves: 'gloves',
       boots: 'boots',
       necklace: 'necklace',
-      ring1: 'ring',
-      ring2: 'ring',
+      ring_1: 'ring',
+      ring_2: 'ring',
       belt: 'belt'
     };
     
+    if (!Object.prototype.hasOwnProperty.call(this.slots, slotKey)) return null;
     const requiredType = slotTypeMap[slotKey];
     if (equipment.type !== requiredType) {
       console.log(`[EquipmentManager] ${equipment.name}은(는) ${slotKey} 슬롯에 착용할 수 없습니다.`);

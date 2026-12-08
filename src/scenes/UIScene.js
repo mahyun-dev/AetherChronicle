@@ -96,6 +96,7 @@ export class UIScene extends Phaser.Scene {
    * 플레이어 설정 (인벤토리 UI 생성)
    */
   setPlayer(player) {
+    if (this.player === player && this.inventoryUI) return;
     console.log('[UIScene] setPlayer 호출됨, player:', player);
     this.player = player;
     
@@ -169,7 +170,7 @@ export class UIScene extends Phaser.Scene {
         
         if (skill) {
           // 스킬 쿨다운 업데이트
-          skill.update(delta);
+          // Cooldowns are advanced once in Player.update, never by HUD.
           // 스킬이 있는 경우 아이콘 표시
           const iconKey = skill.id;
           if (this.textures.exists(iconKey)) {
@@ -755,8 +756,9 @@ export class UIScene extends Phaser.Scene {
     }
 
     // 맵 크기 (스케일링 적용된 실제 크기 사용)
-    const mapWidth = gameScene.actualMapWidth || gameScene.currentMap.widthInPixels * 2;
-    const mapHeight = gameScene.actualMapHeight || gameScene.currentMap.heightInPixels * 2;
+    const mapWidth = gameScene.actualMapWidth || gameScene.map?.widthInPixels * 2;
+    const mapHeight = gameScene.actualMapHeight || gameScene.map?.heightInPixels * 2;
+    if (!mapWidth || !mapHeight) return;
 
     // 미니맵 스케일 (맵을 미니맵 크기에 맞춤)
     const minimapRadius = 80;

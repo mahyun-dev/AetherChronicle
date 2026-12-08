@@ -285,7 +285,7 @@ export class Monster extends Entity {
     }
     
     // 현재 재생 중인 애니메이션과 다르면 전환
-    if (this.sprite.anims.currentAnim && this.sprite.anims.currentAnim.key !== animationKey) {
+    if (this.scene.anims.exists(animationKey) && (!this.sprite.anims.currentAnim || this.sprite.anims.currentAnim.key !== animationKey)) {
       console.log(`[Monster] ${this.monsterType} switching to animation: ${animationKey}`);
       this.sprite.play(animationKey);
     }
@@ -771,7 +771,7 @@ export class Monster extends Entity {
       }
       
       // 초기 애니메이션 재생 (기본 방향)
-      this.sprite.play(`${spriteKey}_idle_down`);
+      this.sprite.play(this.monsterType === '슬라임' ? `${spriteKey}_idle_down` : `${spriteKey}_idle`);
     } else {
       // 단일 이미지인 경우 tint 적용 (spritesheet이 없는 경우)
       // config.color가 있으면 적용
