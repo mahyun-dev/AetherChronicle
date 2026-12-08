@@ -1,0 +1,3 @@
+# Aether Chronicle integration status
+Production source assets currently include four class sheets, seven monster sheets, and the original leather armor icon. These sprite sheets are adapted from approved concept art; complete wearable layers and distinct skill VFX remain future work. Hidden class expansion is deferred. Existing open-world structure remains.
+Save v2 and continue are connected, with a fallback backup and legacy migration. Browser-local storage only. HUD icon and minimap portal rendering now refresh on change instead of recreating objects every frame. No FPS or browser gameplay validation is claimed. The committed dist directory must be rebuilt and redeployed separately.

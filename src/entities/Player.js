@@ -491,7 +491,7 @@ export class Player extends Entity {
     this.handleMovement(delta);    
     // 스킬 쿨다운 업데이트
     Object.values(this.skills).forEach(skill => {
-      skill.update(delta);
+      if (skill && typeof skill.update === 'function') skill.update(delta);
     });  }
 
   /**

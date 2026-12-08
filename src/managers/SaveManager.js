@@ -54,6 +54,7 @@ export class SaveManager {
       player: {
         x: p.x, y: p.y, characterClass: p.characterClass, level: p.level, exp: p.exp,
         gold: p.gold, statPoints: p.statPoints, stats: { ...p.stats },
+        lastMoveDirection: p.lastMoveDirection,
         inventory: p.inventory.slots.map(pack), equipment: equipped,
         quickSlots: [...p.inventory.quickSlots], quests,
         retainedSkills: p.retainedSkills || [], fusionSkills: p.fusionSkills || [],
@@ -97,6 +98,7 @@ export class SaveManager {
     p.exp = integer(s.exp, 0, 0, p.getRequiredExp() - 1);
     p.gold = integer(s.gold, 0);
     p.statPoints = integer(s.statPoints, 0);
+    p.lastMoveDirection = ['down','up','left','right'].includes(s.lastMoveDirection) ? s.lastMoveDirection : 'down';
     // Restore serialized current permanent stats once; do not add gear stats twice.
     for (const k of Object.keys(p.stats)) if (Number.isFinite(s.stats[k])) p.stats[k] = s.stats[k];
     p.stats.level = p.level;
@@ -117,13 +119,14 @@ export class SaveManager {
     });
     const manager = p.questManager;
     for (const saved of Array.isArray(s.quests) ? s.quests : []) {
+      if (!saved || typeof saved.id !== 'string') continue;
       const q = manager.availableQuests.find(q => q.id === saved.id);
       if (!q || !['active','completed'].includes(saved.status)) continue;
       q.status = saved.status;
       q.startTime = saved.startTime || null;
       q.completeTime = saved.completeTime || null;
       for (const o of q.objectives) {
-        const old = saved.objectives?.find(x => x.type === o.type && x.target === o.target);
+        const old = Array.isArray(saved.objectives) ? saved.objectives.find(x => x && x.type === o.type && x.target === o.target) : null;
         o.current = integer(old?.current, 0, 0, o.required);
       }
       manager.availableQuests = manager.availableQuests.filter(x => x !== q);

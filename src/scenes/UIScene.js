@@ -97,6 +97,7 @@ export class UIScene extends Phaser.Scene {
    */
   setPlayer(player) {
     if (this.player === player && this.inventoryUI) return;
+    this.renderedPortalMap = null;
     console.log('[UIScene] setPlayer 호출됨, player:', player);
     this.player = player;
     
@@ -155,77 +156,26 @@ export class UIScene extends Phaser.Scene {
     
     // 초기 스킬 슬롯 업데이트
     this.updateAllSkillSlots();
+    this.updateQuestTracker();
     
     console.log('[UIScene] 플레이어 설정 완료 - 인벤토리 UI 준비됨');
   }
   
   update() {
-    // 스킬 쿨다운 업데이트
-    const delta = this.game.loop.delta;
-    
-    // 스킬 쿨다운 UI 업데이트
-    if (this.player && this.player.skills && this.skillSlots) {
-      this.skillSlots.forEach(slotUI => {
-        const skill = this.player.skills[slotUI.key];
-        
-        if (skill) {
-          // 스킬 쿨다운 업데이트
-          // Cooldowns are advanced once in Player.update, never by HUD.
-          // 스킬이 있는 경우 아이콘 표시
-          const iconKey = skill.id;
-          if (this.textures.exists(iconKey)) {
-            // 기존 아이콘이 있으면 제거
-            if (slotUI.icon && typeof slotUI.icon.destroy === 'function') {
-              slotUI.icon.destroy();
-            }
-            // 새 아이콘 생성
-            slotUI.icon = this.add.image(slotUI.x, slotUI.y, iconKey);
-            slotUI.icon.setDisplaySize(45, 45);
-            slotUI.icon.setVisible(true);
-            
-            // 쿨타임 텍스트를 아이콘 위로 가져옴
-            slotUI.cooldownText.setDepth(10);
-          } else {
-            // 아이콘이 없으면 기본 사각형 표시
-            if (slotUI.icon && typeof slotUI.icon.destroy === 'function') {
-              slotUI.icon.destroy();
-              slotUI.icon = this.add.rectangle(slotUI.x, slotUI.y, 45, 45, 0x666666, 0.5);
-            }
-            slotUI.icon.setVisible(true);
-            
-            // 쿨타임 텍스트를 아이콘 위로 가져옴
-            slotUI.cooldownText.setDepth(10);
-          }
-          
-          if (skill.currentCooldown > 0) {
-            // 쿨다운 중
-            slotUI.cooldownOverlay.setVisible(true);
-            slotUI.cooldownOverlay.setDepth(5); // 아이콘 위
-            slotUI.cooldownText.setText(Math.ceil(skill.currentCooldown / 1000).toString());
-            slotUI.cooldownText.setDepth(10); // 가장 위
-            
-            // 쿨다운 진행도
-            const ratio = skill.getCooldownRatio();
-            slotUI.cooldownOverlay.setScale(1, ratio);
-          } else {
-            // 쿨다운 끝
-            slotUI.cooldownOverlay.setVisible(false);
-            slotUI.cooldownText.setText('');
-          }
-        } else {
-          // 스킬이 없는 경우 아이콘 숨김
-          slotUI.icon.setVisible(false);
-          slotUI.cooldownOverlay.setVisible(false);
-          slotUI.cooldownText.setText('');
-        }
-      });
+    if (this.player && this.skillSlots) {
+      for (const slot of this.skillSlots) {
+        const skill = this.player.skills?.[slot.key];
+        const iconKey = skill?.id || null;
+        // Rebuild a sprite only when the displayed skill changes.
+        if (slot.renderedSkillId !== iconKey) this.updateSkillSlot(slot.key, skill);
+        const remaining = skill?.currentCooldown || 0;
+        slot.cooldownOverlay.setVisible(remaining > 0);
+        const label = remaining > 0 ? String(Math.ceil(remaining / 1000)) : '';
+        if (slot.cooldownText.text !== label) slot.cooldownText.setText(label);
+        if (remaining > 0) slot.cooldownOverlay.setScale(1, skill.getCooldownRatio?.() || 0);
+      }
     }
-    
-    // 미니맵 업데이트
     this.updateMinimap();
-    
-    // 퀘스트 트래커 업데이트
-    this.updateQuestTracker();
   }
 
   createHUD() {
@@ -785,7 +735,11 @@ export class UIScene extends Phaser.Scene {
     this.minimapPlayer.setPosition(finalX, finalY);
     
     // 포탈 표시 업데이트
-    this.updateMinimapPortals(gameScene, scale, minimapRadius);
+    if (this.renderedPortalMap !== gameScene.map || this.renderedPortalScale !== scale) {
+      this.updateMinimapPortals(gameScene, scale, minimapRadius);
+      this.renderedPortalMap = gameScene.map;
+      this.renderedPortalScale = scale;
+    }
     
     // 미니맵 텍스트 업데이트 (현재 맵 이름)
     if (this.minimapText) {
@@ -1109,7 +1063,7 @@ export class UIScene extends Phaser.Scene {
     
     ['1', '2', '3', 'R'].forEach((slotKey, index) => {
       const skill = this.player.skills[slotKey];
-      // 기존 update() 메서드에서 처리하므로 여기서는 별도 처리 불필요
+      this.updateSkillSlot(slotKey, skill);
     });
   }
 
@@ -1126,6 +1080,7 @@ export class UIScene extends Phaser.Scene {
     
     const slotUI = this.skillSlots[slotIndex];
     if (!slotUI) return;
+    slotUI.renderedSkillId = skill?.id || null;
     
     if (skill) {
       // 스킬이 있는 경우 아이콘 표시
