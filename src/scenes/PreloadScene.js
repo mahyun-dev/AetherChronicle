@@ -144,6 +144,14 @@ export class PreloadScene extends Phaser.Scene {
         console.log(`[PreloadScene] 장비 아이콘 로드: ${equipment.icon}`);
         this.load.image(equipment.icon, `assets/images/items/${equipment.icon}.png`);
       }
+      // Optional authored per-class overlay atlases (same 96-frame layout as the base).
+      for (const [visualClass, path] of Object.entries(equipment.appearanceAtlases || {})) {
+        if (!['warrior','archer','mage','rogue'].includes(visualClass)) continue;
+        if (typeof path !== 'string' || !path.startsWith('assets/images/equipment/')) continue;
+        this.load.spritesheet(`equipment_visual_${visualClass}_${equipment.id}`, path, {
+          frameWidth: 96, frameHeight: 80, endFrame: 95
+        });
+      }
     });
 
     console.log('[PreloadScene] 아이콘 로드 완료');

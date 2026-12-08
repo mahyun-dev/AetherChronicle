@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { EquipmentAppearance } from '../render/EquipmentAppearance.js';
+import { advanceRegeneration } from '../render/AppearanceMaterials.js';
 import { Entity } from './Entity.js';
 import { DEPTH } from '../config/Constants.js';
 import { InventoryManager } from '../managers/InventoryManager.js';
@@ -140,6 +142,8 @@ export class Player extends Entity {
     // 스케일 초기화
     this.scaleX = 1.5;
     this.scaleY = 1.5;
+    this.regenerationRemainder = 0;
+    this.appearance = new EquipmentAppearance(this);
   }
   
   /**
@@ -469,12 +473,12 @@ export class Player extends Entity {
    * 매 프레임 업데이트
    */
   update(time, delta) {
-    if (this.isDead) return;
-
-    // 스프라이트 위치 동기화 (Container 위치에 맞춤)
+    // Keep the independent sprite and all appearance layers in sync, including death tweens.
     this.sprite.setPosition(this.x, this.y);
     this.sprite.setScale(this.scaleX, this.scaleY);
     this.sprite.setRotation(this.rotation);
+    this.sprite.setAlpha(this.alpha).setVisible(this.visible);
+    if (this.isDead) return;
 
     // 상태 이상 업데이트 (Entity 메서드 호출)
     this.updateEntity(time, delta);
@@ -1329,28 +1333,17 @@ export class Player extends Entity {
   }
 
   applyBasicRegeneration(delta) {
-    // 초당 1 HP, 2 MP 기본 재생 (레벨에 따라 증가 가능)
-    const hpRegenRate = 1; // 초당 1 HP
-    const mpRegenRate = 2; // 초당 2 MP
-
-    // HP 재생
-    const hpRegen = Math.floor(hpRegenRate * (delta / 1000));
-    if (hpRegen > 0 && this.stats.hp < this.stats.maxHp) {
-      this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + hpRegen);
-      // UI 즉시 업데이트
-      if (this.scene.uiScene) {
-        this.scene.uiScene.updateHP(this.stats.hp, this.stats.maxHp);
-      }
+    const stats = this.stats;
+    const result = advanceRegeneration(this.regenerationRemainder, delta,
+      stats.hp, stats.mp, stats.maxHp, stats.maxMp);
+    this.regenerationRemainder = result.remainder;
+    if (result.hp !== stats.hp) {
+      stats.hp = result.hp;
+      this.scene.events.emit('player:hp_changed', stats.hp, stats.maxHp);
     }
-
-    // MP 재생
-    const mpRegen = Math.floor(mpRegenRate * (delta / 1000));
-    if (mpRegen > 0 && this.stats.mp < this.stats.maxMp) {
-      this.stats.mp = Math.min(this.stats.maxMp, this.stats.mp + mpRegen);
-      // UI 즉시 업데이트
-      if (this.scene.uiScene) {
-        this.scene.uiScene.updateMP(this.stats.mp, this.stats.maxMp);
-      }
+    if (result.mp !== stats.mp) {
+      stats.mp = result.mp;
+      this.scene.events.emit('player:mp_changed', stats.mp, stats.maxMp);
     }
   }
 
@@ -1426,6 +1419,7 @@ export class Player extends Entity {
    * 파괴
    */
   destroy() {
+    if (this.appearance) this.appearance.destroy();
     if (this.sprite) {
       this.sprite.destroy();
     }
