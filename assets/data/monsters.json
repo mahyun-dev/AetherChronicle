@@ -490,6 +490,15 @@
         "chance": 0.15,
         "quantity": 1
       }
+    ],
+    "guaranteedLoot": [
+      "sword_mithril",
+      "armor_plate",
+      "bow_composite",
+      "boots_swift",
+      "necklace_ruby",
+      "necklace_sapphire",
+      "belt_reinforced"
     ]
   }
 }

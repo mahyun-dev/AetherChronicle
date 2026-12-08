@@ -59,6 +59,7 @@ export class GameScene extends Phaser.Scene {
     // 몬스터 그룹 생성
     this.monsters = this.add.group();
     this.respawnTimers = new Set();
+    this.fieldBoss = null;
     this.skillCastVFX = new SkillCastVFX(this);
     this.spawnMonsters();
 
@@ -135,7 +136,7 @@ export class GameScene extends Phaser.Scene {
           uiScene.equipmentUI.hide();
           console.log('[GameScene] ESC - 장비창 닫기');
         } else if (uiScene.enhancementUI && uiScene.enhancementUI.isOpen) {
-          uiScene.enhancementUI.hide();
+          uiScene.enhancementUI.close();
           console.log('[GameScene] ESC - 강화창 닫기');
         } else if (uiScene.questUI && uiScene.questUI.isOpen) {
           uiScene.questUI.close();
@@ -877,6 +878,7 @@ export class GameScene extends Phaser.Scene {
     this.clearRespawns();
     this.skillCastVFX?.clear();
     this.monsters.clear(true, true);
+    this.fieldBoss=null;
 
     // 기존 아이템 제거
     this.droppedItems.clear(true, true);

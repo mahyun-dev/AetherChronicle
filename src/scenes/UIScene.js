@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { BossHUD } from '../ui/BossHUD.js';
 import { InventoryUI } from '../ui/InventoryUI.js';
 import { EquipmentUI } from '../ui/EquipmentUI.js';
 import { EnhancementUI } from '../ui/EnhancementUI.js';
@@ -32,6 +33,7 @@ export class UIScene extends Phaser.Scene {
 
     // HUD 생성
     this.createHUD();
+    this.bossHUD=new BossHUD(this);
 
     // 키 입력 설정
     this.setupInput();
@@ -176,6 +178,7 @@ export class UIScene extends Phaser.Scene {
       }
     }
     this.updateMinimap();
+    this.bossHUD?.update(this.scene.get('GameScene')?.fieldBoss);
   }
 
   createHUD() {

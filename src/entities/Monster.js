@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { Entity } from './Entity.js';
 import { DEPTH } from '../config/Constants.js';
+import { GryphonEncounter } from '../boss/GryphonEncounter.js';
+import { selectReward } from '../boss/GryphonPatterns.js';
 
 /**
  * Monster - 몬스터 베이스 클래스
@@ -131,6 +133,7 @@ export class Monster extends Entity {
    * AI 업데이트
    */
   updateAI(delta) {
+    if (this.encounter) { this.encounter.update(delta); return; }
     // 보스 페이즈 체크
     if (this.isBoss) {
       this.checkPhaseTransition();
@@ -522,6 +525,7 @@ export class Monster extends Entity {
    * 사망 시 처리 (경험치, 골드, 드롭 아이템)
    */
   onDeath() {
+    if(this.encounter){this.encounter.cancel();this.encounter.engaged=false;}
     console.log(`[Monster] onDeath called for ${this.monsterType}`);
 
     // 씬에서 플레이어 찾기
@@ -548,6 +552,12 @@ export class Monster extends Entity {
 
       // 드롭 아이템
       this.dropItems(player);
+      if(this.encounter){
+        const pool=this.scene.dataManager?.getMonster('golden_gryphon_lv20')?.guaranteedLoot;
+        const itemId=selectReward(pool,Math.random());
+        if(itemId)this.scene.events.emit('item:drop',{itemId,x:this.x,y:this.y,quantity:1});
+        this.scene.showNotification('황금 그리폰 처치! · 보스 보상 획득 가능',0xffd67a);
+      }
     } else {
       console.log(`[Monster] No player found for ${this.monsterType}`);
     }
@@ -904,5 +914,14 @@ export class GoldenGryphon extends Monster {
         { itemId: 'potion_hp_small', chance: 1.0, quantity: [5, 10] }
       ]
     });
+    this.encounter=new GryphonEncounter(this);
+    scene.fieldBoss=this;
+    this.body.setCollideWorldBounds(true);
+  }
+
+  destroy(){
+    this.encounter?.destroy();
+    if(this.scene?.fieldBoss===this)this.scene.fieldBoss=null;
+    super.destroy();
   }
 }
