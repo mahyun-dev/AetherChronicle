@@ -33,7 +33,9 @@ export function makePropLayout(mapKey,ground,collision,width,height){
    }
   }
  }else{
-  for(const [x,y] of TOWN_BLOCKS){push('house',x+1.5,y+2.9,1.23);push('shrub',x+.1,y+3.4,.8);push('shrub',x+3.5,y+3.4,.8);}
+  for(const [x,y] of TOWN_BLOCKS){push('house',x+1.5,y+2.9,1.38);push('shrub',x+.1,y+3.4,.8);push('shrub',x+3.5,y+3.4,.8);}
+  for(const [x,y] of [[4,5],[11,5],[20,5],[27,5],[4,19],[27,19],[12,25],[19,26]])push('oak',x,y,1.1);
+  for(const [x,y] of [[10,12],[21,12],[10,18],[21,18],[5,13],[26,13]])push('shrub',x,y,.95);
   for(const [x,y] of [[12,12],[19,12],[12,19],[19,19]])push('lantern',x,y,.9);
  }
  // Ground details are non-blocking, deterministic, and avoid main paths, portals, and water.

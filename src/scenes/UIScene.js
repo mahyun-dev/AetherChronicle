@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BossHUD } from '../ui/BossHUD.js';
+import { skillSlotState } from '../config/Presentation.js';
 import { FIELD_ZONES, projectMinimap } from '../world/FieldZones.js';
 import { InventoryUI } from '../ui/InventoryUI.js';
 import { EquipmentUI } from '../ui/EquipmentUI.js';
@@ -168,9 +169,9 @@ export class UIScene extends Phaser.Scene {
     if (this.player && this.skillSlots) {
       for (const slot of this.skillSlots) {
         const skill = this.player.skills?.[slot.key];
-        const iconKey = skill?.id || null;
-        // Rebuild a sprite only when the displayed skill changes.
-        if (slot.renderedSkillId !== iconKey) this.updateSkillSlot(slot.key, skill);
+        const state=skillSlotState(this.player.skillData?.[slot.key],skill,this.player.level);
+        const key=state.id+':'+state.locked+':'+state.ready;
+        if(slot.renderedSkillId!==key)this.updateSkillSlot(slot.key,skill);
         const remaining = skill?.currentCooldown || 0;
         slot.cooldownOverlay.setVisible(remaining > 0);
         const label = remaining > 0 ? String(Math.ceil(remaining / 1000)) : '';
@@ -218,13 +219,13 @@ export class UIScene extends Phaser.Scene {
       const x = width / 2 - 100 + (i * 60);
       const skillKey = ['1', '2', '3', 'R'][i];
       
-      const skillSlot = this.add.rectangle(x, skillBarY, 50, 50, 0x333333, 0.8);
-      skillSlot.setStrokeStyle(2, 0xFFD700);
+      const skillSlot = this.add.rectangle(x, skillBarY, 54, 54, 0x182129, .96);
+      skillSlot.setStrokeStyle(2, 0x9b8a61);
       
       const keyText = this.add.text(x, skillBarY, skillKey, {
         font: 'bold 16px Arial',
         fill: '#FFFFFF'
-      }).setOrigin(0.5);
+      }).setOrigin(0.5).setPosition(x-18,skillBarY-19).setFontSize(11).setDepth(12);
       
       // 쿨다운 오버레이
       const cooldownOverlay = this.add.rectangle(x, skillBarY, 50, 50, 0x000000, 0.7);
@@ -240,6 +241,7 @@ export class UIScene extends Phaser.Scene {
       // 스킬 아이콘 (초기에는 빈 사각형)
       const skillIcon = this.add.rectangle(x, skillBarY, 45, 45, 0x666666, 0.5);
       skillIcon.setVisible(false);
+      const lockText=this.add.text(x,skillBarY+15,'',{font:'bold 11px Arial',color:'#f0dab4',stroke:'#13191e',strokeThickness:3}).setOrigin(.5).setDepth(11);
       
       this.skillSlots.push({
         key: skillKey,
@@ -248,6 +250,7 @@ export class UIScene extends Phaser.Scene {
         cooldownOverlay: cooldownOverlay,
         cooldownText: cooldownText,
         icon: skillIcon,
+        lockText,
         x: x,
         y: skillBarY
       });
@@ -1087,64 +1090,22 @@ export class UIScene extends Phaser.Scene {
    * @param {Object} skill - 스킬 인스턴스
    */
   updateSkillSlot(slotKey, skill) {
-    if (!this.skillSlots) return;
-    
-    const slotIndex = ['1', '2', '3', 'R'].indexOf(slotKey);
-    if (slotIndex === -1) return;
-    
-    const slotUI = this.skillSlots[slotIndex];
-    if (!slotUI) return;
-    slotUI.renderedSkillId = skill?.id || null;
-    
-    if (skill) {
-      // 스킬이 있는 경우 아이콘 표시
-      const iconKey = skill.id;
-      if (this.textures.exists(iconKey)) {
-        // 기존 아이콘이 있으면 제거
-        if (slotUI.icon && typeof slotUI.icon.destroy === 'function') {
-          slotUI.icon.destroy();
-        }
-        // 새 아이콘 생성
-        slotUI.icon = this.add.image(slotUI.x, slotUI.y, iconKey);
-        slotUI.icon.setDisplaySize(45, 45);
-        slotUI.icon.setVisible(true);
-        
-        // 쿨타임 텍스트를 아이콘 위로 가져옴
-        slotUI.cooldownText.setDepth(10);
-      } else {
-        // 아이콘이 없으면 기본 사각형 표시
-        if (slotUI.icon && typeof slotUI.icon.destroy === 'function') {
-          slotUI.icon.destroy();
-          slotUI.icon = this.add.rectangle(slotUI.x, slotUI.y, 45, 45, 0x666666, 0.5);
-        }
-        slotUI.icon.setVisible(true);
-        
-        // 쿨타임 텍스트를 아이콘 위로 가져옴
-        slotUI.cooldownText.setDepth(10);
-      }
-      
-      // Skill 인스턴스인 경우에만 쿨타임 표시 (융합 스킬은 쿨타임 없음)
-      if (skill.currentCooldown !== undefined && skill.currentCooldown > 0) {
-        // 쿨다운 중
-        slotUI.cooldownOverlay.setVisible(true);
-        slotUI.cooldownOverlay.setDepth(5); // 아이콘 위
-        slotUI.cooldownText.setText(Math.ceil(skill.currentCooldown / 1000).toString());
-        slotUI.cooldownText.setDepth(10); // 가장 위
-        
-        // 쿨다운 진행도
-        const ratio = skill.getCooldownRatio ? skill.getCooldownRatio() : 0;
-        slotUI.cooldownOverlay.setScale(1, ratio);
-      } else {
-        // 쿨다운 끝 또는 쿨타임 없는 스킬
-        slotUI.cooldownOverlay.setVisible(false);
-        slotUI.cooldownText.setText('');
-      }
-    } else {
-      // 스킬이 없는 경우 아이콘 숨김
-      slotUI.icon.setVisible(false);
-      slotUI.cooldownOverlay.setVisible(false);
-      slotUI.cooldownText.setText('');
-    }
+    const slotUI=this.skillSlots?.find(s=>s.key===slotKey);
+    if(!slotUI||!this.player)return;
+    const data=this.player.skillData?.[slotKey];
+    const state=skillSlotState(data,skill,this.player.level);
+    slotUI.renderedSkillId=state.id+':'+state.locked+':'+state.ready;
+    slotUI.icon?.destroy();
+    slotUI.icon=state.id&&this.textures.exists(state.id)
+      ?this.add.image(slotUI.x,slotUI.y,state.id).setDisplaySize(48,48)
+      :this.add.rectangle(slotUI.x,slotUI.y,48,48,0x28323d);
+    slotUI.icon.setDepth(2).setAlpha(state.ready?1:.4).setVisible(!!state.id);
+    slotUI.keyText.setDepth(12);
+    slotUI.slot.setStrokeStyle(2,state.ready?0xcbb279:0x555e64);
+    slotUI.lockText.setText(state.locked?'Lv.'+state.required:state.ready?'':'미장착');
+    slotUI.lockText.setVisible(!!state.id&&!state.ready);
+    slotUI.cooldownOverlay.setDepth(5).setVisible(!!skill&&skill.currentCooldown>0);
+    slotUI.cooldownText.setDepth(10);
   }
 
 }

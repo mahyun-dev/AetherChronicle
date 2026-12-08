@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { PresenceClient } from '../net/PresenceClient.js';
+import { WORLD_ZOOM } from '../config/Presentation.js';
 import { SkillCastVFX } from '../render/SkillCastVFX.js';
 import { FIELD_SPAWNS, zoneAt, rankForRoll } from '../world/FieldZones.js';
 import { WorldDecoration } from '../world/WorldDecoration.js';
@@ -30,9 +31,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     console.log('[GameScene] 게임 시작');
 
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
-
+    // Spawn position belongs to the map, not the browser size.
     // DataManager 초기화
     this.dataManager = DataManager.getInstance();
 
@@ -42,13 +41,13 @@ export class GameScene extends Phaser.Scene {
 
     // 플레이어 생성 (선택된 클래스 사용)
     const selectedClass = this.registry.get('selectedClass') || 'warrior';
-    this.player = new Player(this, Math.min(width / 2, this.actualMapWidth / 2), Math.min(height / 2, this.actualMapHeight / 2), selectedClass, Boolean(resume && resume.version === 2));
+    this.player = new Player(this, 1024, this.currentMap==='town'?832:320, selectedClass, Boolean(resume && resume.version === 2));
     if (resume) SaveManager.restore(this, resume);
     this.relocatePlayerIfBlocked();
 
     // 카메라가 플레이어를 따라가도록 설정
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
-    this.cameras.main.setZoom(1);
+    this.cameras.main.setZoom(WORLD_ZOOM);
 
     // UIScene에 플레이어 전달
     console.log('[GameScene] player:ready 이벤트 발생, player:', this.player);
@@ -732,6 +731,7 @@ export class GameScene extends Phaser.Scene {
     const p=this.player,depth=worldDepth(p.y,height);
     if(p.depth!==depth)p.setDepth(depth);
     if(p.sprite?.scene&&p.sprite.depth!==depth)p.sprite.setDepth(depth);
+    if(p.groundShadow?.scene&&p.groundShadow.depth!==depth-.015)p.groundShadow.setDepth(depth-.015);
     for(const m of this.monsters.getChildren()){
       const d=worldDepth(m.y,height);if(m.depth!==d)m.setDepth(d);
     }

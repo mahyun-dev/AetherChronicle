@@ -26,7 +26,7 @@ export const GameConfig = {
   AUTO_SAVE_INTERVAL: 300000, // 5분 (밀리초)
   
   // 게임 버전
-  VERSION: '0.2.0',
+  VERSION: '0.2.1',
   
   // 클래스 정보
   CLASSES: {

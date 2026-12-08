@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { EquipmentAppearance } from '../render/EquipmentAppearance.js';
 import { advanceRegeneration } from '../render/AppearanceMaterials.js';
+import { CHARACTER_VISUAL_SCALE, CHARACTER_VISUAL_ORIGIN_Y, canUnlockSkill } from '../config/Presentation.js';
 import { Entity } from './Entity.js';
 import { DEPTH } from '../config/Constants.js';
 import { InventoryManager } from '../managers/InventoryManager.js';
@@ -56,7 +57,8 @@ export class Player extends Entity {
 
     // 플레이어 스프라이트 생성 (씬에 직접 추가하여 애니메이션 문제 해결)
     this.sprite = this.scene.add.sprite(0, 0, `class_${this.getVisualClass()}`, 0);
-    this.sprite.setScale(1);
+    this.sprite.setScale(CHARACTER_VISUAL_SCALE).setOrigin(.5,CHARACTER_VISUAL_ORIGIN_Y);
+    this.groundShadow=scene.add.ellipse(x,y,32,12,0x17231a,.32);
     // Container에 추가하지 않고 씬에 직접 추가
     // this.add(this.sprite); // 제거
 
@@ -238,101 +240,16 @@ export class Player extends Entity {
    * 레벨에 따라 사용 가능한 스킬 업데이트
    */
   updateAvailableSkills() {
-    // 직업별 스킬 모듈 import
-    let skillModule;
-    switch (this.characterClass) {
-      case 'warrior':
-        skillModule = require('./skills/WarriorSkills.js');
-        break;
-      case 'mage':
-        skillModule = require('./skills/MageSkills.js');
-        break;
-      case 'archer':
-        skillModule = require('./skills/ArcherSkills.js');
-        break;
-      case 'fusionist':
-        skillModule = require('./skills/FusionistSkills.js');
-        break;
-      default:
-        skillModule = require('./skills/WarriorSkills.js');
-        break;
-    }
-  }
-
-  /**
-   * 레벨에 따라 사용 가능한 스킬 업데이트
-   */
-  updateAvailableSkills() {
-    // 기본 스킬 슬롯 설정 (클래스별)
-    const defaultSlots = {
-      'warrior': { '1': 'warrior_skill_1', '2': 'warrior_skill_2', '3': 'warrior_skill_3', 'R': 'warrior_skill_ultimate' },
-      'mage': { '1': 'mage_skill_1', '2': 'mage_skill_2', '3': 'mage_skill_3', 'R': 'mage_skill_ultimate' },
-      'archer': { '1': 'archer_skill_1', '2': 'archer_skill_2', '3': 'archer_skill_3', 'R': 'archer_skill_ultimate' },
-      'rogue': { '1': 'rogue_skill_1', '2': 'rogue_skill_2', '3': 'rogue_skill_3', 'R': 'rogue_skill_ultimate' },
-      'fusionist': { '1': 'fusionist_base_1', '2': 'fusionist_barrier', '3': 'fusionist_wave', 'R': 'fusionist_ultimate' }
-    };
-
-    const slots = defaultSlots[this.characterClass] || defaultSlots['warrior'];
-
-    // 각 슬롯에 대해 스킬 확인
-    if (this.characterClass === 'fusionist') {
-      console.log('[Player] Fusionist 스킬 로드 시작, 현재 레벨:', this.stats.level);
-      // fusionist는 전직 후 바로 모든 기본 스킬 사용 가능
-      // 스킬 1 (속성 탄환 - 전직 후 바로 사용 가능)
-      if (this.skillData['1'] && !this.skills['1']) {
-        console.log('[Player] Fusionist 스킬 1 생성 시도:', this.skillData['1']);
-        this.skills['1'] = this.createSkillInstance(this.skillData['1']);
-        console.log('[Player] Fusionist 스킬 1 생성 완료:', this.skills['1']);
-      }
-      
-      // 스킬 2 (마력 장벽 - 전직 후 바로 사용 가능)
-      if (this.skillData['2'] && !this.skills['2']) {
-        console.log('[Player] Fusionist 스킬 2 생성 시도:', this.skillData['2']);
-        this.skills['2'] = this.createSkillInstance(this.skillData['2']);
-        console.log('[Player] Fusionist 스킬 2 생성 완료:', this.skills['2']);
-      }
-      
-      // 스킬 3 (불안정한 파동 - 전직 후 바로 사용 가능)
-      if (this.skillData['3'] && !this.skills['3']) {
-        console.log('[Player] Fusionist 스킬 3 생성 시도:', this.skillData['3']);
-        this.skills['3'] = this.createSkillInstance(this.skillData['3']);
-        console.log('[Player] Fusionist 스킬 3 생성 완료:', this.skills['3']);
-      }
-      
-      // 스킬 4 (원소 융합 - 전직 후 바로 사용 가능)
-      if (this.skillData['R'] && !this.skills['R']) {
-        console.log('[Player] Fusionist 스킬 R 생성 시도:', this.skillData['R']);
-        this.skills['R'] = this.createSkillInstance(this.skillData['R']);
-        console.log('[Player] Fusionist 스킬 R 생성 완료:', this.skills['R']);
-      }
-    } else {
-      // 다른 클래스들은 레벨 기반 해금
-      // 스킬 1 (Lv 10)
-      if (this.stats.level >= 10 && this.skillData['1'] && !this.skills['1']) {
-        this.skills['1'] = this.createSkillInstance(this.skillData['1']);
-        console.log('✨ 스킬 해금:', this.skillData['1'].name);
-      }
-      
-      // 스킬 2 (Lv 15)
-      if (this.stats.level >= 15 && this.skillData['2'] && !this.skills['2']) {
-        this.skills['2'] = this.createSkillInstance(this.skillData['2']);
-        console.log('✨ 스킬 해금:', this.skillData['2'].name);
-      }
-      
-      // 스킬 3 (Lv 20)
-      if (this.stats.level >= 20 && this.skillData['3'] && !this.skills['3']) {
-        this.skills['3'] = this.createSkillInstance(this.skillData['3']);
-        console.log('✨ 스킬 해금:', this.skillData['3'].name);
-      }
-      
-      // 궁극기 (Lv 30)
-      if (this.stats.level >= 30 && this.skillData['R'] && !this.skills['R']) {
-        this.skills['R'] = this.createSkillInstance(this.skillData['R']);
-        console.log('✨ 스킬 해금:', this.skillData['R'].name);
+    for(const key of ['1','2','3','R']){
+      const data=this.skillData?.[key];
+      if(!data||this.skills[key])continue;
+      if(this.characterClass==='fusionist'||canUnlockSkill(data,this.level)){
+        const skill=this.createSkillInstance(data);
+        if(skill){this.skills[key]=skill;this.scene.events.emit('player:skill_changed',key,skill);}
       }
     }
   }
-  
+
   /**
    * 스킬 타입에 따라 적절한 Skill 인스턴스 생성
    */
@@ -444,7 +361,8 @@ export class Player extends Entity {
     // 마우스 좌클릭만 attack1 애니메이션 실행
     this.scene.input.on('pointerdown', (pointer) => {
       if (pointer.leftButtonDown()) {
-        this.attack(pointer.worldX, pointer.worldY); // attack1만 실행
+        const point=this.scene.cameras.main.getWorldPoint(pointer.x,pointer.y);
+        this.attack(point.x,point.y);
       }
       // attack2 등은 미사용 (우클릭 등 무시)
     });
@@ -474,8 +392,9 @@ export class Player extends Entity {
    */
   update(time, delta) {
     // Keep the independent sprite and all appearance layers in sync, including death tweens.
-    this.sprite.setPosition(this.x, this.y);
-    this.sprite.setScale(this.scaleX, this.scaleY);
+    this.sprite.setPosition(this.x, this.y+8);
+    this.sprite.setScale(this.scaleX*CHARACTER_VISUAL_SCALE/1.5, this.scaleY*CHARACTER_VISUAL_SCALE/1.5);
+    this.groundShadow?.setPosition(this.x,this.y+8).setAlpha(this.alpha*.32).setVisible(this.visible&&!this.isDead);
     this.sprite.setRotation(this.rotation);
     this.sprite.setAlpha(this.alpha).setVisible(this.visible);
     if (this.isDead) return;
@@ -1400,6 +1319,7 @@ export class Player extends Entity {
    */
   destroy() {
     if (this.appearance) this.appearance.destroy();
+    if(this.groundShadow?.scene)this.groundShadow.destroy();
     if (this.sprite) {
       this.sprite.destroy();
     }
