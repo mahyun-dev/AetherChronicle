@@ -17,12 +17,12 @@ export class CharacterSelectScene extends Phaser.Scene{
  create(){
   const {width:w,height:h}=this.cameras.main,l=frontLayout(w,h);
   makeFrontBackdrop(this,'art3_title',{hero:false});bindFrontResize(this);
-  this.cards=[];
+  this.cards=[];this.starting=false;
   this.add.text(w/2,Math.max(22,h*.065),'모험가의 길을 선택하세요',{font:'bold '+Math.min(31,w*.055)+'px Georgia',color:'#f2d9a8',stroke:'#111823',strokeThickness:3}).setOrigin(.5);
   CLASSES.forEach((c,i)=>this.createCard(c,l.startX+l.cardW/2+(i%l.cols)*(l.cardW+l.gap),l.top+l.cardH/2+Math.floor(i/l.cols)*(l.cardH+l.gap),l));
   const bottom=l.top+l.rows*l.cardH+(l.rows-1)*l.gap;
   this.details=this.add.text(w/2,bottom+Math.min(19,(h-bottom)*.19),'',{font:'13px Arial',color:'#d8c7a4',align:'center',wordWrap:{width:w*.9}}).setOrigin(.5);
-  const y=h-36,bw=Math.min(220,(w-38)*.47);
+  const y=Math.min(h-36,bottom+75),bw=Math.min(220,(w-38)*.47);
   frontButton(this,w/2-bw/2-8,y,bw,40,'뒤로가기',()=>this.scene.start('MainMenuScene'));
   frontButton(this,w/2+bw/2+8,y,bw,40,GameConfig.TEST_MODE?'Lv.30 모험 시작':'모험 시작',()=>this.startGame(),true,true);
   this.selectClass(CLASSES.find(c=>c.key===this.registry.get('draftClass'))||CLASSES[0]);
