@@ -147,16 +147,18 @@ export function paintLayer(data,w,h,profile,bounds=measureFrame(data,w,h)){
   let selected=false;
   switch(profile.slot){
    case "helmet":selected=t<0.23&&dx<0.36;break;
-   case "armor":selected=t>=0.34&&t<0.70&&dx<0.29;break;
-   case "gloves":selected=t>=0.44&&t<0.74&&dx>=0.26&&dx<0.45;break;
+   case "armor":selected=t>=0.54&&t<0.76&&dx<0.29;break;
+   case "gloves":selected=t>=0.54&&t<0.76&&dx>=0.26&&dx<0.45;break;
    case "boots":selected=t>=0.82&&dx<0.38;break;
    case "belt":selected=t>=0.69&&t<0.76&&dx<0.27;break;
   }
   if(!selected)continue;
   const r=data[i],g=data[i+1],b=data[i+2],l=0.299*r+0.587*g+0.114*b;
   if(l<28)continue;
-  // Preserve warm skin highlights in the torso/arm areas of the baked sprites.
-  if((profile.slot==="armor"||profile.slot==="gloves")&&r>135&&r>g*1.08&&g>b*1.18&&g>92&&b>52)continue;
+  // Preserve the warm skin palette, including pale highlights and shaded pixels.
+  // Baked sprites have no separate skin mask: prefer leaving warm material alone
+  // rather than recoloring exposed skin. The head is outside the torso mask.
+  if(r>=g+3&&g>=b-3&&r-b>=10&&r>=65)continue;
   const shade=Math.max(0.25,Math.min(1.75,l/126));
   for(let c=0;c<3;c++)out[i+c]=Math.min(255,profile.color[c]*shade+Math.max(0,l-165)*profile.shine);
   out[i+3]=a;

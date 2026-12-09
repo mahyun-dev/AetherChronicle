@@ -10,10 +10,11 @@ export function makeFrontBackdrop(scene,key,{hero=true}={}){
   const frame='front_landscape';
   if(!tex.has(frame))tex.add(frame,0,Math.floor(source.width*.74),0,Math.floor(source.width*.26),source.height);
   const bg=scene.add.image(w*.5,h*.5,key,frame).setDepth(-100);
-  bg.setScale(Math.max(w/bg.width,h/bg.height)).setTint(0x63738b);
+  bg.setScale(Math.max(w/bg.width,h/bg.height)).setTint(0x394659);
   if(hero){
-   const art=scene.add.image(w/2,Math.max(12,h*.035),key).setOrigin(.5,0).setDepth(-80);
+   const art=scene.add.image(w/2,Math.max(12,h*.035),key,'__BASE').setOrigin(.5,0).setDepth(-80);
    art.setScale(Math.min(w*.97/art.width,h*.44/art.height));
+   art.setAlpha(1);
    const bottom=art.y+art.displayHeight;
    for(let i=0;i<16;i++){
     const t=i/15;

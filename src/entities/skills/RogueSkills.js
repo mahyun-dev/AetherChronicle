@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Skill } from '../Skill.js';
+import { legacyVisual } from '../../render/LegacySkillVisuals.js';
 
 /**
  * RogueSkills - 도적 스킬들
@@ -24,7 +25,7 @@ export class MeleeSkill extends Skill {
     // 초기 그림자 충격파 (다중 레이어)
     for (let wave = 0; wave < 3; wave++) {
       scene.time.delayedCall(wave * 50, () => {
-        const shockwave = scene.add.circle(centerX, centerY, 15 + wave * 8, rogueColors[wave], 0.8 - wave * 0.2);
+        const shockwave = legacyVisual(scene,this.id,'circle',centerX, centerY, 15 + wave * 8, rogueColors[wave], 0.8 - wave * 0.2);
         shockwave.setDepth(45 + wave);
         scene.tweens.add({
           targets: shockwave,
@@ -38,7 +39,7 @@ export class MeleeSkill extends Skill {
     }
 
     // 캐스터 주변 빛 효과
-    const casterGlow = scene.add.circle(centerX, centerY, 35, rogueColors[6], 0.4);
+    const casterGlow = legacyVisual(scene,this.id,'circle',centerX, centerY, 35, rogueColors[6], 0.4);
     casterGlow.setDepth(44);
     scene.tweens.add({
       targets: casterGlow,
@@ -63,21 +64,21 @@ export class MeleeSkill extends Skill {
         const slashY = centerY + Math.sin(angle) * (slashLength / 2);
 
         // 메인 베기 효과 (더 두껍고 선명하게)
-        const slash = scene.add.rectangle(slashX, slashY, slashLength, slashWidth, rogueColors[0], 0.9);
+        const slash = legacyVisual(scene,this.id,'rectangle',slashX, slashY, slashLength, slashWidth, rogueColors[0], 0.9);
         slash.setRotation(angle);
         slash.setDepth(100);
 
         // 베기 테두리 효과 (다중 레이어)
-        const slashBorder1 = scene.add.rectangle(slashX, slashY, slashLength + 6, slashWidth + 6, rogueColors[1], 0.6);
+        const slashBorder1 = legacyVisual(scene,this.id,'rectangle',slashX, slashY, slashLength + 6, slashWidth + 6, rogueColors[1], 0.6);
         slashBorder1.setRotation(angle);
         slashBorder1.setDepth(99);
 
-        const slashBorder2 = scene.add.rectangle(slashX, slashY, slashLength + 12, slashWidth + 12, rogueColors[2], 0.3);
+        const slashBorder2 = legacyVisual(scene,this.id,'rectangle',slashX, slashY, slashLength + 12, slashWidth + 12, rogueColors[2], 0.3);
         slashBorder2.setRotation(angle);
         slashBorder2.setDepth(98);
 
         // 빛나는 베기 효과
-        const slashGlow = scene.add.rectangle(slashX, slashY, slashLength * 1.2, slashWidth * 1.5, rogueColors[7], 0.4);
+        const slashGlow = legacyVisual(scene,this.id,'rectangle',slashX, slashY, slashLength * 1.2, slashWidth * 1.5, rogueColors[7], 0.4);
         slashGlow.setRotation(angle);
         slashGlow.setDepth(97);
 
@@ -91,11 +92,11 @@ export class MeleeSkill extends Skill {
           // 다양한 모양의 파티클
           let particle;
           if (p % 3 === 0) {
-            particle = scene.add.circle(particleX, particleY, 3, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.95);
+            particle = legacyVisual(scene,this.id,'circle',particleX, particleY, 3, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.95);
           } else if (p % 3 === 1) {
-            particle = scene.add.star(particleX, particleY, 4, 6, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
+            particle = legacyVisual(scene,this.id,'star',particleX, particleY, 4, 6, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
           } else {
-            particle = scene.add.star(particleX, particleY, 3, 4, 3, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
+            particle = legacyVisual(scene,this.id,'star',particleX, particleY, 3, 4, 3, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
             particle.setRotation(Math.random() * Math.PI * 2);
           }
 
@@ -118,7 +119,7 @@ export class MeleeSkill extends Skill {
           const lightX = centerX + Math.cos(lightAngle) * lightDistance;
           const lightY = centerY + Math.sin(lightAngle) * lightDistance;
 
-          const lightParticle = scene.add.circle(lightX, lightY, 2, rogueColors[8], 0.8);
+          const lightParticle = legacyVisual(scene,this.id,'circle',lightX, lightY, 2, rogueColors[8], 0.8);
           lightParticle.setDepth(102);
 
           scene.tweens.add({
@@ -156,7 +157,7 @@ export class MeleeSkill extends Skill {
       // 다중 폭발 레이어
       for (let burst = 0; burst < 3; burst++) {
         scene.time.delayedCall(burst * 80, () => {
-          const centerBurst = scene.add.circle(centerX, centerY, 20 + burst * 10, rogueColors[3 + burst], 0.8 - burst * 0.2);
+          const centerBurst = legacyVisual(scene,this.id,'circle',centerX, centerY, 20 + burst * 10, rogueColors[3 + burst], 0.8 - burst * 0.2);
           centerBurst.setDepth(103 + burst);
           scene.tweens.add({
             targets: centerBurst,
@@ -170,7 +171,7 @@ export class MeleeSkill extends Skill {
       }
 
       // 중앙 빛 폭발
-      const lightBurst = scene.add.circle(centerX, centerY, 40, rogueColors[9], 0.5);
+      const lightBurst = legacyVisual(scene,this.id,'circle',centerX, centerY, 40, rogueColors[9], 0.5);
       lightBurst.setDepth(106);
       scene.tweens.add({
         targets: lightBurst,
@@ -209,7 +210,7 @@ export class MeleeSkill extends Skill {
           if (!result.isEvaded) {
             // 다중 그림자 효과
             for (let shadow = 0; shadow < 3; shadow++) {
-              const shadowEffect = scene.add.circle(monster.x, monster.y, 15 + shadow * 8, rogueColors[4 + shadow], 0.7 - shadow * 0.2);
+              const shadowEffect = legacyVisual(scene,this.id,'circle',monster.x, monster.y, 15 + shadow * 8, rogueColors[4 + shadow], 0.7 - shadow * 0.2);
               shadowEffect.setDepth(98 + shadow);
               scene.tweens.add({
                 targets: shadowEffect,
@@ -225,7 +226,7 @@ export class MeleeSkill extends Skill {
             for (let light = 0; light < 8; light++) {
               const lightAngle = Math.random() * Math.PI * 2;
               const lightDistance = Math.random() * 25;
-              const lightParticle = scene.add.circle(
+              const lightParticle = legacyVisual(scene,this.id,'circle',
                 monster.x + Math.cos(lightAngle) * lightDistance,
                 monster.y + Math.sin(lightAngle) * lightDistance,
                 2, rogueColors[9], 0.9
@@ -266,7 +267,7 @@ export class RangedSkill extends Skill {
     // 다중 레이어 발사 충격파
     for (let wave = 0; wave < 4; wave++) {
       scene.time.delayedCall(wave * 30, () => {
-        const castWave = scene.add.circle(caster.x, caster.y, 12 + wave * 6, rogueColors[6 + wave % 2], 0.7 - wave * 0.15);
+        const castWave = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 12 + wave * 6, rogueColors[6 + wave % 2], 0.7 - wave * 0.15);
         castWave.setDepth(90 + wave);
         scene.tweens.add({
           targets: castWave,
@@ -280,7 +281,7 @@ export class RangedSkill extends Skill {
     }
 
     // 발사 빛 효과
-    const castLight = scene.add.circle(caster.x, caster.y, 25, rogueColors[9], 0.5);
+    const castLight = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 25, rogueColors[9], 0.5);
     castLight.setDepth(94);
     scene.tweens.add({
       targets: castLight,
@@ -295,7 +296,7 @@ export class RangedSkill extends Skill {
     for (let spark = 0; spark < 12; spark++) {
       const sparkAngle = Math.random() * Math.PI * 2;
       const sparkDistance = Math.random() * 20;
-      const sparkParticle = scene.add.star(
+      const sparkParticle = legacyVisual(scene,this.id,'star',
         caster.x + Math.cos(sparkAngle) * sparkDistance,
         caster.y + Math.sin(sparkAngle) * sparkDistance,
         3, 5, 3, rogueColors[7 + Math.floor(Math.random() * 3)], 0.9
@@ -332,11 +333,11 @@ export class RangedSkill extends Skill {
     projectile.setDepth(100);
 
     // 다중 빛나는 테두리
-    const projectileGlow1 = scene.add.rectangle(caster.x, caster.y, 20, 6, rogueColors[6], 0.7);
+    const projectileGlow1 = legacyVisual(scene,this.id,'rectangle',caster.x, caster.y, 20, 6, rogueColors[6], 0.7);
     projectileGlow1.setRotation(angle);
     projectileGlow1.setDepth(99);
 
-    const projectileGlow2 = scene.add.rectangle(caster.x, caster.y, 24, 8, rogueColors[7], 0.4);
+    const projectileGlow2 = legacyVisual(scene,this.id,'rectangle',caster.x, caster.y, 24, 8, rogueColors[7], 0.4);
     projectileGlow2.setRotation(angle);
     projectileGlow2.setDepth(98);
 
@@ -368,7 +369,7 @@ export class RangedSkill extends Skill {
 
         // 메인 트레일 (다중 레이어)
         for (let layer = 0; layer < 3; layer++) {
-          const trail = scene.add.circle(projectile.x, projectile.y, 3 + layer * 2, rogueColors[6 + layer], 0.8 - layer * 0.2);
+          const trail = legacyVisual(scene,this.id,'circle',projectile.x, projectile.y, 3 + layer * 2, rogueColors[6 + layer], 0.8 - layer * 0.2);
           trail.setDepth(95 + layer);
           scene.tweens.add({
             targets: trail,
@@ -390,9 +391,9 @@ export class RangedSkill extends Skill {
           // 다양한 모양의 안개 파티클
           let mistParticle;
           if (i % 2 === 0) {
-            mistParticle = scene.add.circle(mistX, mistY, 2.5, rogueColors[8], 0.7);
+            mistParticle = legacyVisual(scene,this.id,'circle',mistX, mistY, 2.5, rogueColors[8], 0.7);
           } else {
-            mistParticle = scene.add.star(mistX, mistY, 4, 3, 3, rogueColors[9], 0.6);
+            mistParticle = legacyVisual(scene,this.id,'star',mistX, mistY, 4, 3, 3, rogueColors[9], 0.6);
             mistParticle.setRotation(Math.random() * Math.PI * 2);
           }
 
@@ -412,7 +413,7 @@ export class RangedSkill extends Skill {
         if (Math.random() < 0.3) { // 30% 확률로
           const sparkAngle = angle + (Math.random() - 0.5) * 0.5;
           const sparkDistance = Math.random() * 8;
-          const spark = scene.add.star(
+          const spark = legacyVisual(scene,this.id,'star',
             projectile.x + Math.cos(sparkAngle) * sparkDistance,
             projectile.y + Math.sin(sparkAngle) * sparkDistance,
             3, 4, 3, rogueColors[7], 0.9
@@ -444,7 +445,7 @@ export class RangedSkill extends Skill {
         // 다중 레이어 사라짐 폭발
         for (let burst = 0; burst < 3; burst++) {
           scene.time.delayedCall(burst * 50, () => {
-            const vanishBurst = scene.add.circle(projectile.x, projectile.y, 12 + burst * 8, rogueColors[6 + burst], 0.8 - burst * 0.2);
+            const vanishBurst = legacyVisual(scene,this.id,'circle',projectile.x, projectile.y, 12 + burst * 8, rogueColors[6 + burst], 0.8 - burst * 0.2);
             vanishBurst.setDepth(103 + burst);
 
             scene.tweens.add({
@@ -467,11 +468,11 @@ export class RangedSkill extends Skill {
 
           let explosionParticle;
           if (i % 4 === 0) {
-            explosionParticle = scene.add.star(particleX, particleY, 4, 6, 4, rogueColors[8], 0.95);
+            explosionParticle = legacyVisual(scene,this.id,'star',particleX, particleY, 4, 6, 4, rogueColors[8], 0.95);
           } else if (i % 4 === 1) {
-            explosionParticle = scene.add.circle(particleX, particleY, 3, rogueColors[9], 0.9);
+            explosionParticle = legacyVisual(scene,this.id,'circle',particleX, particleY, 3, rogueColors[9], 0.9);
           } else {
-            explosionParticle = scene.add.star(particleX, particleY, 3, 4, 3, rogueColors[7], 0.85);
+            explosionParticle = legacyVisual(scene,this.id,'star',particleX, particleY, 3, 4, 3, rogueColors[7], 0.85);
             explosionParticle.setRotation(Math.random() * Math.PI * 2);
           }
 
@@ -490,7 +491,7 @@ export class RangedSkill extends Skill {
         }
 
         // 최종 빛 폭발
-        const finalLight = scene.add.circle(projectile.x, projectile.y, 30, rogueColors[9], 0.6);
+        const finalLight = legacyVisual(scene,this.id,'circle',projectile.x, projectile.y, 30, rogueColors[9], 0.6);
         finalLight.setDepth(107);
         scene.tweens.add({
           targets: finalLight,
@@ -554,7 +555,7 @@ export class DashSkill extends Skill {
     // 출발지 그림자 효과 - 초다중 레이어 (더 화려하게)
     for (let i = 0; i < 5; i++) {
       scene.time.delayedCall(i * 20, () => {
-        const shadowBurst = scene.add.circle(originalX, originalY, 12 + i * 6, rogueColors[i % 6], 0.9 - i * 0.15);
+        const shadowBurst = legacyVisual(scene,this.id,'circle',originalX, originalY, 12 + i * 6, rogueColors[i % 6], 0.9 - i * 0.15);
         shadowBurst.setDepth(40 + i);
         scene.tweens.add({
           targets: shadowBurst,
@@ -568,7 +569,7 @@ export class DashSkill extends Skill {
     }
 
     // 출발지 빛 효과
-    const departureLight = scene.add.circle(originalX, originalY, 30, rogueColors[9], 0.5);
+    const departureLight = legacyVisual(scene,this.id,'circle',originalX, originalY, 30, rogueColors[9], 0.5);
     departureLight.setDepth(45);
     scene.tweens.add({
       targets: departureLight,
@@ -589,11 +590,11 @@ export class DashSkill extends Skill {
       // 다양한 모양의 파티클
       let particle;
       if (i % 4 === 0) {
-        particle = scene.add.star(particleX, particleY, 4, 6, 4, rogueColors[Math.floor(Math.random() * 6)], 0.8);
+        particle = legacyVisual(scene,this.id,'star',particleX, particleY, 4, 6, 4, rogueColors[Math.floor(Math.random() * 6)], 0.8);
       } else if (i % 4 === 1) {
-        particle = scene.add.circle(particleX, particleY, 3, rogueColors[Math.floor(Math.random() * 6)], 0.9);
+        particle = legacyVisual(scene,this.id,'circle',particleX, particleY, 3, rogueColors[Math.floor(Math.random() * 6)], 0.9);
       } else {
-        particle = scene.add.star(particleX, particleY, 3, 4, 3, rogueColors[Math.floor(Math.random() * 6)], 0.85);
+        particle = legacyVisual(scene,this.id,'star',particleX, particleY, 3, 4, 3, rogueColors[Math.floor(Math.random() * 6)], 0.85);
         particle.setRotation(Math.random() * Math.PI * 2);
       }
 
@@ -619,7 +620,7 @@ export class DashSkill extends Skill {
 
         // 다중 레이어 잔상
         for (let layer = 0; layer < 2; layer++) {
-          const afterimage = scene.add.circle(currentX, currentY, 15 - layer * 3, rogueColors[2 + layer], 0.5 - progress * 0.2 - layer * 0.1);
+          const afterimage = legacyVisual(scene,this.id,'circle',currentX, currentY, 15 - layer * 3, rogueColors[2 + layer], 0.5 - progress * 0.2 - layer * 0.1);
           afterimage.setDepth(47 + layer);
 
           scene.tweens.add({
@@ -637,7 +638,7 @@ export class DashSkill extends Skill {
           for (let spark = 0; spark < 4; spark++) {
             const sparkAngle = Math.random() * Math.PI * 2;
             const sparkDistance = Math.random() * 10;
-            const sparkParticle = scene.add.circle(
+            const sparkParticle = legacyVisual(scene,this.id,'circle',
               currentX + Math.cos(sparkAngle) * sparkDistance,
               currentY + Math.sin(sparkAngle) * sparkDistance,
               2, rogueColors[8], 0.7
@@ -663,7 +664,7 @@ export class DashSkill extends Skill {
     // 도착지 초폭발 효과 - 다중 레이어 (더 화려하게)
     for (let i = 0; i < 6; i++) {
       scene.time.delayedCall(i * 25, () => {
-        const arrivalBurst = scene.add.circle(targetX, targetY, 8 + i * 5, rogueColors[3 + i % 4], 0.95 - i * 0.12);
+        const arrivalBurst = legacyVisual(scene,this.id,'circle',targetX, targetY, 8 + i * 5, rogueColors[3 + i % 4], 0.95 - i * 0.12);
         arrivalBurst.setDepth(50 + i);
         scene.tweens.add({
           targets: arrivalBurst,
@@ -677,7 +678,7 @@ export class DashSkill extends Skill {
     }
 
     // 도착지 빛 폭발
-    const arrivalLight = scene.add.circle(targetX, targetY, 35, rogueColors[9], 0.6);
+    const arrivalLight = legacyVisual(scene,this.id,'circle',targetX, targetY, 35, rogueColors[9], 0.6);
     arrivalLight.setDepth(56);
     scene.tweens.add({
       targets: arrivalLight,
@@ -699,14 +700,14 @@ export class DashSkill extends Skill {
       let particle;
       const particleType = Math.floor(Math.random() * 4);
       if (particleType === 0) {
-        particle = scene.add.star(particleX, particleY, 5, 7, 5, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
+        particle = legacyVisual(scene,this.id,'star',particleX, particleY, 5, 7, 5, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
       } else if (particleType === 1) {
-        particle = scene.add.circle(particleX, particleY, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
+        particle = legacyVisual(scene,this.id,'circle',particleX, particleY, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
       } else if (particleType === 2) {
-        particle = scene.add.star(particleX, particleY, 4, 6, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.85);
+        particle = legacyVisual(scene,this.id,'star',particleX, particleY, 4, 6, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.85);
         particle.setRotation(Math.random() * Math.PI * 2);
       } else {
-        particle = scene.add.triangle(particleX, particleY, 0, 0, 6, 0, 3, 8, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
+        particle = legacyVisual(scene,this.id,'triangle',particleX, particleY, 0, 0, 6, 0, 3, 8, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
       }
 
       particle.setDepth(57);
@@ -747,7 +748,7 @@ export class DashSkill extends Skill {
         // 다중 레이어 백스탭 효과
         for (let effect = 0; effect < 4; effect++) {
           scene.time.delayedCall(effect * 40, () => {
-            const backstabEffect = scene.add.circle(closestMonster.x, closestMonster.y, 20 + effect * 10, rogueColors[4 + effect], 0.9 - effect * 0.15);
+            const backstabEffect = legacyVisual(scene,this.id,'circle',closestMonster.x, closestMonster.y, 20 + effect * 10, rogueColors[4 + effect], 0.9 - effect * 0.15);
             backstabEffect.setDepth(58 + effect);
             scene.tweens.add({
               targets: backstabEffect,
@@ -764,7 +765,7 @@ export class DashSkill extends Skill {
         for (let light = 0; light < 16; light++) {
           const lightAngle = (light / 16) * Math.PI * 2;
           const lightDistance = Math.random() * 40;
-          const lightParticle = scene.add.star(
+          const lightParticle = legacyVisual(scene,this.id,'star',
             closestMonster.x + Math.cos(lightAngle) * lightDistance,
             closestMonster.y + Math.sin(lightAngle) * lightDistance,
             4, 6, 4, rogueColors[9], 0.8
@@ -803,7 +804,7 @@ export class BuffSkill extends Skill {
     } else {
       // 일반 버프 스킬
       const effectColor = rogueColors[4]; // 독 효과 색상
-      const effect = scene.add.circle(caster.x, caster.y, 40, effectColor, 0.6);
+      const effect = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 40, effectColor, 0.6);
       effect.setDepth(150);
       scene.tweens.add({
         targets: effect,
@@ -824,7 +825,7 @@ export class BuffSkill extends Skill {
     // 초고퀄리티 시전 이펙트 - 다중 레이어 (더 화려하게)
     for (let i = 0; i < 5; i++) {
       scene.time.delayedCall(i * 40, () => {
-        const castEffect = scene.add.circle(caster.x, caster.y, 15 + i * 8, rogueColors[4 + i % 3], 0.9 - i * 0.15);
+        const castEffect = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 15 + i * 8, rogueColors[4 + i % 3], 0.9 - i * 0.15);
         castEffect.setDepth(90 + i);
         scene.tweens.add({
           targets: castEffect,
@@ -838,7 +839,7 @@ export class BuffSkill extends Skill {
     }
 
     // 시전 빛 효과
-    const castLight = scene.add.circle(caster.x, caster.y, 35, rogueColors[9], 0.5);
+    const castLight = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 35, rogueColors[9], 0.5);
     castLight.setDepth(95);
     scene.tweens.add({
       targets: castLight,
@@ -859,11 +860,11 @@ export class BuffSkill extends Skill {
       // 다양한 모양의 독 파티클
       let particle;
       if (i % 4 === 0) {
-        particle = scene.add.star(particleX, particleY, 4, 6, 4, rogueColors[5 + Math.floor(Math.random() * 2)], 0.85);
+        particle = legacyVisual(scene,this.id,'star',particleX, particleY, 4, 6, 4, rogueColors[5 + Math.floor(Math.random() * 2)], 0.85);
       } else if (i % 4 === 1) {
-        particle = scene.add.circle(particleX, particleY, 3.5, rogueColors[6 + Math.floor(Math.random() * 2)], 0.9);
+        particle = legacyVisual(scene,this.id,'circle',particleX, particleY, 3.5, rogueColors[6 + Math.floor(Math.random() * 2)], 0.9);
       } else {
-        particle = scene.add.star(particleX, particleY, 3, 4, 3, rogueColors[7 + Math.floor(Math.random() * 2)], 0.8);
+        particle = legacyVisual(scene,this.id,'star',particleX, particleY, 3, 4, 3, rogueColors[7 + Math.floor(Math.random() * 2)], 0.8);
         particle.setRotation(Math.random() * Math.PI * 2);
       }
 
@@ -886,7 +887,7 @@ export class BuffSkill extends Skill {
     // 초고퀄리티 버프 아우라 (지속 시간 동안) - 더 많은 레이어
     const auraLayers = [];
     for (let i = 0; i < 3; i++) {
-      const aura = scene.add.circle(caster.x, caster.y, 50 + i * 12, rogueColors[4 + i], 0.12 - i * 0.03);
+      const aura = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 50 + i * 12, rogueColors[4 + i], 0.12 - i * 0.03);
       aura.setDepth(1 + i);
       auraLayers.push(aura);
 
@@ -909,7 +910,7 @@ export class BuffSkill extends Skill {
       const mistY = caster.y + Math.sin(mistAngle) * mistDistance;
 
       // 더 큰 안개 파티클
-      const mist = scene.add.circle(mistX, mistY, 10, rogueColors[6], 0.35);
+      const mist = legacyVisual(scene,this.id,'circle',mistX, mistY, 10, rogueColors[6], 0.35);
       mist.setDepth(4);
       mistParticles.push(mist);
 
@@ -932,7 +933,7 @@ export class BuffSkill extends Skill {
       const lightX = caster.x + Math.cos(lightAngle) * lightDistance;
       const lightY = caster.y + Math.sin(lightAngle) * lightDistance;
 
-      const lightParticle = scene.add.star(lightX, lightY, 3, 5, 3, rogueColors[8], 0.6);
+      const lightParticle = legacyVisual(scene,this.id,'star',lightX, lightY, 3, 5, 3, rogueColors[8], 0.6);
       lightParticle.setDepth(5);
       lightParticles.push(lightParticle);
 
@@ -992,7 +993,7 @@ export class BuffSkill extends Skill {
       // 종료 시 초화려한 독 폭발 효과
       for (let burst = 0; burst < 4; burst++) {
         scene.time.delayedCall(burst * 60, () => {
-          const endBurst = scene.add.circle(caster.x, caster.y, 25 + burst * 12, rogueColors[4 + burst], 0.85 - burst * 0.15);
+          const endBurst = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 25 + burst * 12, rogueColors[4 + burst], 0.85 - burst * 0.15);
           endBurst.setDepth(97 + burst);
           scene.tweens.add({
             targets: endBurst,
@@ -1006,7 +1007,7 @@ export class BuffSkill extends Skill {
       }
 
       // 종료 빛 효과
-      const endLight = scene.add.circle(caster.x, caster.y, 40, rogueColors[9], 0.6);
+      const endLight = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 40, rogueColors[9], 0.6);
       endLight.setDepth(101);
       scene.tweens.add({
         targets: endLight,
@@ -1026,11 +1027,11 @@ export class BuffSkill extends Skill {
 
         let explosionParticle;
         if (i % 3 === 0) {
-          explosionParticle = scene.add.star(particleX, particleY, 4, 6, 4, rogueColors[7], 0.9);
+          explosionParticle = legacyVisual(scene,this.id,'star',particleX, particleY, 4, 6, 4, rogueColors[7], 0.9);
         } else if (i % 3 === 1) {
-          explosionParticle = scene.add.circle(particleX, particleY, 3, rogueColors[8], 0.95);
+          explosionParticle = legacyVisual(scene,this.id,'circle',particleX, particleY, 3, rogueColors[8], 0.95);
         } else {
-          explosionParticle = scene.add.star(particleX, particleY, 3, 4, 3, rogueColors[9], 0.85);
+          explosionParticle = legacyVisual(scene,this.id,'star',particleX, particleY, 3, 4, 3, rogueColors[9], 0.85);
           explosionParticle.setRotation(Math.random() * Math.PI * 2);
         }
 
@@ -1126,7 +1127,7 @@ export class AOESkill extends Skill {
     // 초기 그림자 충격파 (더 화려하게)
     for (let i = 0; i < 4; i++) {
       scene.time.delayedCall(i * 40, () => {
-        const shockwave = scene.add.circle(centerX, centerY, 15 + i * 12, rogueColors[i], 0.8 - i * 0.15);
+        const shockwave = legacyVisual(scene,this.id,'circle',centerX, centerY, 15 + i * 12, rogueColors[i], 0.8 - i * 0.15);
         shockwave.setDepth(40 + i);
         scene.tweens.add({
           targets: shockwave,
@@ -1140,11 +1141,11 @@ export class AOESkill extends Skill {
     }
 
     // 그림자 영역 표시 (더 선명하게)
-    const shadowField = scene.add.circle(centerX, centerY, this.radius, rogueColors[1], 0.4);
+    const shadowField = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius, rogueColors[1], 0.4);
     shadowField.setDepth(44);
 
     // 회전하는 그림자 링
-    const shadowRing = scene.add.circle(centerX, centerY, this.radius + 15, rogueColors[2], 0.2);
+    const shadowRing = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius + 15, rogueColors[2], 0.2);
     shadowRing.setDepth(43);
     scene.tweens.add({
       targets: shadowRing,
@@ -1162,7 +1163,7 @@ export class AOESkill extends Skill {
         const slashWidth = 10;
 
         // 메인 베기 (더 두껍고 선명하게)
-        const slash = scene.add.rectangle(
+        const slash = legacyVisual(scene,this.id,'rectangle',
           centerX + Math.cos(angle) * (slashLength / 2),
           centerY + Math.sin(angle) * (slashLength / 2),
           slashLength, slashWidth, rogueColors[2], 0.95
@@ -1171,7 +1172,7 @@ export class AOESkill extends Skill {
         slash.setDepth(100);
 
         // 베기 테두리 효과 (다중 레이어)
-        const slashBorder1 = scene.add.rectangle(
+        const slashBorder1 = legacyVisual(scene,this.id,'rectangle',
           centerX + Math.cos(angle) * (slashLength / 2),
           centerY + Math.sin(angle) * (slashLength / 2),
           slashLength + 8, slashWidth + 8, rogueColors[3], 0.7
@@ -1179,7 +1180,7 @@ export class AOESkill extends Skill {
         slashBorder1.setRotation(angle);
         slashBorder1.setDepth(99);
 
-        const slashBorder2 = scene.add.rectangle(
+        const slashBorder2 = legacyVisual(scene,this.id,'rectangle',
           centerX + Math.cos(angle) * (slashLength / 2),
           centerY + Math.sin(angle) * (slashLength / 2),
           slashLength + 16, slashWidth + 16, rogueColors[4], 0.4
@@ -1188,7 +1189,7 @@ export class AOESkill extends Skill {
         slashBorder2.setDepth(98);
 
         // 빛나는 베기 효과
-        const slashGlow = scene.add.rectangle(
+        const slashGlow = legacyVisual(scene,this.id,'rectangle',
           centerX + Math.cos(angle) * (slashLength / 2),
           centerY + Math.sin(angle) * (slashLength / 2),
           slashLength * 1.3, slashWidth * 1.8, rogueColors[7], 0.5
@@ -1206,14 +1207,14 @@ export class AOESkill extends Skill {
           // 다양한 모양의 파티클
           let particle;
           if (p % 4 === 0) {
-            particle = scene.add.star(particleX, particleY, 5, 7, 5, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
+            particle = legacyVisual(scene,this.id,'star',particleX, particleY, 5, 7, 5, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
           } else if (p % 4 === 1) {
-            particle = scene.add.circle(particleX, particleY, 3, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.95);
+            particle = legacyVisual(scene,this.id,'circle',particleX, particleY, 3, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.95);
           } else if (p % 4 === 2) {
-            particle = scene.add.star(particleX, particleY, 4, 4, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.85);
+            particle = legacyVisual(scene,this.id,'star',particleX, particleY, 4, 4, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.85);
             particle.setRotation(Math.random() * Math.PI * 2);
           } else {
-            particle = scene.add.triangle(particleX, particleY, 0, 0, 5, 0, 2.5, 7, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
+            particle = legacyVisual(scene,this.id,'triangle',particleX, particleY, 0, 0, 5, 0, 2.5, 7, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
           }
 
           particle.setDepth(101);
@@ -1235,7 +1236,7 @@ export class AOESkill extends Skill {
           const lightX = centerX + Math.cos(lightAngle) * lightDistance;
           const lightY = centerY + Math.sin(lightAngle) * lightDistance;
 
-          const lightParticle = scene.add.circle(lightX, lightY, 2.5, rogueColors[8], 0.9);
+          const lightParticle = legacyVisual(scene,this.id,'circle',lightX, lightY, 2.5, rogueColors[8], 0.9);
           lightParticle.setDepth(102);
 
           scene.tweens.add({
@@ -1273,7 +1274,7 @@ export class AOESkill extends Skill {
       // 다중 레이어 폭발
       for (let burst = 0; burst < 4; burst++) {
         scene.time.delayedCall(burst * 60, () => {
-          const centerBurst = scene.add.circle(centerX, centerY, 25 + burst * 15, rogueColors[3 + burst], 0.85 - burst * 0.15);
+          const centerBurst = legacyVisual(scene,this.id,'circle',centerX, centerY, 25 + burst * 15, rogueColors[3 + burst], 0.85 - burst * 0.15);
           centerBurst.setDepth(103 + burst);
           scene.tweens.add({
             targets: centerBurst,
@@ -1287,7 +1288,7 @@ export class AOESkill extends Skill {
       }
 
       // 중앙 빛 폭발
-      const lightBurst = scene.add.circle(centerX, centerY, 45, rogueColors[9], 0.6);
+      const lightBurst = legacyVisual(scene,this.id,'circle',centerX, centerY, 45, rogueColors[9], 0.6);
       lightBurst.setDepth(107);
       scene.tweens.add({
         targets: lightBurst,
@@ -1308,14 +1309,14 @@ export class AOESkill extends Skill {
         let particle;
         const particleType = Math.floor(Math.random() * 4);
         if (particleType === 0) {
-          particle = scene.add.star(particleX, particleY, 6, 8, 6, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
+          particle = legacyVisual(scene,this.id,'star',particleX, particleY, 6, 8, 6, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
         } else if (particleType === 1) {
-          particle = scene.add.circle(particleX, particleY, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
+          particle = legacyVisual(scene,this.id,'circle',particleX, particleY, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9);
         } else if (particleType === 2) {
-          particle = scene.add.star(particleX, particleY, 5, 5, 5, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.85);
+          particle = legacyVisual(scene,this.id,'star',particleX, particleY, 5, 5, 5, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.85);
           particle.setRotation(Math.random() * Math.PI * 2);
         } else {
-          particle = scene.add.triangle(particleX, particleY, 0, 0, 7, 0, 3.5, 10, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
+          particle = legacyVisual(scene,this.id,'triangle',particleX, particleY, 0, 0, 7, 0, 3.5, 10, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.8);
         }
 
         particle.setDepth(108);
@@ -1361,7 +1362,7 @@ export class AOESkill extends Skill {
           if (!result.isEvaded) {
             // 다중 그림자 효과
             for (let shadow = 0; shadow < 4; shadow++) {
-              const shadowEffect = scene.add.circle(monster.x, monster.y, 20 + shadow * 10, rogueColors[4 + shadow], 0.8 - shadow * 0.15);
+              const shadowEffect = legacyVisual(scene,this.id,'circle',monster.x, monster.y, 20 + shadow * 10, rogueColors[4 + shadow], 0.8 - shadow * 0.15);
               shadowEffect.setDepth(98 + shadow);
               scene.tweens.add({
                 targets: shadowEffect,
@@ -1377,7 +1378,7 @@ export class AOESkill extends Skill {
             for (let light = 0; light < 12; light++) {
               const lightAngle = Math.random() * Math.PI * 2;
               const lightDistance = Math.random() * 30;
-              const lightParticle = scene.add.circle(
+              const lightParticle = legacyVisual(scene,this.id,'circle',
                 monster.x + Math.cos(lightAngle) * lightDistance,
                 monster.y + Math.sin(lightAngle) * lightDistance,
                 2, rogueColors[9], 0.95
@@ -1416,7 +1417,7 @@ export class AOESkill extends Skill {
 
     // 초기 환영 충격파 (더 화려하게)
     for (let i = 0; i < 4; i++) {
-      const phantomWave = scene.add.circle(centerX, centerY, 30 + i * 20, rogueColors[5 + i % 3], 0.7 - i * 0.12);
+      const phantomWave = legacyVisual(scene,this.id,'circle',centerX, centerY, 30 + i * 20, rogueColors[5 + i % 3], 0.7 - i * 0.12);
       phantomWave.setDepth(45 - i);
       scene.tweens.add({
         targets: phantomWave,
@@ -1432,7 +1433,7 @@ export class AOESkill extends Skill {
     for (let burst = 0; burst < 24; burst++) {
       const burstAngle = (burst / 24) * Math.PI * 2;
       const burstDistance = Math.random() * 50;
-      const burstParticle = scene.add.polygon(
+      const burstParticle = legacyVisual(scene,this.id,'polygon',
         centerX + Math.cos(burstAngle) * burstDistance,
         centerY + Math.sin(burstAngle) * burstDistance,
         [0, -8, 6, 4, -6, 4], rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9
@@ -1454,12 +1455,12 @@ export class AOESkill extends Skill {
     }
 
     // 환영 영역 표시 (더 화려하게)
-    const phantomField = scene.add.circle(centerX, centerY, this.radius, rogueColors[4], 0.3);
+    const phantomField = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius, rogueColors[4], 0.3);
     phantomField.setDepth(50);
 
     // 회전하는 환영 링 (다중 레이어)
     for (let ring = 0; ring < 3; ring++) {
-      const phantomRing = scene.add.circle(centerX, centerY, this.radius + 15 + ring * 8, rogueColors[3 - ring], 0.2 - ring * 0.05);
+      const phantomRing = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius + 15 + ring * 8, rogueColors[3 - ring], 0.2 - ring * 0.05);
       phantomRing.setDepth(49 - ring);
       scene.tweens.add({
         targets: phantomRing,
@@ -1472,7 +1473,7 @@ export class AOESkill extends Skill {
       // 링에 부착된 파티클
       for (let p = 0; p < 8; p++) {
         const particleAngle = (p / 8) * Math.PI * 2;
-        const particle = scene.add.star(
+        const particle = legacyVisual(scene,this.id,'star',
           centerX + Math.cos(particleAngle) * (this.radius + 15 + ring * 8),
           centerY + Math.sin(particleAngle) * (this.radius + 15 + ring * 8),
           3, 4, 2, rogueColors[6 + ring], 0.8
@@ -1499,7 +1500,7 @@ export class AOESkill extends Skill {
 
       // 분신 생성 이펙트 (다중 레이어)
       for (let appear = 0; appear < 3; appear++) {
-        const cloneAppear = scene.add.circle(cloneX, cloneY, 20 + appear * 8, rogueColors[2 - appear], 0.8 - appear * 0.2);
+        const cloneAppear = legacyVisual(scene,this.id,'circle',cloneX, cloneY, 20 + appear * 8, rogueColors[2 - appear], 0.8 - appear * 0.2);
         cloneAppear.setDepth(95 - appear);
         scene.tweens.add({
           targets: cloneAppear,
@@ -1514,7 +1515,7 @@ export class AOESkill extends Skill {
       for (let createP = 0; createP < 16; createP++) {
         const createAngle = Math.random() * Math.PI * 2;
         const createDistance = Math.random() * 40;
-        const createParticle = scene.add.triangle(
+        const createParticle = legacyVisual(scene,this.id,'triangle',
           cloneX + Math.cos(createAngle) * createDistance,
           cloneY + Math.sin(createAngle) * createDistance,
           0, -6, 5, 3, -5, 3, rogueColors[Math.floor(Math.random() * 5)], 0.9
@@ -1539,7 +1540,7 @@ export class AOESkill extends Skill {
       clone.setDepth(96);
 
       // 분신 주변 빛 효과
-      const cloneGlow = scene.add.circle(cloneX, cloneY, 35, rogueColors[0], 0.3);
+      const cloneGlow = legacyVisual(scene,this.id,'circle',cloneX, cloneY, 35, rogueColors[0], 0.3);
       cloneGlow.setDepth(95);
       scene.tweens.add({
         targets: cloneGlow,
@@ -1556,7 +1557,7 @@ export class AOESkill extends Skill {
         // 다중 충격파 (더 많이)
         for (let wave = 0; wave < 4; wave++) {
           scene.time.delayedCall(wave * 120, () => {
-            const shockwave = scene.add.circle(cloneX, cloneY, 10 + wave * 8, rogueColors[3 + wave % 4], 0.85 - wave * 0.15);
+            const shockwave = legacyVisual(scene,this.id,'circle',cloneX, cloneY, 10 + wave * 8, rogueColors[3 + wave % 4], 0.85 - wave * 0.15);
             shockwave.setDepth(97 + wave);
 
             scene.tweens.add({
@@ -1591,7 +1592,7 @@ export class AOESkill extends Skill {
         for (let p = 0; p < 20; p++) {
           const particleAngle = (p / 20) * Math.PI * 2;
           const particleDistance = Math.random() * 40;
-          const particle = scene.add.star(
+          const particle = legacyVisual(scene,this.id,'star',
             cloneX + Math.cos(particleAngle) * particleDistance,
             cloneY + Math.sin(particleAngle) * particleDistance,
             5, 8, 5, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9
@@ -1616,7 +1617,7 @@ export class AOESkill extends Skill {
         for (let exp = 0; exp < 12; exp++) {
           const expAngle = Math.random() * Math.PI * 2;
           const expDistance = Math.random() * 60;
-          const expParticle = scene.add.polygon(
+          const expParticle = legacyVisual(scene,this.id,'polygon',
             cloneX + Math.cos(expAngle) * expDistance,
             cloneY + Math.sin(expAngle) * expDistance,
             [0, -10, 8, 5, -8, 5], rogueColors[Math.floor(Math.random() * 3)], 0.8
@@ -1670,7 +1671,7 @@ export class AOESkill extends Skill {
           if (!result.isEvaded) {
             // 다중 환영 효과 레이어
             for (let phantom = 0; phantom < 5; phantom++) {
-              const phantomEffect = scene.add.circle(monster.x, monster.y, 25 + phantom * 12, rogueColors[4 + phantom % 3], 0.8 - phantom * 0.12);
+              const phantomEffect = legacyVisual(scene,this.id,'circle',monster.x, monster.y, 25 + phantom * 12, rogueColors[4 + phantom % 3], 0.8 - phantom * 0.12);
               phantomEffect.setDepth(99 + phantom);
               scene.tweens.add({
                 targets: phantomEffect,
@@ -1686,7 +1687,7 @@ export class AOESkill extends Skill {
             for (let burst = 0; burst < 20; burst++) {
               const burstAngle = Math.random() * Math.PI * 2;
               const burstDistance = Math.random() * 50;
-              const burstParticle = scene.add.star(
+              const burstParticle = legacyVisual(scene,this.id,'star',
                 monster.x + Math.cos(burstAngle) * burstDistance,
                 monster.y + Math.sin(burstAngle) * burstDistance,
                 4, 6, 4, rogueColors[Math.floor(Math.random() * rogueColors.length)], 0.9
@@ -1711,7 +1712,7 @@ export class AOESkill extends Skill {
             for (let light = 0; light < 16; light++) {
               const lightAngle = Math.random() * Math.PI * 2;
               const lightDistance = Math.random() * 40;
-              const lightParticle = scene.add.circle(
+              const lightParticle = legacyVisual(scene,this.id,'circle',
                 monster.x + Math.cos(lightAngle) * lightDistance,
                 monster.y + Math.sin(lightAngle) * lightDistance,
                 3, rogueColors[9], 0.95
@@ -1731,7 +1732,7 @@ export class AOESkill extends Skill {
             for (let poly = 0; poly < 12; poly++) {
               const polyAngle = (poly / 12) * Math.PI * 2;
               const polyDistance = Math.random() * 60;
-              const polyParticle = scene.add.polygon(
+              const polyParticle = legacyVisual(scene,this.id,'polygon',
                 monster.x + Math.cos(polyAngle) * polyDistance,
                 monster.y + Math.sin(polyAngle) * polyDistance,
                 [0, -8, 6, 4, -6, 4], rogueColors[Math.floor(Math.random() * 4)], 0.8

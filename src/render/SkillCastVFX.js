@@ -1,5 +1,6 @@
 import { CAST_PROFILES, allocateEffect } from './CastFeedback.js';
 import { VFX_ATLASES } from './VFXAtlases.js';
+import { hasSkillAtlas } from './LegacySkillVisuals.js';
 
 const CAPACITY = 24;
 const TAU = Math.PI * 2;
@@ -29,7 +30,7 @@ export class SkillCastVFX {
     e.angle=Number.isFinite(angle)?angle:0;
     e.mode=p[0];e.color=p[1];e.highlight=p[2];e.duration=p[3];e.radius=p[4];e.count=p[5];
     const key='vfx_'+id, atlas=VFX_ATLASES[id];
-    e.atlas=atlas && this.scene.textures.exists(key) && this.scene.textures.get(key).has(atlas.frameCount-1) ? atlas : null;
+    e.atlas=hasSkillAtlas(this.scene,id)?atlas:null;
     e.image.setVisible(Boolean(e.atlas));
     if(e.atlas)e.duration=Math.max(520,e.duration);
     this.scene.events.emit('skill:vfx_played',{id,asset:Boolean(e.atlas)});
@@ -53,15 +54,12 @@ export class SkillCastVFX {
       if(!e.active) continue;
       e.age+=clamp(Number.isFinite(delta)?delta:0,0,100);
       if(e.age>=e.duration){e.active=false;e.image.setVisible(false);continue;}
-      visible=true;
       if(e.atlas){
         const t=e.age/e.duration;
         const frame=Math.min(e.atlas.frameCount-1,Math.floor(t*e.atlas.frameCount));
         if(Number(e.image.frame.name)!==frame)e.image.setFrame(frame);
         e.image.setAlpha(.9*Math.min(1,(1-t)*5));
-        g.lineStyle(1,e.color,.28*(1-t));
-        g.strokeEllipse(e.x,e.y,e.radius*2*t,e.radius*.9*t);
-      }else this.draw(g,e);
+      }else {visible=true;this.draw(g,e);}
     }
     g.setVisible(visible);
   }

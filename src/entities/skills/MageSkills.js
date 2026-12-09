@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Skill } from '../Skill.js';
+import { legacyVisual } from '../../render/LegacySkillVisuals.js';
 
 /**
  * MageSkills - 마법사 스킬들
@@ -41,13 +42,13 @@ export class RangedSkill extends Skill {
     projectile.setDepth(100);
 
     // 다중 글로우 효과
-    const projectileGlow1 = scene.add.circle(caster.x, caster.y, 18, secondaryColor, 0.5);
+    const projectileGlow1 = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 18, secondaryColor, 0.5);
     projectileGlow1.setDepth(99);
-    const projectileGlow2 = scene.add.circle(caster.x, caster.y, 22, tertiaryColor, 0.3);
+    const projectileGlow2 = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 22, tertiaryColor, 0.3);
     projectileGlow2.setDepth(98);
 
     // 마력탄 내부 코어 (빛나는 중심)
-    const core = scene.add.circle(caster.x, caster.y, 6, tertiaryColor, 1);
+    const core = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 6, tertiaryColor, 1);
     core.setDepth(101);
 
     scene.physics.add.existing(projectile);
@@ -85,9 +86,9 @@ export class RangedSkill extends Skill {
         if (!projectile.active) return;
 
         // 메인 트레일 파티클
-        const trail1 = scene.add.circle(projectile.x, projectile.y, 8, secondaryColor, 0.7);
+        const trail1 = legacyVisual(scene,this.id,'circle',projectile.x, projectile.y, 8, secondaryColor, 0.7);
         trail1.setDepth(97);
-        const trail2 = scene.add.circle(projectile.x, projectile.y, 5, tertiaryColor, 0.8);
+        const trail2 = legacyVisual(scene,this.id,'circle',projectile.x, projectile.y, 5, tertiaryColor, 0.8);
         trail2.setDepth(96);
 
         // 트레일 파티클 확산 애니메이션
@@ -113,7 +114,7 @@ export class RangedSkill extends Skill {
         for (let i = 0; i < 3; i++) {
           const sparkAngle = Math.random() * Math.PI * 2;
           const sparkDistance = Math.random() * 6;
-          const spark = scene.add.circle(
+          const spark = legacyVisual(scene,this.id,'circle',
             projectile.x + Math.cos(sparkAngle) * sparkDistance,
             projectile.y + Math.sin(sparkAngle) * sparkDistance,
             2, tertiaryColor, 0.9
@@ -147,7 +148,7 @@ export class RangedSkill extends Skill {
     scene.time.delayedCall(this.range / speed * 1000, () => {
       if (projectile && projectile.active) {
         // 사라짐 시 빛 폭발 효과
-        const burst = scene.add.circle(projectile.x, projectile.y, 10, tertiaryColor, 0.9);
+        const burst = legacyVisual(scene,this.id,'circle',projectile.x, projectile.y, 10, tertiaryColor, 0.9);
         burst.setDepth(102);
         scene.tweens.add({
           targets: burst,
@@ -203,7 +204,7 @@ export class AOESkill extends Skill {
     const fireColors = [0xFFFF00, 0xFF6600, 0xFF3300, 0xCC0000, 0x880000]; // 노랑 → 주황 → 빨강 계열
 
     // 초기 충격파
-    const initialShockwave = scene.add.circle(centerX, centerY, 15, 0xFFFFFF, 0.8);
+    const initialShockwave = legacyVisual(scene,this.id,'circle',centerX, centerY, 15, 0xFFFFFF, 0.8);
     initialShockwave.setDepth(95);
     scene.tweens.add({
       targets: initialShockwave,
@@ -225,11 +226,11 @@ export class AOESkill extends Skill {
     explosionStages.forEach((stage, index) => {
       scene.time.delayedCall(index * 60, () => {
         // 메인 폭발 원
-        const explosion = scene.add.circle(centerX, centerY, stage.radius, stage.color, stage.alpha);
+        const explosion = legacyVisual(scene,this.id,'circle',centerX, centerY, stage.radius, stage.color, stage.alpha);
         explosion.setDepth(100);
 
         // 폭발 테두리
-        const explosionBorder = scene.add.circle(centerX, centerY, stage.radius + 5, fireColors[index + 1] || fireColors[4], stage.alpha * 0.5);
+        const explosionBorder = legacyVisual(scene,this.id,'circle',centerX, centerY, stage.radius + 5, fireColors[index + 1] || fireColors[4], stage.alpha * 0.5);
         explosionBorder.setDepth(99);
 
         // 고퀄리티 폭발 파티클 효과
@@ -239,7 +240,7 @@ export class AOESkill extends Skill {
           const particleSize = 4 + Math.random() * 6;
 
           // 메인 파티클
-          const particle = scene.add.circle(
+          const particle = legacyVisual(scene,this.id,'circle',
             centerX + Math.cos(angle) * distance,
             centerY + Math.sin(angle) * distance,
             particleSize, stage.color, 0.95
@@ -247,7 +248,7 @@ export class AOESkill extends Skill {
           particle.setDepth(101);
 
           // 보조 파티클 (더 작고 밝게)
-          const subParticle = scene.add.circle(
+          const subParticle = legacyVisual(scene,this.id,'circle',
             centerX + Math.cos(angle) * (distance + 10),
             centerY + Math.sin(angle) * (distance + 10),
             particleSize * 0.6, fireColors[Math.min(index + 1, fireColors.length - 1)], 0.8
@@ -284,7 +285,7 @@ export class AOESkill extends Skill {
           scene.time.delayedCall(i * 30, () => {
             const flameAngle = Math.random() * Math.PI * 2;
             const flameDistance = Math.random() * stage.radius;
-            const flame = scene.add.rectangle(
+            const flame = legacyVisual(scene,this.id,'rectangle',
               centerX + Math.cos(flameAngle) * flameDistance,
               centerY + Math.sin(flameAngle) * flameDistance,
               6, 20 + Math.random() * 10, stage.color, 0.7
@@ -364,7 +365,7 @@ export class AOESkill extends Skill {
     const iceColors = [0xE0F7FF, 0xB3E5FC, 0x81D4FA, 0x4FC3F7, 0x00CCFF]; // 밝은 청색 계열
 
     // 초기 냉기 충격파
-    const initialWave = scene.add.circle(centerX, centerY, 20, 0xFFFFFF, 0.6);
+    const initialWave = legacyVisual(scene,this.id,'circle',centerX, centerY, 20, 0xFFFFFF, 0.6);
     initialWave.setDepth(95);
     scene.tweens.add({
       targets: initialWave,
@@ -386,7 +387,7 @@ export class AOESkill extends Skill {
       const endY = centerY + Math.sin(angle) * this.radius;
 
       // 메인 냉기 파동 선
-      const waveLine = scene.add.rectangle(
+      const waveLine = legacyVisual(scene,this.id,'rectangle',
         centerX + Math.cos(angle) * (this.radius / 2),
         centerY + Math.sin(angle) * (this.radius / 2),
         this.radius, 8, iceColors[0], 0.8
@@ -395,7 +396,7 @@ export class AOESkill extends Skill {
       waveLine.setDepth(100);
 
       // 파동 테두리
-      const waveBorder = scene.add.rectangle(
+      const waveBorder = legacyVisual(scene,this.id,'rectangle',
         centerX + Math.cos(angle) * (this.radius / 2),
         centerY + Math.sin(angle) * (this.radius / 2),
         this.radius + 4, 12, iceColors[1], 0.4
@@ -411,11 +412,11 @@ export class AOESkill extends Skill {
         const particleSize = 3 + Math.random() * 4;
 
         // 메인 얼음 파티클
-        const particle = scene.add.circle(particleX, particleY, particleSize, iceColors[2], 0.95);
+        const particle = legacyVisual(scene,this.id,'circle',particleX, particleY, particleSize, iceColors[2], 0.95);
         particle.setDepth(101);
 
         // 보조 얼음 파티클 (크리스탈 모양)
-        const crystalParticle = scene.add.star(particleX + Math.random() * 6 - 3, particleY + Math.random() * 6 - 3, 4, 6, 3, iceColors[3], 0.8);
+        const crystalParticle = legacyVisual(scene,this.id,'star',particleX + Math.random() * 6 - 3, particleY + Math.random() * 6 - 3, 4, 6, 3, iceColors[3], 0.8);
         crystalParticle.setDepth(102);
 
         // 파티클 애니메이션
@@ -443,7 +444,7 @@ export class AOESkill extends Skill {
       for (let k = 0; k < 3; k++) {
         const trailX = centerX + Math.cos(angle) * (this.radius * k / 3);
         const trailY = centerY + Math.sin(angle) * (this.radius * k / 3);
-        const iceTrail = scene.add.circle(trailX, trailY, 6, iceColors[4], 0.6);
+        const iceTrail = legacyVisual(scene,this.id,'circle',trailX, trailY, 6, iceColors[4], 0.6);
         iceTrail.setDepth(103);
 
         scene.tweens.add({
@@ -477,7 +478,7 @@ export class AOESkill extends Skill {
     }
 
     // 중앙 냉기 코어 효과
-    const frostCore = scene.add.circle(centerX, centerY, 15, iceColors[0], 0.7);
+    const frostCore = legacyVisual(scene,this.id,'circle',centerX, centerY, 15, iceColors[0], 0.7);
     frostCore.setDepth(104);
     scene.tweens.add({
       targets: frostCore,
@@ -530,7 +531,7 @@ export class AOESkill extends Skill {
 
     // 초기 시간 왜곡 충격파 - 다중 레이어
     for (let i = 0; i < 3; i++) {
-      const shockwave = scene.add.circle(centerX, centerY, 15 + i * 8, 0xFFFFFF, 0.8 - i * 0.2);
+      const shockwave = legacyVisual(scene,this.id,'circle',centerX, centerY, 15 + i * 8, 0xFFFFFF, 0.8 - i * 0.2);
       shockwave.setDepth(45 - i);
       scene.tweens.add({
         targets: shockwave,
@@ -543,17 +544,17 @@ export class AOESkill extends Skill {
     }
 
     // 메인 시간 정지 영역 표시 - 다중 레이어
-    const timeField = scene.add.circle(centerX, centerY, this.radius, timeColors[0], 0.3);
+    const timeField = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius, timeColors[0], 0.3);
     timeField.setDepth(50);
 
-    const timeFieldBorder1 = scene.add.circle(centerX, centerY, this.radius + 3, timeColors[1], 0.2);
+    const timeFieldBorder1 = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius + 3, timeColors[1], 0.2);
     timeFieldBorder1.setDepth(49);
 
-    const timeFieldBorder2 = scene.add.circle(centerX, centerY, this.radius + 6, timeColors[2], 0.1);
+    const timeFieldBorder2 = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius + 6, timeColors[2], 0.1);
     timeFieldBorder2.setDepth(48);
 
     // 빛나는 시간 필드 테두리
-    const glowBorder = scene.add.circle(centerX, centerY, this.radius + 10, timeColors[3], 0.05);
+    const glowBorder = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius + 10, timeColors[3], 0.05);
     glowBorder.setDepth(47);
 
     // 시간 왜곡 파티클 효과 - 고퀄리티 확장 (파티클 수 감소 및 분산 개선)
@@ -573,7 +574,7 @@ export class AOESkill extends Skill {
       const particleSize = 3 + Math.random() * 3;
 
       // 메인 시간 파티클
-      const particle = scene.add.circle(
+      const particle = legacyVisual(scene,this.id,'circle',
         centerX + Math.cos(angle) * distance,
         centerY + Math.sin(angle) * distance,
         particleSize, timeColors[3], 0.9
@@ -584,7 +585,7 @@ export class AOESkill extends Skill {
       // 시간 왜곡 스타 파티클 - 더 넓게 분산
       const starAngle = angle + (Math.random() - 0.5) * Math.PI * 0.5; // ±90도 랜덤 오프셋
       const starDistance = distance * (0.4 + Math.random() * 0.4); // 40-80% 거리
-      const starParticle = scene.add.star(
+      const starParticle = legacyVisual(scene,this.id,'star',
         centerX + Math.cos(starAngle) * starDistance,
         centerY + Math.sin(starAngle) * starDistance,
         5, 8, 4, timeColors[4], 0.7
@@ -595,7 +596,7 @@ export class AOESkill extends Skill {
       // 크리스탈 파티클 (시간 결정체) - 더 고르게 분산
       const crystalAngle = angle + Math.PI + (Math.random() - 0.5) * Math.PI * 0.3; // 반대쪽 ±54도
       const crystalDistance = distance * (0.6 + Math.random() * 0.3); // 60-90% 거리
-      const crystalParticle = scene.add.polygon(
+      const crystalParticle = legacyVisual(scene,this.id,'polygon',
         centerX + Math.cos(crystalAngle) * crystalDistance,
         centerY + Math.sin(crystalAngle) * crystalDistance,
         [0, -8, 6, 4, -6, 4], timeColors[2], 0.8
@@ -606,7 +607,7 @@ export class AOESkill extends Skill {
       // 모래시계 파티클 (시간의 흐름 상징) - 가장 바깥쪽에 배치
       const hourglassAngle = angle + Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.4; // 90도 방향 ±72도
       const hourglassDistance = distance * (0.8 + Math.random() * 0.2); // 80-100% 거리
-      const hourglassParticle = scene.add.polygon(
+      const hourglassParticle = legacyVisual(scene,this.id,'polygon',
         centerX + Math.cos(hourglassAngle) * hourglassDistance,
         centerY + Math.sin(hourglassAngle) * hourglassDistance,
         [0, -6, 4, -2, 4, 2, 0, 6, -4, 2, -4, -2], timeColors[5], 0.6
@@ -617,7 +618,7 @@ export class AOESkill extends Skill {
       // 리플 효과 파티클 - 가장 넓게 분산
       const rippleAngle = angle + Math.PI / 4 + (Math.random() - 0.5) * Math.PI * 0.6; // 45도 방향 ±108도
       const rippleDistance = distance * (0.9 + Math.random() * 0.1); // 90-100% 거리
-      const rippleParticle = scene.add.circle(
+      const rippleParticle = legacyVisual(scene,this.id,'circle',
         centerX + Math.cos(rippleAngle) * rippleDistance,
         centerY + Math.sin(rippleAngle) * rippleDistance,
         1, timeColors[6], 0.4
@@ -678,7 +679,7 @@ export class AOESkill extends Skill {
     for (let i = 0; i < 16; i++) {
       const angle = (i / 16) * Math.PI * 2;
       const rayLength = this.radius * 0.8;
-      const ray = scene.add.rectangle(
+      const ray = legacyVisual(scene,this.id,'rectangle',
         centerX + Math.cos(angle) * (rayLength / 2),
         centerY + Math.sin(angle) * (rayLength / 2),
         4, rayLength, timeColors[4], 0.2
@@ -699,13 +700,13 @@ export class AOESkill extends Skill {
     }
 
     // 중앙 시간 코어 (시계 모양)
-    const timeCore = scene.add.circle(centerX, centerY, 12, timeColors[0], 0.8);
+    const timeCore = legacyVisual(scene,this.id,'circle',centerX, centerY, 12, timeColors[0], 0.8);
     timeCore.setDepth(104);
 
     // 시간 코어 내부 시계 바늘 효과
-    const hourHand = scene.add.rectangle(centerX, centerY, 2, 8, timeColors[4], 1);
+    const hourHand = legacyVisual(scene,this.id,'rectangle',centerX, centerY, 2, 8, timeColors[4], 1);
     hourHand.setDepth(105);
-    const minuteHand = scene.add.rectangle(centerX, centerY, 1, 10, timeColors[3], 1);
+    const minuteHand = legacyVisual(scene,this.id,'rectangle',centerX, centerY, 1, 10, timeColors[3], 1);
     minuteHand.setDepth(106);
 
     // 시계 바늘 회전 애니메이션
@@ -738,7 +739,7 @@ export class AOESkill extends Skill {
     scene.time.delayedCall(this.stunDuration || 5000, () => {
       // 다중 최종 시간 폭발 효과
       for (let i = 0; i < 5; i++) {
-        const finalBurst = scene.add.circle(centerX, centerY, 25 + i * 10, timeColors[4 - i] || timeColors[0], 0.9 - i * 0.1);
+        const finalBurst = legacyVisual(scene,this.id,'circle',centerX, centerY, 25 + i * 10, timeColors[4 - i] || timeColors[0], 0.9 - i * 0.1);
         finalBurst.setDepth(107 + i);
         scene.tweens.add({
           targets: finalBurst,
@@ -755,7 +756,7 @@ export class AOESkill extends Skill {
       for (let i = 0; i < 24; i++) {
         const angle = (i / 24) * Math.PI * 2;
         const distance = 30 + Math.random() * 40;
-        const explosionParticle = scene.add.star(
+        const explosionParticle = legacyVisual(scene,this.id,'star',
           centerX + Math.cos(angle) * distance,
           centerY + Math.sin(angle) * distance,
           6, 12, 6, timeColors[Math.floor(Math.random() * timeColors.length)], 0.8
@@ -774,7 +775,7 @@ export class AOESkill extends Skill {
       }
 
       // 시간 왜곡 충격파 해제
-      const releaseShockwave = scene.add.circle(centerX, centerY, this.radius, 0xFFFFFF, 0.6);
+      const releaseShockwave = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius, 0xFFFFFF, 0.6);
       releaseShockwave.setDepth(130);
       scene.tweens.add({
         targets: releaseShockwave,
@@ -884,7 +885,7 @@ export class AOESkill extends Skill {
     const centerX = caster.x;
     const centerY = caster.y;
 
-    const effect = scene.add.circle(centerX, centerY, this.radius, 0xFFFF00, 0.3);
+    const effect = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius, 0xFFFF00, 0.3);
     effect.setDepth(50);
     scene.tweens.add({
       targets: effect,

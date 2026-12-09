@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Skill } from '../Skill.js';
+import { legacyVisual } from '../../render/LegacySkillVisuals.js';
 
 /**
  * WarriorSkills - 전사 스킬들
@@ -35,7 +36,7 @@ export class DashSkill extends Skill {
     const trailCount = 8;
     for (let i = 0; i < trailCount; i++) {
       scene.time.delayedCall(i * 25, () => {
-        const trail = scene.add.rectangle(caster.x, caster.y, 32, 32, 0xFFD700, 0.7 - (i * 0.08));
+        const trail = legacyVisual(scene,this.id,'rectangle',caster.x, caster.y, 32, 32, 0xFFD700, 0.7 - (i * 0.08));
         trail.setDepth(99);
         scene.tweens.add({
           targets: trail,
@@ -48,7 +49,7 @@ export class DashSkill extends Skill {
     }
 
     // 돌진 시작 충격파
-    const startShockwave = scene.add.circle(caster.x, caster.y, 20, 0xFFFFFF, 0.8);
+    const startShockwave = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 20, 0xFFFFFF, 0.8);
     startShockwave.setDepth(100);
     scene.tweens.add({
       targets: startShockwave,
@@ -99,7 +100,7 @@ export class DashSkill extends Skill {
         caster.isInvincible = false;
 
         // 도착 충격파 효과
-        const endShockwave = scene.add.circle(targetX, targetY, 30, 0xFFD700, 0.8);
+        const endShockwave = legacyVisual(scene,this.id,'circle',targetX, targetY, 30, 0xFFD700, 0.8);
         endShockwave.setDepth(100);
         scene.tweens.add({
           targets: endShockwave,
@@ -113,7 +114,7 @@ export class DashSkill extends Skill {
         for (let i = 0; i < 12; i++) {
           const dustAngle = (i / 12) * Math.PI * 2;
           const dustDistance = 40;
-          const dust = scene.add.circle(
+          const dust = legacyVisual(scene,this.id,'circle',
             targetX + Math.cos(dustAngle) * dustDistance,
             targetY + Math.sin(dustAngle) * dustDistance,
             4, 0x8B4513, 0.6
@@ -165,7 +166,7 @@ export class BuffSkill extends Skill {
     const tertiaryColor = 0xFFFFFF; // 흰색
 
     // 초기 충격파 효과
-    const initialShockwave = scene.add.circle(caster.x, caster.y, 20, tertiaryColor, 0.8);
+    const initialShockwave = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 20, tertiaryColor, 0.8);
     initialShockwave.setDepth(145);
     scene.tweens.add({
       targets: initialShockwave,
@@ -177,17 +178,17 @@ export class BuffSkill extends Skill {
     });
 
     // 메인 방어막 - 더 크고 투명도 조정
-    const shield = scene.add.circle(caster.x, caster.y, 60, shieldColor, 0.5);
+    const shield = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 60, shieldColor, 0.5);
     shield.setDepth(150);
 
     // 방어막 테두리 효과 - 여러 레이어
-    const shieldBorder1 = scene.add.circle(caster.x, caster.y, 65, shieldColor, 0.3);
+    const shieldBorder1 = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 65, shieldColor, 0.3);
     shieldBorder1.setDepth(149);
-    const shieldBorder2 = scene.add.circle(caster.x, caster.y, 70, secondaryColor, 0.2);
+    const shieldBorder2 = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 70, secondaryColor, 0.2);
     shieldBorder2.setDepth(148);
 
     // 빛나는 테두리 효과
-    const glowBorder = scene.add.circle(caster.x, caster.y, 75, tertiaryColor, 0.1);
+    const glowBorder = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 75, tertiaryColor, 0.1);
     glowBorder.setDepth(147);
 
     // 고퀄리티 파티클 시스템
@@ -199,7 +200,7 @@ export class BuffSkill extends Skill {
       const size = 4 + Math.random() * 3; // 랜덤 크기
 
       // 메인 파티클
-      const particle = scene.add.circle(
+      const particle = legacyVisual(scene,this.id,'circle',
         caster.x + Math.cos(angle) * distance,
         caster.y + Math.sin(angle) * distance,
         size, shieldColor, 0.9
@@ -208,7 +209,7 @@ export class BuffSkill extends Skill {
       particles.push(particle);
 
       // 보조 파티클 (더 작고 밝게)
-      const subParticle = scene.add.circle(
+      const subParticle = legacyVisual(scene,this.id,'circle',
         caster.x + Math.cos(angle) * (distance + 8),
         caster.y + Math.sin(angle) * (distance + 8),
         size * 0.6, secondaryColor, 0.7
@@ -239,7 +240,7 @@ export class BuffSkill extends Skill {
     for (let i = 0; i < 12; i++) {
       const angle = (i / 12) * Math.PI * 2;
       const rayLength = 80;
-      const ray = scene.add.rectangle(
+      const ray = legacyVisual(scene,this.id,'rectangle',
         caster.x + Math.cos(angle) * (rayLength / 2),
         caster.y + Math.sin(angle) * (rayLength / 2),
         3, rayLength, tertiaryColor, 0.3
@@ -265,7 +266,7 @@ export class BuffSkill extends Skill {
       scene.time.delayedCall(i * 200, () => {
         const starAngle = Math.random() * Math.PI * 2;
         const starDistance = 70 + Math.random() * 20;
-        const star = scene.add.star(
+        const star = legacyVisual(scene,this.id,'star',
           caster.x + Math.cos(starAngle) * starDistance,
           caster.y + Math.sin(starAngle) * starDistance,
           5, 8, 4, tertiaryColor, 0.8
@@ -328,7 +329,7 @@ export class BuffSkill extends Skill {
     // 지속 시간 후 제거 - 더 화려한 사라짐 효과
     scene.time.delayedCall(this.duration, () => {
       // 최종 빛 폭발 효과
-      const finalBurst = scene.add.circle(caster.x, caster.y, 30, tertiaryColor, 0.9);
+      const finalBurst = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 30, tertiaryColor, 0.9);
       finalBurst.setDepth(154);
       scene.tweens.add({
         targets: finalBurst,
@@ -386,7 +387,7 @@ export class BuffSkill extends Skill {
   executeGenericBuff(scene, caster) {
     // 일반 버프 스킬 (기존 로직)
     const effectColor = 0xFF0000;
-    const effect = scene.add.circle(caster.x, caster.y, 40, effectColor, 0.6);
+    const effect = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 40, effectColor, 0.6);
     effect.setDepth(150);
     scene.tweens.add({
       targets: effect,
@@ -432,7 +433,7 @@ export class BuffSkill extends Skill {
     });
 
     // 버프 아우라 (지속 시간 동안)
-    const aura = scene.add.circle(caster.x, caster.y, 50, effectColor, 0.2);
+    const aura = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 50, effectColor, 0.2);
     aura.setDepth(1);
 
     // 플레이어를 따라다니는 aura
@@ -505,7 +506,7 @@ export class AOESkill extends Skill {
     const tertiaryColor = 0xFF4500; // 빨강색
 
     // 배경 충격파 효과
-    const backgroundShockwave = scene.add.circle(centerX, centerY, 50, 0xFFFFFF, 0.3);
+    const backgroundShockwave = legacyVisual(scene,this.id,'circle',centerX, centerY, 50, 0xFFFFFF, 0.3);
     backgroundShockwave.setDepth(95);
     scene.tweens.add({
       targets: backgroundShockwave,
@@ -521,7 +522,7 @@ export class AOESkill extends Skill {
         const angle = (i / slashCount) * Math.PI * 2;
 
         // 메인 검기 선 - 더 길고 두껍게
-        const slash = scene.add.rectangle(
+        const slash = legacyVisual(scene,this.id,'rectangle',
           centerX + Math.cos(angle) * (this.radius * 0.8),
           centerY + Math.sin(angle) * (this.radius * 0.8),
           this.radius * 1.2, 12, slashColor, 0.9
@@ -530,7 +531,7 @@ export class AOESkill extends Skill {
         slash.setDepth(100);
 
         // 검기 테두리 효과
-        const slashOutline = scene.add.rectangle(
+        const slashOutline = legacyVisual(scene,this.id,'rectangle',
           centerX + Math.cos(angle) * (this.radius * 0.8),
           centerY + Math.sin(angle) * (this.radius * 0.8),
           this.radius * 1.25, 16, 0xFFFFFF, 0.4
@@ -546,7 +547,7 @@ export class AOESkill extends Skill {
           const particleSize = 4 + Math.random() * 4; // 랜덤 크기
 
           // 메인 파티클
-          const particle = scene.add.circle(
+          const particle = legacyVisual(scene,this.id,'circle',
             centerX + Math.cos(particleAngle) * particleDistance,
             centerY + Math.sin(particleAngle) * particleDistance,
             particleSize, slashColor, 0.95
@@ -554,7 +555,7 @@ export class AOESkill extends Skill {
           particle.setDepth(101);
 
           // 보조 파티클 (더 작은 것들)
-          const subParticle = scene.add.circle(
+          const subParticle = legacyVisual(scene,this.id,'circle',
             centerX + Math.cos(particleAngle) * (particleDistance + 10),
             centerY + Math.sin(particleAngle) * (particleDistance + 10),
             particleSize * 0.6, secondaryColor, 0.8
@@ -609,11 +610,11 @@ export class AOESkill extends Skill {
     }
 
     // 중앙 회전 효과 - 더 화려하게
-    const spinEffect = scene.add.circle(centerX, centerY, 40, slashColor, 0.7);
+    const spinEffect = legacyVisual(scene,this.id,'circle',centerX, centerY, 40, slashColor, 0.7);
     spinEffect.setDepth(103);
-    const spinEffect2 = scene.add.circle(centerX, centerY, 25, secondaryColor, 0.8);
+    const spinEffect2 = legacyVisual(scene,this.id,'circle',centerX, centerY, 25, secondaryColor, 0.8);
     spinEffect2.setDepth(104);
-    const spinEffect3 = scene.add.circle(centerX, centerY, 15, tertiaryColor, 0.9);
+    const spinEffect3 = legacyVisual(scene,this.id,'circle',centerX, centerY, 15, tertiaryColor, 0.9);
     spinEffect3.setDepth(105);
 
     scene.tweens.add({
@@ -651,7 +652,7 @@ export class AOESkill extends Skill {
       scene.time.delayedCall(k * 50, () => {
         const sparkleAngle = (k / 16) * Math.PI * 2;
         const sparkleDistance = this.radius * 0.9;
-        const sparkle = scene.add.star(
+        const sparkle = legacyVisual(scene,this.id,'star',
           centerX + Math.cos(sparkleAngle) * sparkleDistance,
           centerY + Math.sin(sparkleAngle) * sparkleDistance,
           5, 8, 4, 0xFFFFFF, 0.8
@@ -699,7 +700,7 @@ export class AOESkill extends Skill {
 
   executeGenericAOE(scene, caster, centerX, centerY) {
     // 일반 AOE 스킬 (기존 로직)
-    const effect = scene.add.circle(centerX, centerY, this.radius, 0xFFFF00, 0.3);
+    const effect = legacyVisual(scene,this.id,'circle',centerX, centerY, this.radius, 0xFFFF00, 0.3);
     effect.setDepth(50);
     scene.tweens.add({
       targets: effect,
@@ -775,7 +776,7 @@ export class RangedSkill extends Skill {
     const endY = caster.y + Math.sin(angle) * this.range;
 
     // 1. 초기 충격파 효과 (캐스터 주변)
-    const initialShockwave = scene.add.circle(caster.x, caster.y, 50, 0xFFD700, 0.8);
+    const initialShockwave = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 50, 0xFFD700, 0.8);
     initialShockwave.setDepth(100);
     scene.tweens.add({
       targets: initialShockwave,
@@ -788,7 +789,7 @@ export class RangedSkill extends Skill {
     // 2. 메인 충격파 빔 생성
     const beamWidth = 80;
     const beamLength = this.range;
-    const beam = scene.add.rectangle(
+    const beam = legacyVisual(scene,this.id,'rectangle',
       caster.x + Math.cos(angle) * (beamLength / 2),
       caster.y + Math.sin(angle) * (beamLength / 2),
       beamLength,
@@ -816,7 +817,7 @@ export class RangedSkill extends Skill {
         const particleX = caster.x + Math.cos(angle) * (i * (beamLength / particleCount));
         const particleY = caster.y + Math.sin(angle) * (i * (beamLength / particleCount));
         
-        const particle = scene.add.circle(particleX, particleY, 5 + Math.random() * 10, 0xFF6347, 0.9);
+        const particle = legacyVisual(scene,this.id,'circle',particleX, particleY, 5 + Math.random() * 10, 0xFF6347, 0.9);
         particle.setDepth(95);
         
         scene.tweens.add({
@@ -843,7 +844,7 @@ export class RangedSkill extends Skill {
         currentY += Math.sin(angle) * (beamLength / 10) + (Math.random() - 0.5) * 30;
       }
       
-      const lightning = scene.add.graphics();
+      const lightning = legacyVisual(scene,this.id,'graphics',);
       lightning.lineStyle(3, 0xFFFF00, 0.8);
       lightning.strokePoints(lightningPoints);
       lightning.setDepth(95);
@@ -905,7 +906,7 @@ export class RangedSkill extends Skill {
           }
 
           // 히트 효과
-          const hitEffect = scene.add.circle(monster.x, monster.y, 30, 0xFFFFFF, 0.6);
+          const hitEffect = legacyVisual(scene,this.id,'circle',monster.x, monster.y, 30, 0xFFFFFF, 0.6);
           hitEffect.setDepth(100);
           scene.tweens.add({
             targets: hitEffect,
@@ -923,7 +924,7 @@ export class RangedSkill extends Skill {
 
     // 7. 최종 폭발 효과 (끝점)
     scene.time.delayedCall(200, () => {
-      const finalExplosion = scene.add.circle(endX, endY, 100, 0xFF0000, 0.5);
+      const finalExplosion = legacyVisual(scene,this.id,'circle',endX, endY, 100, 0xFF0000, 0.5);
       finalExplosion.setDepth(85);
       scene.tweens.add({
         targets: finalExplosion,

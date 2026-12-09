@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Skill } from '../Skill.js';
+import { legacyVisual } from '../../render/LegacySkillVisuals.js';
 
 /**
  * ArcherSkills - 궁수 스킬들
@@ -45,7 +46,7 @@ export class RangedSkill extends Skill {
     const dashColors = [0xFFFFFF, 0xFFFF00, 0xFFA500];
 
     // 초기 도약 충격파
-    const initialShockwave = scene.add.circle(caster.x, caster.y, 15, dashColors[0], 0.9);
+    const initialShockwave = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 15, dashColors[0], 0.9);
     initialShockwave.setDepth(90);
     scene.tweens.add({
       targets: initialShockwave,
@@ -58,7 +59,7 @@ export class RangedSkill extends Skill {
 
     // 도약 이펙트 - 다중 레이어
     for (let i = 0; i < 3; i++) {
-      const dashEffect = scene.add.circle(caster.x, caster.y, 25 - i * 5, dashColors[i], 0.7 - i * 0.2);
+      const dashEffect = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 25 - i * 5, dashColors[i], 0.7 - i * 0.2);
       dashEffect.setDepth(95 - i);
       scene.tweens.add({
         targets: dashEffect,
@@ -74,7 +75,7 @@ export class RangedSkill extends Skill {
     for (let i = 0; i < 8; i++) {
       scene.time.delayedCall(i * 25, () => {
         const trailSize = 18 - i * 1.5;
-        const trail = scene.add.circle(caster.x, caster.y, trailSize, dashColors[0], 0.5 - i * 0.05);
+        const trail = legacyVisual(scene,this.id,'circle',caster.x, caster.y, trailSize, dashColors[0], 0.5 - i * 0.05);
         trail.setDepth(94);
         scene.tweens.add({
           targets: trail,
@@ -92,7 +93,7 @@ export class RangedSkill extends Skill {
       scene.time.delayedCall(i * 30, () => {
         const windAngle = angle + Math.PI + (Math.random() - 0.5) * 0.5;
         const windDistance = 30 + Math.random() * 20;
-        const wind = scene.add.rectangle(
+        const wind = legacyVisual(scene,this.id,'rectangle',
           caster.x + Math.cos(windAngle) * windDistance,
           caster.y + Math.sin(windAngle) * windDistance,
           4, 15 + Math.random() * 10, dashColors[1], 0.6
@@ -120,7 +121,7 @@ export class RangedSkill extends Skill {
       onUpdate: (tween) => {
         // 도약 중 추가 잔상
         if (Math.random() < 0.3) {
-          const currentTrail = scene.add.circle(caster.x, caster.y, 12, dashColors[2], 0.4);
+          const currentTrail = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 12, dashColors[2], 0.4);
           currentTrail.setDepth(92);
           scene.tweens.add({
             targets: currentTrail,
@@ -134,7 +135,7 @@ export class RangedSkill extends Skill {
       onComplete: () => {
         // 고퀄리티 착지 효과
         for (let i = 0; i < 4; i++) {
-          const landingEffect = scene.add.circle(retreatX, retreatY, 35 - i * 5, dashColors[i % 3], 0.8 - i * 0.15);
+          const landingEffect = legacyVisual(scene,this.id,'circle',retreatX, retreatY, 35 - i * 5, dashColors[i % 3], 0.8 - i * 0.15);
           landingEffect.setDepth(95);
           scene.tweens.add({
             targets: landingEffect,
@@ -150,7 +151,7 @@ export class RangedSkill extends Skill {
         for (let i = 0; i < 12; i++) {
           const dustAngle = (i / 12) * Math.PI * 2;
           const dustDistance = Math.random() * 25;
-          const dust = scene.add.circle(
+          const dust = legacyVisual(scene,this.id,'circle',
             retreatX + Math.cos(dustAngle) * dustDistance,
             retreatY + Math.sin(dustAngle) * dustDistance,
             3, 0x8B4513, 0.7
@@ -178,7 +179,7 @@ export class RangedSkill extends Skill {
 
         // 화살 난사 시 추가 효과
         scene.time.delayedCall(100, () => {
-          const arrowStorm = scene.add.circle(caster.x, caster.y, 40, dashColors[1], 0.4);
+          const arrowStorm = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 40, dashColors[1], 0.4);
           arrowStorm.setDepth(96);
           scene.tweens.add({
             targets: arrowStorm,
@@ -208,7 +209,7 @@ export class RangedSkill extends Skill {
 
     // 고퀄리티 독 화살 발사 효과
     for (let i = 0; i < 4; i++) {
-      const poisonTrail = scene.add.circle(caster.x, caster.y, 30 - i * 5, poisonColors[i], 0.6 - i * 0.1);
+      const poisonTrail = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 30 - i * 5, poisonColors[i], 0.6 - i * 0.1);
       poisonTrail.setDepth(95);
       scene.tweens.add({
         targets: poisonTrail,
@@ -225,7 +226,7 @@ export class RangedSkill extends Skill {
       scene.time.delayedCall(i * 50, () => {
         const mistAngle = Math.random() * Math.PI * 2;
         const mistDistance = 20 + Math.random() * 15;
-        const mist = scene.add.circle(
+        const mist = legacyVisual(scene,this.id,'circle',
           caster.x + Math.cos(mistAngle) * mistDistance,
           caster.y + Math.sin(mistAngle) * mistDistance,
           8, poisonColors[1], 0.4
@@ -253,7 +254,7 @@ export class RangedSkill extends Skill {
         for (let i = 0; i < 3; i++) {
           const trailAngle = angle + (Math.random() - 0.5) * 0.3;
           const trailDistance = Math.random() * 10;
-          const poisonParticle = scene.add.circle(
+          const poisonParticle = legacyVisual(scene,this.id,'circle',
             projectile.x + Math.cos(trailAngle) * trailDistance,
             projectile.y + Math.sin(trailAngle) * trailDistance,
             3, poisonColors[Math.floor(Math.random() * poisonColors.length)], 0.8
@@ -291,7 +292,7 @@ export class RangedSkill extends Skill {
     projectile.setRotation(angle);
 
     // 화살 발사 시 빛나는 효과
-    const launchGlow = scene.add.circle(caster.x, caster.y, 15, 0xFFFF00, 0.8);
+    const launchGlow = legacyVisual(scene,this.id,'circle',caster.x, caster.y, 15, 0xFFFF00, 0.8);
     launchGlow.setDepth(95);
     scene.tweens.add({
       targets: launchGlow,
@@ -321,9 +322,9 @@ export class RangedSkill extends Skill {
         if (!projectile.active) return;
 
         // 메인 트레일
-        const trail1 = scene.add.circle(projectile.x, projectile.y, 6, 0xFFFF00, 0.6);
+        const trail1 = legacyVisual(scene,this.id,'circle',projectile.x, projectile.y, 6, 0xFFFF00, 0.6);
         trail1.setDepth(98);
-        const trail2 = scene.add.circle(projectile.x, projectile.y, 4, 0xFFA500, 0.7);
+        const trail2 = legacyVisual(scene,this.id,'circle',projectile.x, projectile.y, 4, 0xFFA500, 0.7);
         trail2.setDepth(97);
 
         scene.tweens.add({
@@ -348,7 +349,7 @@ export class RangedSkill extends Skill {
         for (let i = 0; i < 2; i++) {
           const sparkAngle = angle + (Math.random() - 0.5) * 0.5;
           const sparkDistance = Math.random() * 8;
-          const spark = scene.add.circle(
+          const spark = legacyVisual(scene,this.id,'circle',
             projectile.x + Math.cos(sparkAngle) * sparkDistance,
             projectile.y + Math.sin(sparkAngle) * sparkDistance,
             2, 0xFFFFFF, 0.9
@@ -407,7 +408,7 @@ export class RangedSkill extends Skill {
                     const particleX = monster.x + Math.cos(angle) * (20 + stage * 10);
                     const particleY = monster.y + Math.sin(angle) * (20 + stage * 10);
 
-                    const particle = scene.add.circle(particleX, particleY, 4, pierceColors[stage], 0.9);
+                    const particle = legacyVisual(scene,this.id,'circle',particleX, particleY, 4, pierceColors[stage], 0.9);
                     particle.setDepth(102);
                     scene.tweens.add({
                       targets: particle,
@@ -424,9 +425,9 @@ export class RangedSkill extends Skill {
               }
 
               // 화살 섬광 효과 - 더 화려하게
-              const flash1 = scene.add.circle(monster.x, monster.y, 25, 0xFFFFFF, 1);
+              const flash1 = legacyVisual(scene,this.id,'circle',monster.x, monster.y, 25, 0xFFFFFF, 1);
               flash1.setDepth(101);
-              const flash2 = scene.add.circle(monster.x, monster.y, 20, 0xFFFF00, 0.9);
+              const flash2 = legacyVisual(scene,this.id,'circle',monster.x, monster.y, 20, 0xFFFF00, 0.9);
               flash2.setDepth(102);
 
               scene.tweens.add({
@@ -473,7 +474,7 @@ export class RangedSkill extends Skill {
         if (projectile.updateTimer) projectile.updateTimer.remove();
 
         // 사라짐 시 빛 폭발 효과
-        const vanishBurst = scene.add.circle(projectile.x, projectile.y, 12, 0xFFFF00, 0.9);
+        const vanishBurst = legacyVisual(scene,this.id,'circle',projectile.x, projectile.y, 12, 0xFFFF00, 0.9);
         vanishBurst.setDepth(103);
         scene.tweens.add({
           targets: vanishBurst,
@@ -510,7 +511,7 @@ export class AOESkill extends Skill {
       const effectRadius = this.radius || 200;
 
       // 중앙 폭발 효과
-      const centerExplosion = scene.add.circle(centerX, centerY, 30, 0xFFFF00, 0.7);
+      const centerExplosion = legacyVisual(scene,this.id,'circle',centerX, centerY, 30, 0xFFFF00, 0.7);
       centerExplosion.setDepth(50);
       scene.tweens.add({
         targets: centerExplosion,
@@ -540,7 +541,7 @@ export class AOESkill extends Skill {
           ease: 'Power2',
           onComplete: () => {
             // 화살 도착 시 폭발 효과
-            const impact = scene.add.circle(targetX, targetY, 15, 0xFF6600, 0.8);
+            const impact = legacyVisual(scene,this.id,'circle',targetX, targetY, 15, 0xFF6600, 0.8);
             impact.setDepth(99);
             scene.tweens.add({
               targets: impact,
@@ -594,7 +595,7 @@ export class AOESkill extends Skill {
 
     // 초기 폭풍우 충격파 - 다중 레이어
     for (let i = 0; i < 3; i++) {
-      const shockwave = scene.add.circle(centerX, centerY, 20 + i * 15, 0xFFFFFF, 0.8 - i * 0.2);
+      const shockwave = legacyVisual(scene,this.id,'circle',centerX, centerY, 20 + i * 15, 0xFFFFFF, 0.8 - i * 0.2);
       shockwave.setDepth(45 - i);
       scene.tweens.add({
         targets: shockwave,
@@ -607,19 +608,19 @@ export class AOESkill extends Skill {
     }
 
     // 메인 폭풍우 영역 표시 - 다중 레이어
-    const stormField = scene.add.circle(centerX, centerY, stormRadius, stormColors[0], 0.2);
+    const stormField = legacyVisual(scene,this.id,'circle',centerX, centerY, stormRadius, stormColors[0], 0.2);
     stormField.setDepth(50);
 
-    const stormFieldBorder1 = scene.add.circle(centerX, centerY, stormRadius + 5, stormColors[1], 0.15);
+    const stormFieldBorder1 = legacyVisual(scene,this.id,'circle',centerX, centerY, stormRadius + 5, stormColors[1], 0.15);
     stormFieldBorder1.setDepth(49);
 
-    const stormFieldBorder2 = scene.add.circle(centerX, centerY, stormRadius + 10, stormColors[2], 0.1);
+    const stormFieldBorder2 = legacyVisual(scene,this.id,'circle',centerX, centerY, stormRadius + 10, stormColors[2], 0.1);
     stormFieldBorder2.setDepth(48);
 
     // 번개 링 효과 - 다중 회전
     const lightningRings = [];
     for (let i = 0; i < 3; i++) {
-      const ring = scene.add.circle(centerX, centerY, stormRadius + 15 + i * 8, stormColors[3 + i], 0.08);
+      const ring = legacyVisual(scene,this.id,'circle',centerX, centerY, stormRadius + 15 + i * 8, stormColors[3 + i], 0.08);
       ring.setDepth(47 - i);
       lightningRings.push(ring);
 
@@ -638,7 +639,7 @@ export class AOESkill extends Skill {
     for (let i = 0; i < 8; i++) {
       const angle = (i / 8) * Math.PI * 2;
       const distance = stormRadius * 0.6;
-      const cloud = scene.add.circle(
+      const cloud = legacyVisual(scene,this.id,'circle',
         centerX + Math.cos(angle) * distance,
         centerY + Math.sin(angle) * distance,
         25 + Math.random() * 15, stormColors[4], 0.3
@@ -674,7 +675,7 @@ export class AOESkill extends Skill {
         arrow.setRotation(angle + Math.PI / 2); // 아래로 향하게
 
         // 화살 주변 빛나는 오라 효과
-        const arrowGlow = scene.add.circle(arrowX, arrowY, 8, stormColors[5], 0.6);
+        const arrowGlow = legacyVisual(scene,this.id,'circle',arrowX, arrowY, 8, stormColors[5], 0.6);
         arrowGlow.setDepth(99);
 
         // 화살 낙하 애니메이션 + 회전 + 빛 효과
@@ -697,7 +698,7 @@ export class AOESkill extends Skill {
             if (arrow.active) {
               const trailX = arrow.x + (Math.random() - 0.5) * 10;
               const trailY = arrow.y + Math.random() * 20;
-              const trail = scene.add.circle(trailX, trailY, 2, stormColors[6], 0.8);
+              const trail = legacyVisual(scene,this.id,'circle',trailX, trailY, 2, stormColors[6], 0.8);
               trail.setDepth(98);
               trailParticles.push(trail);
 
@@ -723,7 +724,7 @@ export class AOESkill extends Skill {
               for (let i = 0; i < 8; i++) {
                 const particleAngle = (i / 8) * Math.PI * 2 + (layer * Math.PI / 8);
                 const particleDistance = 15 + layer * 10;
-                const particle = scene.add.star(
+                const particle = legacyVisual(scene,this.id,'star',
                   impactX + Math.cos(particleAngle) * particleDistance,
                   impactY + Math.sin(particleAngle) * particleDistance,
                   4, 8, 4, stormColors[layer + 3], 0.9
@@ -744,7 +745,7 @@ export class AOESkill extends Skill {
             }
 
             // 중앙 번개 섬광
-            const lightningFlash = scene.add.circle(impactX, impactY, 30, 0xFFFFFF, 0.8);
+            const lightningFlash = legacyVisual(scene,this.id,'circle',impactX, impactY, 30, 0xFFFFFF, 0.8);
             lightningFlash.setDepth(102);
             scene.tweens.add({
               targets: lightningFlash,
@@ -777,14 +778,14 @@ export class AOESkill extends Skill {
               // 번개 체인 효과
               for (let chain = 0; chain < 3; chain++) {
                 scene.time.delayedCall(chain * 100, () => {
-                  const lightningBolt = scene.add.circle(monster.x, monster.y, 35 - chain * 5, 0xFFFFFF, 0.9 - chain * 0.2);
+                  const lightningBolt = legacyVisual(scene,this.id,'circle',monster.x, monster.y, 35 - chain * 5, 0xFFFFFF, 0.9 - chain * 0.2);
                   lightningBolt.setDepth(103);
 
                   // 번개 파티클
                   for (let i = 0; i < 6; i++) {
                     const sparkAngle = Math.random() * Math.PI * 2;
                     const sparkDistance = Math.random() * 25;
-                    const spark = scene.add.circle(
+                    const spark = legacyVisual(scene,this.id,'circle',
                       monster.x + Math.cos(sparkAngle) * sparkDistance,
                       monster.y + Math.sin(sparkAngle) * sparkDistance,
                       3, stormColors[Math.floor(Math.random() * stormColors.length)], 0.8
@@ -827,7 +828,7 @@ export class AOESkill extends Skill {
           for (let i = 0; i < 16; i++) {
             const angle = (i / 16) * Math.PI * 2;
             const distance = stormRadius * (0.5 + burst * 0.1);
-            const finalExplosion = scene.add.star(
+            const finalExplosion = legacyVisual(scene,this.id,'star',
               centerX + Math.cos(angle) * distance,
               centerY + Math.sin(angle) * distance,
               6, 12, 6, stormColors[burst % stormColors.length], 0.8
@@ -849,7 +850,7 @@ export class AOESkill extends Skill {
       }
 
       // 중앙 대폭발
-      const centerExplosion = scene.add.circle(centerX, centerY, 50, 0xFFFFFF, 0.9);
+      const centerExplosion = legacyVisual(scene,this.id,'circle',centerX, centerY, 50, 0xFFFFFF, 0.9);
       centerExplosion.setDepth(110);
       scene.tweens.add({
         targets: centerExplosion,
