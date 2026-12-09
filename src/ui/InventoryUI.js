@@ -127,17 +127,12 @@ export class InventoryUI {
     this.container.add(title);
 
     // 닫기 버튼
-    closeSkin(this.scene,this.container,panelX+panelWidth/2-30,panelY-panelHeight/2+30,32);
-    const closeBtn = this.scene.add.text(panelX + panelWidth / 2 - 30, panelY - panelHeight / 2 + 30, '　', {
-      font: 'bold 24px Arial',
-      fill: '#FFFFFF'
-    });
-    closeBtn.setOrigin(0.5);
-    closeBtn.setInteractive({ useHandCursor: true });
-    closeBtn.on('pointerover', () => closeBtn.setColor('#FF4444'));
-    closeBtn.on('pointerout', () => closeBtn.setColor('#FFFFFF'));
-    closeBtn.on('pointerdown', () => this.close());
-    this.container.add(closeBtn);
+    const closeBtn=closeSkin(this.scene,this.container,panelX+panelWidth/2-30,panelY-panelHeight/2+30,32);
+    closeBtn.setInteractive({useHandCursor:true});
+    closeBtn.on('pointerover',()=>closeBtn.setTint(0xffdfaa));
+    closeBtn.on('pointerout',()=>closeBtn.clearTint());
+    closeBtn.on('pointerup',()=>this.close());
+
 
     if(pages>1){
       const pageY=panelY-panelHeight/2+54;

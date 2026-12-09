@@ -11,7 +11,7 @@ export function panelSkin(scene,parent,x,y,w,h,origin=.5,decorated=true){
   const k=Math.min(48,w*.13,h*.13),e=Math.min(10,k*.24);
   for(const [px,py,ww,hh,angle] of [[cx,t+e/2,w-2*k,e,0],[cx,b-e/2,w-2*k,e,180],[l+e/2,cy,h-2*k,e,-90],[r-e/2,cy,h-2*k,e,90]])part(scene,parent,'edge',px,py,ww,hh).setAngle(angle);
   for(const [px,py,a] of [[l+k/2,t+k/2,0],[r-k/2,t+k/2,90],[r-k/2,b-k/2,180],[l+k/2,b-k/2,270]])part(scene,parent,'corner',px,py,k,k).setAngle(a);
-  if(decorated){part(scene,parent,'plaque',cx,t+26,Math.min(w*.68,340),44);part(scene,parent,'crystal',cx,b-7,42,31);}
+  if(decorated){part(scene,parent,'plaque',cx,t+26,Math.min(w*.68,340),44);part(scene,parent,scene.textures.exists('royal_crest')?'crest':'crystal',cx,b-7,66,30);}
  }
  const bg=scene.add.rectangle(x,y,w,h,0x111a30,art?0:.97).setOrigin(origin);
  if(!art)bg.setStrokeStyle(2,0xc5a36b);

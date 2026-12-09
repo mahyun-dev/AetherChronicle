@@ -73,17 +73,12 @@ export class EquipmentUI {
     });
     
     // 닫기 버튼
-    closeSkin(this.scene,this.container,this.width-30,24,32);
-    const closeBtn = this.scene.add.text(this.width - 30, 24, '　', {
-      font: 'bold 24px Arial',
-      fill: '#FFFFFF'
-    });
-    closeBtn.setOrigin(0.5);
-    closeBtn.setInteractive({ useHandCursor: true });
-    closeBtn.on('pointerdown', () => this.hide());
-    closeBtn.on('pointerover', () => closeBtn.setColor('#FF0000'));
-    closeBtn.on('pointerout', () => closeBtn.setColor('#FFFFFF'));
-    this.container.add(closeBtn);
+    const closeBtn=closeSkin(this.scene,this.container,this.width-30,24,32);
+    closeBtn.setInteractive({useHandCursor:true});
+    closeBtn.on('pointerover',()=>closeBtn.setTint(0xffdfaa));
+    closeBtn.on('pointerout',()=>closeBtn.clearTint());
+    closeBtn.on('pointerup',()=>this.hide());
+
     
     // 총 스탯 표시 영역 (하단)
     // const statsText = this.scene.add.text(10, this.height - 80, '', {

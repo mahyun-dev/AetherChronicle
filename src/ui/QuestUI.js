@@ -34,11 +34,17 @@ export class QuestUI extends Phaser.GameObjects.Container {
     // 화면 크기에 맞춰 동적 조정 (최대 1100x700, 최소 700x500)
     const uiWidth = Math.max(700, Math.min(1100, screenWidth * 0.85));
     const uiHeight = Math.max(500, Math.min(700, screenHeight * 0.92));
+    const resize=()=>{
+      const cam=this.scene.cameras.main;
+      const scale=Math.min(1,Math.max(1,cam.width-16)/uiWidth,Math.max(1,cam.height-16)/uiHeight);
+      this.setScale(scale).setPosition(cam.width/2-centerX*scale,cam.height/2-centerY*scale);
+    };
+    this.scene.scale.on('resize',resize);this.once('destroy',()=>this.scene?.scale.off('resize',resize));resize();
     const listWidth = uiWidth * 0.38; // 너비 증가
     const detailWidth = uiWidth * 0.58; // 너비 증가
     
     // 배경
-    this.bg=panelSkin(this.scene,this,centerX,centerY,uiWidth,uiHeight);
+    this.bg=panelSkin(this.scene,this,centerX,centerY,uiWidth,uiHeight);this.bg.setInteractive();
     
     // 제목
     const titleFontSize = Math.max(18, Math.min(24, screenWidth / 60));
