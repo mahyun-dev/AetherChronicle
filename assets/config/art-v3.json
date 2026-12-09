@@ -1,1 +1,34 @@
-{"enabled":false,"revision":3}
+{
+  "enabled": true,
+  "revision": 3,
+  "icons": [
+    "rogue_skill_2",
+    "archer_skill_ultimate",
+    "warrior_skill_1",
+    "warrior_skill_2",
+    "mage_skill_1",
+    "rogue_skill_3",
+    "archer_skill_1",
+    "warrior_skill_3",
+    "rogue_skill_1",
+    "warrior_skill_ultimate"
+  ],
+  "files": {
+    "assets/images/characters/classes_v3/archer.png": "42d70ef82943f58c1d39583e9b4601a9e4f21dbc",
+    "assets/images/characters/classes_v3/warrior.png": "9c53828d440f71c3f96848b71754904b32bbb885",
+    "assets/images/characters/classes_v3/rogue.png": "142bd2b3e0963503b4098fe61c1a16297e5a57a3",
+    "assets/images/characters/classes_v3/mage.png": "c137231dcf290ea252e10f2cb1fbdc9f8f509ac8",
+    "assets/images/ui/art_v3/loading.webp": "3fb52fa4f24f12b0fe194f75f3f496da480e5068",
+    "assets/images/ui/art_v3/title.webp": "621b3584550ea78f661c688c646432467f1b068e",
+    "assets/images/ui/art_v3/skills/rogue_skill_2.png": "af508a092436035fe13e0c569c23878521dc8909",
+    "assets/images/ui/art_v3/skills/archer_skill_ultimate.png": "94cd749f7dc08a85f60e69042e44c0a42d40fcf3",
+    "assets/images/ui/art_v3/skills/warrior_skill_1.png": "34ba2ec30a4cea9b0070ef2fe7f0fe0a3bfdf5c6",
+    "assets/images/ui/art_v3/skills/warrior_skill_2.png": "f718825e492499ba40c7d126e9f6aee81f2c8523",
+    "assets/images/ui/art_v3/skills/mage_skill_1.png": "ecd327476dabb667c8d5fa9d6cddf354524c8cff",
+    "assets/images/ui/art_v3/skills/rogue_skill_3.png": "cd36910af37015a732ff5a987c050f25c572738a",
+    "assets/images/ui/art_v3/skills/archer_skill_1.png": "1c09299da5d350133172d09eb3422a8150e1e7a8",
+    "assets/images/ui/art_v3/skills/warrior_skill_3.png": "678740d2d40f5f80ea1e91091b9c57e133ca6016",
+    "assets/images/ui/art_v3/skills/rogue_skill_1.png": "1975b90585441665edef14e5d1642e74cf04f8cc",
+    "assets/images/ui/art_v3/skills/warrior_skill_ultimate.png": "a55dc9640e5ff268b6c467213b587e52d86fdf2d"
+  }
+}

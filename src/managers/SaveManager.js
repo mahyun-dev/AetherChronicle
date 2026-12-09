@@ -102,6 +102,14 @@ export class SaveManager {
     p.lastMoveDirection = ['down','up','left','right'].includes(s.lastMoveDirection) ? s.lastMoveDirection : 'down';
     // Restore serialized current permanent stats once; do not add gear stats twice.
     for (const k of Object.keys(p.stats)) if (Number.isFinite(s.stats[k])) p.stats[k] = s.stats[k];
+    // Upgrade only existing QA saves below the requested test floor; normal saves are untouched.
+    if(GameConfig.TEST_MODE && p.level<GameConfig.TEST_START_LEVEL){
+      const levels=GameConfig.TEST_START_LEVEL-p.level;
+      p.level+=levels;p.statPoints+=5*levels;p.exp=0;
+      p.stats.maxHp+=10*levels;p.stats.maxMp+=5*levels;
+      p.stats.attack+=2*levels;p.stats.defense+=levels;
+      p.stats.hp=p.stats.maxHp;p.stats.mp=p.stats.maxMp;
+    }
     p.stats.level = p.level;
     p.stats.maxHp = Math.max(1, p.stats.maxHp);
     p.stats.maxMp = Math.max(1, p.stats.maxMp);

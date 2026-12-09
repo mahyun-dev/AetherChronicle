@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DataManager } from '../managers/DataManager.js';
 import { VFX_ATLASES } from '../render/VFXAtlases.js';
 import { PROP_KEYS } from '../world/WorldVisualData.js';
-import { assetMode,BASIC_CLASSES } from '../config/ArtRevision.js';
+import { ART_CONFIG_KEY, assetMode,BASIC_CLASSES } from '../config/ArtRevision.js';
 import { makeFrontBackdrop,frontPanel } from '../ui/FrontTheme.js';
 
 /**
@@ -135,7 +135,7 @@ export class PreloadScene extends Phaser.Scene {
     skills.forEach(skill => {
       const iconKey = skill.id;
       console.log(`[PreloadScene] 스킬 아이콘 로드: ${iconKey}`);
-      const newArt=assetMode(this)&&BASIC_CLASSES.some(k=>iconKey.startsWith(k+'_'));
+      const newArt=assetMode(this)&&this.cache.json.get(ART_CONFIG_KEY)?.icons?.includes(iconKey);
       this.load.image(iconKey,newArt?`assets/images/ui/art_v3/skills/${iconKey}.png`:`assets/images/skills/${iconKey}.png`);
     });
 
