@@ -25,7 +25,7 @@ export class PauseMenuScene extends Phaser.Scene{
    this.root.add(this.add.rectangle(715,460,680,530,0x101629,.97).setStrokeStyle(2,0xd7b67d));
    this.text(this.root,560,110,'게임 메뉴',44,'#f4dfaf');
   }
-  this.activeMarker=this.add.rectangle(200,265,294,84,0xffffff,0).setStrokeStyle(2,0xffd58c,.9);
+  this.activeMarker=this.add.graphics();
   this.root.add(this.activeMarker);
   const labels={settings:'설정',save:'저장',load:'불러오기',quit:'게임 종료'};
   for(const tab of MENU_TABS){
@@ -38,6 +38,8 @@ export class PauseMenuScene extends Phaser.Scene{
     hit.on('pointerup',(_p,_x,_y,e)=>{e.stopPropagation();this.select(tab.id);});
    }
   }
+  // Marker is drawn above every tab, but is never interactive.
+  this.root.bringToTop(this.activeMarker);
   this.content=this.add.container(0,0);this.root.add(this.content);
   this.button(this.root,1052,112,65,54,'×',()=>this.close(),34);
   this.resize();this.draw();
@@ -71,11 +73,25 @@ export class PauseMenuScene extends Phaser.Scene{
  select(id){if(this.closed||this.leaving)return;this.page=id;this.notice='';if(id==='save')this.saveNow();else this.draw();}
  draw(){
   this.content.removeAll(true);
-  const tab=MENU_TABS.find(t=>t.id===this.page);if(tab)this.activeMarker.setPosition(tab.x,tab.y);
+  const tab=MENU_TABS.find(t=>t.id===this.page);
+  this.drawActiveTab(tab);
   if(this.page==='settings')this.drawSettings();
   else if(this.page==='save')this.drawSave();
   else if(this.page==='load')this.drawLoad();
   else this.drawQuit();
+ }
+ drawActiveTab(tab){
+  const g=this.activeMarker;g.clear();
+  if(!tab)return;
+  g.setPosition(tab.x,tab.y);
+  // Trace the beveled silhouette without tinting the baked text or icon.
+  const w=tab.w/2,h=tab.h/2+3,k=14;
+  for(const [width,color,alpha] of [[11,0xffae42,.12],[6,0xffbe59,.30],[2.5,0xffe4a4,1]]){
+   g.lineStyle(width,color,alpha);
+   g.beginPath().moveTo(-w+k,-h).lineTo(w-k,-h).lineTo(w,-h+k)
+    .lineTo(w,h-k).lineTo(w-k,h).lineTo(-w+k,h)
+    .lineTo(-w,h-k).lineTo(-w,-h+k).closePath().strokePath();
+  }
  }
  updatePreference(patch){
   this.prefs=normalizePreferences({...this.prefs,...patch});
