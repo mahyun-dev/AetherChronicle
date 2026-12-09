@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {panelSkin,panelDrag} from './ChronicleTheme.js';
 import { EquipmentSlot } from '../entities/Equipment.js';
 
 /**
@@ -47,25 +48,14 @@ export class EquipmentUI {
    */
   createUI() {
     // 배경
-    const bg = this.scene.add.rectangle(0, 0, this.width, this.height, 0x1a1a2e, 0.95);
-    bg.setOrigin(0);
-    bg.setInteractive({ useHandCursor: true });
-    this.container.add(bg);
-
-    // 드래그 기능 추가
+    const bg=panelSkin(this.scene,this.container,0,0,this.width,this.height,0);
+    bg.setInteractive({useHandCursor:true});
     this.setupMenuDrag(bg);
-    
-    // 테두리
-    const border = this.scene.add.rectangle(0, 0, this.width, this.height, 0xFFD700, 0);
-    border.setOrigin(0);
-    border.setStrokeStyle(2, 0xFFD700);
-    this.container.add(border);
-    
     // 제목 - 폰트 크기 동적 조정
     const fontSize = Math.max(16, Math.min(22, this.width / 15));
-    const title = this.scene.add.text(this.width / 2, 15, '⚔️ 장비', {
+    const title = this.scene.add.text(this.width / 2, 15, '장비', {
       font: `bold ${fontSize}px Arial`,
-      fill: '#FFD700'
+      fill: '#efd5a0'
     });
     title.setOrigin(0.5, 0);
     this.container.add(title);
@@ -107,8 +97,8 @@ export class EquipmentUI {
    */
   createSlot(slotKey, pos) {
     // 슬롯 배경
-    const slot = this.scene.add.rectangle(pos.x, pos.y, 50, 50, 0x333333);
-    slot.setStrokeStyle(2, 0x666666);
+    const slot = this.scene.add.rectangle(pos.x, pos.y, 50, 50, 0x17243b);
+    slot.setStrokeStyle(2, 0x586681);
     slot.setInteractive({ useHandCursor: true });
     this.container.add(slot);
     
@@ -123,7 +113,7 @@ export class EquipmentUI {
     // 장비 아이콘 텍스트 (임시)
     const iconText = this.scene.add.text(pos.x, pos.y, '', {
       font: 'bold 12px Arial',
-      fill: '#FFD700'
+      fill: '#efd5a0'
     });
     iconText.setOrigin(0.5);
     this.container.add(iconText);
@@ -134,11 +124,11 @@ export class EquipmentUI {
     // 클릭 이벤트
     slot.on('pointerdown', () => this.onSlotClick(slotKey));
     slot.on('pointerover', () => {
-      slot.setStrokeStyle(2, 0xFFD700);
+      slot.setStrokeStyle(2, 0xd9b77a);
       this.showTooltip(slotKey);
     });
     slot.on('pointerout', () => {
-      slot.setStrokeStyle(2, 0x666666);
+      slot.setStrokeStyle(2, 0x586681);
       this.hideTooltip();
     });
   }
@@ -371,59 +361,5 @@ export class EquipmentUI {
   }
 
   /** 메뉴 드래그 기능 설정 */
-  setupMenuDrag(menuBg) {
-    let isDragging = false;
-    let dragOffset = { x: 0, y: 0 };
-
-    // 드래그 이벤트 핸들러 저장 (고유한 이벤트 리스너 관리를 위해)
-    this.dragPointerMoveHandler = (pointer) => {
-      if (isDragging) {
-        // 메뉴 위치 업데이트 (화면 경계 제한 - 창이 완전히 사라지지 않도록)
-        const minX = -this.width * 0.8; // 왼쪽으로 80%까지 허용
-        const maxX = this.scene.cameras.main.width - this.width * 0.2; // 오른쪽으로 20% 보이도록
-        const minY = -this.height * 0.8; // 위쪽으로 80%까지 허용
-        const maxY = this.scene.cameras.main.height - this.height * 0.2; // 아래쪽으로 20% 보이도록
-
-        const newX = Math.max(minX, Math.min(maxX, pointer.x - dragOffset.x));
-        const newY = Math.max(minY, Math.min(maxY, pointer.y - dragOffset.y));
-
-        this.container.x = newX;
-        this.container.y = newY;
-      }
-    };
-
-    this.dragPointerUpHandler = () => {
-      if (isDragging) {
-        isDragging = false;
-        // 일반 커서로 복원
-        menuBg.setFillStyle(0x1a1a2e);
-      }
-    };
-
-    // 드래그 시작
-    menuBg.on('pointerdown', (pointer) => {
-      isDragging = true;
-      // 이벤트 전파 막기
-      pointer.event.stopPropagation();
-
-      // 드래그 시작 시점의 오프셋 계산
-      dragOffset.x = pointer.x - this.container.x;
-      dragOffset.y = pointer.y - this.container.y;
-
-      // 드래그 커서로 변경
-      menuBg.setFillStyle(0x333333);
-    });
-
-    // 드래그 중
-    this.scene.input.on('pointermove', this.dragPointerMoveHandler);
-
-    // 드래그 끝
-    this.scene.input.on('pointerup', this.dragPointerUpHandler);
-
-    // 메뉴가 파괴될 때 이벤트 리스너 정리
-    this.container.on('destroy', () => {
-      this.scene.input.off('pointermove', this.dragPointerMoveHandler);
-      this.scene.input.off('pointerup', this.dragPointerUpHandler);
-    });
-  }
+  setupMenuDrag(menuBg){panelDrag(this,menuBg);}
 }

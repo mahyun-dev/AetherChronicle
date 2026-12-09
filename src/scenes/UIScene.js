@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {safeRatio} from '../ui/ChronicleLayout.js';
 import { BossHUD } from '../ui/BossHUD.js';
 import { skillSlotState } from '../config/Presentation.js';
 import { FIELD_ZONES, projectMinimap } from '../world/FieldZones.js';
@@ -45,7 +46,7 @@ export class UIScene extends Phaser.Scene {
     this.player=null;this.inventoryUI=null;
     this.gameListeners=[];
     const listen=(event,fn)=>{gameScene.events.on(event,fn);this.gameListeners.push([gameScene.events,event,fn]);};
-    this.events.once('shutdown',()=>{for(const [emitter,event,fn] of this.gameListeners)emitter.off(event,fn);this.gameListeners=[];this.statsUI?.destroy?.();this.player=null;this.inventoryUI=null;});
+    this.events.once('shutdown',()=>{for(const [emitter,event,fn] of this.gameListeners)emitter.off(event,fn);this.gameListeners=[];this.inventoryUI?.destroy?.();this.equipmentUI?.destroy?.();this.statsUI?.destroy?.();this.player=null;this.inventoryUI=null;});
     // GameScene의 플레이어가 이미 생성되었다면 즉시 설정
     if (gameScene && gameScene.player) {
       this.setPlayer(gameScene.player);
@@ -68,7 +69,7 @@ export class UIScene extends Phaser.Scene {
     });
 
     listen('player:gold_changed', (gold) => {
-      this.goldText.setText(`💰 골드: ${gold}`);
+      this.goldText.setText(`💰 골드: ${gold.toLocaleString('ko-KR')}`);
     });
     
     listen('player:combo_changed', (combo) => {
@@ -123,7 +124,7 @@ export class UIScene extends Phaser.Scene {
       this.updateEXP(player.exp, requiredExp);
     }
     if (this.goldText) {
-      this.goldText.setText(`💰 골드: ${player.gold}`);
+      this.goldText.setText(`💰 골드: ${player.gold.toLocaleString('ko-KR')}`);
     }
     
     // 인벤토리 UI 생성
@@ -191,8 +192,7 @@ export class UIScene extends Phaser.Scene {
     const height = this.cameras.main.height;
 
     // 좌측 상단 - 플레이어 정보
-    const playerInfoBg = this.add.rectangle(150, 40, 280, 120, 0x000000, 0.6);
-    playerInfoBg.setOrigin(0.5);
+    const playerInfoBg=this.add.image(10,8,'chronicle_panel').setOrigin(0).setDisplaySize(280,106);
 
     this.playerNameText = this.add.text(20, 15, '[Lv 1] 플레이어', {
       font: 'bold 16px Arial',
@@ -200,13 +200,13 @@ export class UIScene extends Phaser.Scene {
     });
 
     // HP 바
-    this.createBar(20, 40, 250, 12, 0xFF0000, 'HP');
+    this.createBar(20, 40, 250, 12, 0xc74552, 'HP');
     
     // MP 바
-    this.createBar(20, 58, 250, 12, 0x0080FF, 'MP');
+    this.createBar(20, 58, 250, 12, 0x3685d5, 'MP');
 
     // EXP 바
-    this.createBar(20, 76, 250, 12, 0x00FF00, 'EXP');
+    this.createBar(20, 76, 250, 12, 0x57a982, 'EXP');
 
     // 우측 상단 - 원형 미니맵
     this.createMinimap(width - 100, 100);
@@ -215,13 +215,15 @@ export class UIScene extends Phaser.Scene {
     this.createQuestTracker(width - 60, 260);
 
     // 하단 중앙 - 스킬바
-    const skillBarY = height - 60;
+    const skillBarY = height - (width<960?112:60);
+    this.add.image(width/2-10,skillBarY,'chronicle_panel').setDisplaySize(258,76);
     this.skillSlots = [];
     
     for (let i = 0; i < 4; i++) {
       const x = width / 2 - 100 + (i * 60);
       const skillKey = ['1', '2', '3', 'R'][i];
       
+      this.add.image(x,skillBarY,'chronicle_slot').setDisplaySize(60,60);
       const skillSlot = this.add.rectangle(x, skillBarY, 54, 54, 0x182129, .96);
       skillSlot.setStrokeStyle(2, 0x9b8a61);
       
@@ -275,21 +277,23 @@ export class UIScene extends Phaser.Scene {
     const iconLabels = ['인벤토리', '장비', '스킬', '퀘스트', '스탯', '강화'];
     
     for (let i = 0; i < menuIcons.length; i++) {
-      const x = width - 300 + (i * 50);
+      const x=width<960?width/2-125+i*50:width-300+i*50;
       const y = height - 40;
       
-      const icon = this.add.rectangle(x, y, 40, 40, 0x333333, 0.8);
+      this.add.image(x,y,'chronicle_slot').setDisplaySize(44,44);
+      const icon = this.add.rectangle(x, y, 40, 40, 0x111b30,0);
       icon.setStrokeStyle(2, 0xFFD700);
       icon.setInteractive({ useHandCursor: true });
       
-      const iconText = this.add.text(x, y, menuIcons[i], {
-        font: 'bold 16px Arial',
-        fill: '#FFFFFF'
+      this.add.image(x,y-3,'chronicle_'+i).setDisplaySize(29,29);
+      const iconText = this.add.text(x+13, y+12, menuIcons[i], {
+        font: 'bold 10px Arial',
+        fill: '#FFFFFF',stroke:'#0b1020',strokeThickness:2
       }).setOrigin(0.5);
       
       // 호버 효과
       icon.on('pointerover', () => {
-        icon.setFillStyle(0x444444, 0.9);
+        icon.setFillStyle(0xd9b77a,.18);
         // 툴팁 표시 (간단히)
         const tooltip = this.add.text(x, y - 50, iconLabels[i], {
           font: '14px Arial',
@@ -302,7 +306,7 @@ export class UIScene extends Phaser.Scene {
       });
       
       icon.on('pointerout', () => {
-        icon.setFillStyle(0x333333, 0.8);
+        icon.setFillStyle(0x111b30,0);
         if (icon.tooltip) {
           icon.tooltip.destroy();
           icon.tooltip = null;
@@ -334,8 +338,8 @@ export class UIScene extends Phaser.Scene {
 
   createBar(x, y, width, height, color, label) {
     // 바 배경
-    const barBg = this.add.rectangle(x, y, width, height, 0x333333);
-    barBg.setOrigin(0);
+    const barBg = this.add.rectangle(x, y, width, height, 0x0a1020);
+    barBg.setOrigin(0).setStrokeStyle(1,0x8d7955);
 
     // 바 게이지
     const bar = this.add.rectangle(x, y, width, height, color);
@@ -544,7 +548,7 @@ export class UIScene extends Phaser.Scene {
   // HP/MP 업데이트 메서드
   updateHP(current, max) {
     if (this.hpBar && this.hpText) {
-      const percent = current / max;
+      const percent=safeRatio(current,max);
       this.hpBar.scaleX = percent;
       this.hpText.setText(`HP: ${current}/${max}`);
     }
@@ -552,7 +556,7 @@ export class UIScene extends Phaser.Scene {
 
   updateMP(current, max) {
     if (this.mpBar && this.mpText) {
-      const percent = current / max;
+      const percent=safeRatio(current,max);
       this.mpBar.scaleX = percent;
       this.mpText.setText(`MP: ${current}/${max}`);
     }
@@ -560,7 +564,7 @@ export class UIScene extends Phaser.Scene {
 
   updateEXP(current, max) {
     if (this.expBar && this.expText) {
-      const percent = current / max;
+      const percent=safeRatio(current,max);
       this.expBar.scaleX = percent;
       this.expText.setText(`EXP: ${current}/${max}`);
     }

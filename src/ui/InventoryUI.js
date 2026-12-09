@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import {panelSkin,panelDrag} from './ChronicleTheme.js';
+import {inventoryLayout} from './ChronicleLayout.js';
 
 /**
  * InventoryUI - 인벤토리 UI 창
@@ -46,7 +48,8 @@ export class InventoryUI {
     this.create();
     
     // 장비 변경 이벤트 리스너 등록
-    this.scene.events.on('equipment:changed', this.onEquipmentChanged, this);
+    this.player.scene.events.on('equipment:changed', this.onEquipmentChanged, this);
+    this.resizeHandler=()=>{if(this.isOpen){this.close();this.open();}};this.scene.scale.on('resize',this.resizeHandler);
   }
 
   /**
@@ -67,7 +70,7 @@ export class InventoryUI {
     }
     
     // 이벤트 리스너 제거
-    this.scene.events.off('equipment:changed', this.onEquipmentChanged, this);
+    this.player.scene?.events.off('equipment:changed',this.onEquipmentChanged,this);this.scene.scale.off('resize',this.resizeHandler);
   }
 
   /**
@@ -94,18 +97,10 @@ export class InventoryUI {
     this.container.setDepth(1000);
     this.container.setScrollFactor(0);
 
-    // 인벤토리 창 배경 - 화면 크기의 80% 사용 (최대 1000px)
-    const maxPanelWidth = Math.min(width * 0.8, 1000);
-    const maxPanelHeight = Math.min(height * 0.85, 900);
-    
-    // 슬롯 크기 동적 조정
-    const availableWidth = maxPanelWidth - 40;
-    const dynamicSlotSize = Math.min(50, Math.floor(availableWidth / (this.columns + 1)));
-    
+    const l=inventoryLayout(width,height);this.columns=l.columns;this.rows=l.rows;
+    const dynamicSlotSize=l.slot,panelWidth=l.width,panelHeight=l.height;
     const pages=Math.max(1,Math.ceil(this.inventory.maxSlots/(this.rows*this.columns)));
     this.page=Math.min(pages-1,Math.max(0,this.page));
-    const panelWidth = (dynamicSlotSize + this.slotPadding) * this.columns + 40;
-    const panelHeight = Math.min((dynamicSlotSize + this.slotPadding) * this.rows + 140, maxPanelHeight);
     const panelX = width / 2;
     const panelY = height / 2;
     
@@ -116,16 +111,15 @@ export class InventoryUI {
     // 슬롯 사이즈 임시 저장
     const displaySlotSize = dynamicSlotSize;
 
-    const panel = this.scene.add.rectangle(panelX, panelY, panelWidth, panelHeight, 0x2a2a3e, 0.95);
-    panel.setStrokeStyle(4, 0xFFD700);
-    panel.setInteractive({ useHandCursor: true });
-    this.container.add(panel);
+    const panel=panelSkin(this.scene,this.container,panelX,panelY,panelWidth,panelHeight);
+    panel.setInteractive({useHandCursor:true});
+    this.quickSlotButtons=[];
 
     // 드래그 기능 추가
     this.setupMenuDrag(panel);
 
     // 제목
-    const title = this.scene.add.text(panelX, panelY - panelHeight / 2 + 30, '📦 인벤토리', {
+    const title = this.scene.add.text(panelX, panelY - panelHeight / 2 + 30, '인벤토리', {
       font: 'bold 24px Arial',
       fill: '#FFD700'
     });
@@ -155,7 +149,7 @@ export class InventoryUI {
     }
     // 인벤토리 슬롯 생성
     const startX = panelX - (this.columns * (displaySlotSize + this.slotPadding)) / 2 + displaySlotSize / 2;
-    const startY = panelY - panelHeight / 2 + 80;
+    const startY = panelY - panelHeight / 2 + 76 + displaySlotSize/2;
 
     for (let row = 0; row < this.rows; row++) {
       for (let col = 0; col < this.columns; col++) {
@@ -185,8 +179,8 @@ export class InventoryUI {
    */
   createSlot(x, y, slotIndex, displaySlotSize = this.slotSize) {
     // 슬롯 배경
-    const slotBg = this.scene.add.rectangle(x, y, displaySlotSize, displaySlotSize, 0x1a1a2e);
-    slotBg.setStrokeStyle(2, 0x4a4a5e);
+    const slotBg = this.scene.add.rectangle(x, y, displaySlotSize, displaySlotSize, 0x111b30);
+    slotBg.setStrokeStyle(2, 0x65738d);
     slotBg.setInteractive({ 
       useHandCursor: true,
       draggable: true 
@@ -206,12 +200,12 @@ export class InventoryUI {
 
     // 이벤트
     slotBg.on('pointerover', () => {
-      slotBg.setStrokeStyle(2, 0xFFD700);
+      slotBg.setStrokeStyle(2, 0xd9b77a);
       this.showTooltip(slotIndex, x, y);
     });
 
     slotBg.on('pointerout', () => {
-      slotBg.setStrokeStyle(2, 0x4a4a5e);
+      slotBg.setStrokeStyle(2, 0x65738d);
       this.hideTooltip();
     });
 
@@ -273,7 +267,7 @@ export class InventoryUI {
     });
 
     slotBg.on('dragend', (pointer) => {
-      slotBg.setStrokeStyle(2, 0x4a4a5e);
+      slotBg.setStrokeStyle(2, 0x65738d);
       
       // 드래그 아이콘 제거
       if (this.dragIcon) {
@@ -294,20 +288,7 @@ export class InventoryUI {
           // 슬롯들과 충돌 확인 (월드 좌표로 변환)
           let dropped = false;
           Object.entries(equipmentUI.slotGraphics).forEach(([slotKey, slotGraphic]) => {
-            const worldX = slotGraphic.x + equipmentUI.x;
-            const worldY = slotGraphic.y + equipmentUI.y;
-            const bounds = slotGraphic.getBounds();
-            
-            // 화면 좌표로 바운드 생성
-            const screenBounds = new Phaser.Geom.Rectangle(
-              worldX - bounds.width / 2,
-              worldY - bounds.height / 2,
-              bounds.width,
-              bounds.height
-            );
-            
-            console.log(`[InventoryUI] 드롭 체크: pointer(${pointer.x}, ${pointer.y}), slot ${slotKey} bounds:`, screenBounds);
-            
+            const screenBounds=slotGraphic.getBounds();
             if (screenBounds.contains(pointer.x, pointer.y)) {
               console.log(`[InventoryUI] 슬롯 ${slotKey}에 드롭 감지!`);
               // 슬롯에 드롭
@@ -429,8 +410,8 @@ export class InventoryUI {
     this.tooltip = this.scene.add.container(x + this.slotSize / 2 + 10, y + 65);
     this.tooltip.setDepth(1001);
 
-    const bg = this.scene.add.rectangle(0, 0, tooltipWidth, tooltipHeight, 0x1a1a2e, 0.95);
-    bg.setStrokeStyle(2, 0xFFD700);
+    const bg = this.scene.add.rectangle(0, 0, tooltipWidth, tooltipHeight, 0x111b30, 0.95);
+    bg.setStrokeStyle(2, 0xd9b77a);
     this.tooltip.add(bg);
 
     // 아이템 이름
@@ -527,8 +508,8 @@ export class InventoryUI {
    */
   createQuickSlot(x, y, quickSlotIndex) {
     // 퀵슬롯 배경
-    const slotBg = this.scene.add.rectangle(x, y, 40, 40, 0x1a1a2e);
-    slotBg.setStrokeStyle(2, 0xFFD700);
+    const slotBg = this.scene.add.rectangle(x, y, 40, 40, 0x111b30);
+    slotBg.setStrokeStyle(2, 0xd9b77a);
     this.container.add(slotBg);
 
     // 퀵슬롯 번호 표시
@@ -679,59 +660,5 @@ export class InventoryUI {
   /**
    * 메뉴 드래그 기능 설정
    */
-  setupMenuDrag(menuBg) {
-    let isDragging = false;
-    let dragOffset = { x: 0, y: 0 };
-
-    // 드래그 이벤트 핸들러 저장 (고유한 이벤트 리스너 관리를 위해)
-    this.dragPointerMoveHandler = (pointer) => {
-      if (isDragging) {
-        // 메뉴 위치 업데이트 (화면 경계 제한 - 창이 완전히 사라지지 않도록)
-        const minX = -this.panelWidth * 0.8; // 왼쪽으로 80%까지 허용
-        const maxX = this.scene.cameras.main.width - this.panelWidth * 0.2; // 오른쪽으로 20% 보이도록
-        const minY = -this.panelHeight * 0.8; // 위쪽으로 80%까지 허용
-        const maxY = this.scene.cameras.main.height - this.panelHeight * 0.2; // 아래쪽으로 20% 보이도록
-
-        const newX = Math.max(minX, Math.min(maxX, pointer.x - dragOffset.x));
-        const newY = Math.max(minY, Math.min(maxY, pointer.y - dragOffset.y));
-
-        this.container.x = newX;
-        this.container.y = newY;
-      }
-    };
-
-    this.dragPointerUpHandler = () => {
-      if (isDragging) {
-        isDragging = false;
-        // 일반 커서로 복원
-        menuBg.setFillStyle(0x2a2a3e);
-      }
-    };
-
-    // 드래그 시작
-    menuBg.on('pointerdown', (pointer) => {
-      isDragging = true;
-      // 이벤트 전파 막기 (오버레이 클릭 방지)
-      pointer.event.stopPropagation();
-
-      // 드래그 시작 시점의 오프셋 계산
-      dragOffset.x = pointer.x - this.container.x;
-      dragOffset.y = pointer.y - this.container.y;
-
-      // 드래그 커서로 변경
-      menuBg.setFillStyle(0x333333);
-    });
-
-    // 드래그 중
-    this.scene.input.on('pointermove', this.dragPointerMoveHandler);
-
-    // 드래그 끝
-    this.scene.input.on('pointerup', this.dragPointerUpHandler);
-
-    // 메뉴가 파괴될 때 이벤트 리스너 정리
-    this.container.on('destroy', () => {
-      this.scene.input.off('pointermove', this.dragPointerMoveHandler);
-      this.scene.input.off('pointerup', this.dragPointerUpHandler);
-    });
-  }
+  setupMenuDrag(menuBg){panelDrag(this,menuBg,true,this.panelWidth,this.panelHeight,this.scene.cameras.main.width/2,this.scene.cameras.main.height/2);}
 }

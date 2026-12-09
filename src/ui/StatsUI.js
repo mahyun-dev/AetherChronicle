@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {panelSkin,panelDrag} from './ChronicleTheme.js';
 
 /**
  * StatsUI - 플레이어 스탯 창 UI
@@ -16,8 +17,8 @@ export class StatsUI {
     this.y = y || screenHeight * 0.1;
 
     // 화면 크기의 20~25% 범위로 동적 조정
-    this.width = Math.max(300, Math.min(400, screenWidth * 0.25));
-    this.height = Math.max(500, Math.min(600, screenHeight * 0.75));
+    this.width=420;
+    this.height=535;
 
     // UI 컨테이너
     this.container = scene.add.container(this.x, this.y);
@@ -33,25 +34,14 @@ export class StatsUI {
    */
   createUI() {
     // 배경
-    const bg = this.scene.add.rectangle(0, 0, this.width, this.height, 0x1a1a2e, 0.95);
-    bg.setOrigin(0);
-    bg.setInteractive({ useHandCursor: true });
-    this.container.add(bg);
-
-    // 드래그 기능 추가
+    const bg=panelSkin(this.scene,this.container,0,0,this.width,this.height,0);
+    bg.setInteractive({useHandCursor:true});
     this.setupMenuDrag(bg);
-
-    // 테두리
-    const border = this.scene.add.rectangle(0, 0, this.width, this.height, 0xFFD700, 0);
-    border.setOrigin(0);
-    border.setStrokeStyle(2, 0xFFD700);
-    this.container.add(border);
-
     // 제목
     const fontSize = Math.max(16, Math.min(22, this.width / 15));
-    const title = this.scene.add.text(this.width / 2, 15, '📊 스탯', {
+    const title = this.scene.add.text(this.width / 2, 15, '캐릭터 스탯', {
       font: `bold ${fontSize}px Arial`,
-      fill: '#FFD700'
+      fill: '#efd5a0'
     });
     title.setOrigin(0.5, 0);
     this.container.add(title);
@@ -160,14 +150,14 @@ export class StatsUI {
 
     // 구분선
     const separatorY = startY + lineHeight * 2 + 200;
-    const separator = this.scene.add.rectangle(this.width / 2, separatorY, 2, this.height - 100, 0x666666);
+    const separator = this.scene.add.rectangle(this.width / 2, separatorY, 2, this.height - 100, 0x586681);
     this.container.add(separator);
 
     // 장비 보너스 제목
     const bonusTitleY = startY + lineHeight * 2 - 40;
     const bonusTitle = this.scene.add.text(rightX, bonusTitleY, '장비 보너스', {
       font: 'bold 16px Arial',
-      fill: '#FFD700'
+      fill: '#efd5a0'
     });
     this.container.add(bonusTitle);
 
@@ -317,55 +307,5 @@ export class StatsUI {
   /**
    * 메뉴 드래그 기능 설정
    */
-  setupMenuDrag(menuBg) {
-    let isDragging = false;
-    let dragOffset = { x: 0, y: 0 };    
-
-    // 드래그 이벤트 핸들러 저장
-    this.dragPointerMoveHandler = (pointer) => {
-      if (isDragging) {
-        // 메뉴 위치 업데이트
-        const minX = -this.width * 0.8;
-        const maxX = this.scene.cameras.main.width - this.width * 0.2;
-        const minY = -this.height * 0.8;
-        const maxY = this.scene.cameras.main.height - this.height * 0.2;
-
-        const newX = Math.max(minX, Math.min(maxX, pointer.x - dragOffset.x));
-        const newY = Math.max(minY, Math.min(maxY, pointer.y - dragOffset.y));
-
-        this.container.x = newX;
-        this.container.y = newY;
-      }
-    };
-
-    this.dragPointerUpHandler = () => {
-      if (isDragging) {
-        isDragging = false;
-        menuBg.setFillStyle(0x1a1a2e);
-      }
-    };
-
-    // 드래그 시작
-    menuBg.on('pointerdown', (pointer) => {
-      isDragging = true;
-      pointer.event.stopPropagation();
-
-      dragOffset.x = pointer.x - this.container.x;
-      dragOffset.y = pointer.y - this.container.y;
-
-      menuBg.setFillStyle(0x333333);
-    });
-
-    // 드래그 중
-    this.scene.input.on('pointermove', this.dragPointerMoveHandler);
-
-    // 드래그 끝
-    this.scene.input.on('pointerup', this.dragPointerUpHandler);
-
-    // 메뉴가 파괴될 때 이벤트 리스너 정리
-    this.container.on('destroy', () => {
-      this.scene.input.off('pointermove', this.dragPointerMoveHandler);
-      this.scene.input.off('pointerup', this.dragPointerUpHandler);
-    });
-  }
+  setupMenuDrag(menuBg){panelDrag(this,menuBg);}
 }

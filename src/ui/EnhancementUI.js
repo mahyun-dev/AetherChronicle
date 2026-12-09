@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import {panelSkin,panelDrag} from './ChronicleTheme.js';
+import {pageItems,fitPanel} from './ChronicleLayout.js';
 import { enhancementCheck, enhanceOwnedEquipment, findOwnedEquipment } from '../managers/EnhancementTransaction.js';
 
 /**
@@ -47,21 +49,19 @@ export class EnhancementUI {
     // 컨테이너
     this.container = this.scene.add.container(this.x, this.y);
     this.container.setVisible(false);
-    this.container.setDepth(100);
+    this.container.setDepth(1100);
 
     // 메인 배경
-    const bg = this.scene.add.rectangle(0, 0, width, height, 0x1a1a2e, 0.95);
-    bg.setStrokeStyle(4, 0xFFD700);
-    bg.setInteractive({ useHandCursor: true });
-    this.container.add(bg);
+    const bg=panelSkin(this.scene,this.container,0,0,width,height);
+    bg.setInteractive({useHandCursor:true});
 
     // 드래그 기능 추가
     this.setupMenuDrag(bg);
 
     // 제목
-    const title = this.scene.add.text(0, -height / 2 + 30, '⚡ 장비 강화 ⚡', {
+    const title = this.scene.add.text(0, -height / 2 + 30, '장비 강화', {
       font: 'bold 24px Arial',
-      fill: '#FFD700'
+      fill: '#efd5a0'
     });
     title.setOrigin(0.5);
     this.container.add(title);
@@ -97,7 +97,7 @@ export class EnhancementUI {
 
     // 슬롯 배경
     const slotBg = this.scene.add.rectangle(x, y, slotSize, slotSize, 0x2a2a3e, 0.8);
-    slotBg.setStrokeStyle(3, 0xFFD700);
+    slotBg.setStrokeStyle(3, 0xd9b77a);
     slotBg.setInteractive({ useHandCursor: true });
     slotBg.setDepth(120); // 더 높은 깊이로 설정
     this.container.add(slotBg);
@@ -110,7 +110,7 @@ export class EnhancementUI {
     // 슬롯 라벨
     const label = this.scene.add.text(x, y - slotSize/2 - 20, '장비', {
       font: 'bold 14px Arial',
-      fill: '#FFD700'
+      fill: '#efd5a0'
     });
     label.setOrigin(0.5);
     this.container.add(label);
@@ -202,7 +202,7 @@ export class EnhancementUI {
 
     // 정보 패널 배경
     const infoBg = this.scene.add.rectangle(0, -uiHeight / 2 + 320, panelWidth, panelHeight, 0x111111, 0.9);
-    infoBg.setStrokeStyle(2, 0x444444);
+    infoBg.setStrokeStyle(2, 0x273753);
     this.container.add(infoBg);
 
     // 정보 텍스트
@@ -221,8 +221,8 @@ export class EnhancementUI {
   createButton(x, y, text, callback, width = 100, height = 40) {
     const container = this.scene.add.container(x, y);
 
-    const bg = this.scene.add.rectangle(0, 0, width, height, 0x444444, 0.9);
-    bg.setStrokeStyle(2, 0xFFD700);
+    const bg = this.scene.add.rectangle(0, 0, width, height, 0x273753, 0.9);
+    bg.setStrokeStyle(2, 0xd9b77a);
     bg.setInteractive({ useHandCursor: true });
 
     const label = this.scene.add.text(0, 0, text, {
@@ -234,11 +234,11 @@ export class EnhancementUI {
     container.add([bg, label]);
 
     bg.on('pointerover', () => {
-      bg.setFillStyle(0x666666, 0.9);
+      bg.setFillStyle(0x52617a, 0.9);
     });
 
     bg.on('pointerout', () => {
-      bg.setFillStyle(0x444444, 0.9);
+      bg.setFillStyle(0x273753, 0.9);
     });
 
     bg.on('pointerdown', callback);
@@ -249,13 +249,13 @@ export class EnhancementUI {
     return container;
   }
 
-  showItemSelector(type) {
+  showItemSelector(type,page=0) {
     if (this.itemSelector) {
       this.itemSelector.destroy();
     }
 
     const selectorWidth = 400;
-    const selectorHeight = 300;
+    const selectorHeight = 350;
     // 화면 가운데에 위치하도록 수정
     const screenWidth = this.scene.cameras.main.width;
     const screenHeight = this.scene.cameras.main.height;
@@ -264,19 +264,17 @@ export class EnhancementUI {
 
     // 선택 창 컨테이너
     this.itemSelector = this.scene.add.container(selectorX, selectorY);
-    this.itemSelector.setDepth(150);
+    this.itemSelector.setDepth(1200);
+    this.itemSelector.setScale(fitPanel(screenWidth,screenHeight,selectorWidth,selectorHeight,selectorX,selectorY,true).scale);
 
     // 배경
-    const bg = this.scene.add.rectangle(0, 0, selectorWidth, selectorHeight, 0x000000, 0.95);
-    bg.setStrokeStyle(3, 0xFFD700);
-    bg.setInteractive();
-    this.itemSelector.add(bg);
+    const bg=panelSkin(this.scene,this.itemSelector,0,0,selectorWidth,selectorHeight);bg.setInteractive();
 
     // 제목
     const titleText = type === 'equipment' ? '장비 선택' : '강화석 선택';
     const title = this.scene.add.text(0, -selectorHeight/2 + 30, titleText, {
       font: 'bold 20px Arial',
-      fill: '#FFD700'
+      fill: '#efd5a0'
     });
     title.setOrigin(0.5);
     this.itemSelector.add(title);
@@ -294,7 +292,7 @@ export class EnhancementUI {
     this.itemSelector.add(closeBtn);
 
     // 아이템 목록 표시
-    this.displayItemList(type, selectorWidth, selectorHeight);
+    this.displayItemList(type, selectorWidth, selectorHeight,page);
 
     // 배경 클릭으로 닫기
     bg.on('pointerdown', (pointer, localX, localY, event) => {
@@ -309,11 +307,14 @@ export class EnhancementUI {
         this.scene.input.off('pointerdown', closeOnOutside);
       }
     };
-    this.scene.input.on('pointerdown', closeOnOutside);
+    this.scene.input.on('pointerdown',closeOnOutside);
+    this.itemSelector.once('destroy',()=>this.scene.input.off('pointerdown',closeOnOutside));
   }
 
-  displayItemList(type, selectorWidth, selectorHeight) {
-    const items = this.getAvailableItems(type);
+  displayItemList(type, selectorWidth, selectorHeight,page) {
+    const result=pageItems(this.getAvailableItems(type),page);const items=result.items;
+    for(const [dir,label] of [[-1,'◀'],[1,'▶']]){const n=result.index+dir;if(n<0||n>=result.pages)continue;this.itemSelector.add(this.createButton(dir*100,selectorHeight/2-25,label,()=>this.showItemSelector(type,n),55,32));}
+    this.itemSelector.add(this.scene.add.text(0,selectorHeight/2-25,(result.index+1)+' / '+result.pages,{font:'bold 14px Arial',color:'#efd5a0'}).setOrigin(.5));
     const itemHeight = 50;
     const startY = -selectorHeight/2 + 80;
 
@@ -321,8 +322,8 @@ export class EnhancementUI {
       const y = startY + index * itemHeight;
 
       // 아이템 배경
-      const itemBg = this.scene.add.rectangle(0, y, selectorWidth - 40, itemHeight - 5, 0x333333, 0.8);
-      itemBg.setStrokeStyle(1, 0x666666);
+      const itemBg = this.scene.add.rectangle(0, y, selectorWidth - 40, itemHeight - 5, 0x17243b, 0.8);
+      itemBg.setStrokeStyle(1, 0x52617a);
       itemBg.setInteractive({ useHandCursor: true });
       this.itemSelector.add(itemBg);
 
@@ -338,7 +339,7 @@ export class EnhancementUI {
       if (type === 'equipment') {
         const levelText = this.scene.add.text(selectorWidth/2 - 80, y, `+${item.enhanceLevel}`, {
           font: 'bold 14px Arial',
-          fill: '#FFD700'
+          fill: '#efd5a0'
         });
         levelText.setOrigin(1, 0.5);
         this.itemSelector.add(levelText);
@@ -372,7 +373,7 @@ export class EnhancementUI {
       });
 
       itemBg.on('pointerout', () => {
-        itemBg.setFillStyle(0x333333, 0.8);
+        itemBg.setFillStyle(0x17243b, 0.8);
       });
     });
   }
@@ -382,7 +383,7 @@ export class EnhancementUI {
       // 인벤토리의 모든 장비들 반환 (Equipment 클래스의 인스턴스)
       const equipment = [];
       this.player.inventory.slots.forEach(slot => {
-        if (slot && slot.constructor && slot.constructor.name === 'Equipment') {
+        if (slot && typeof slot.getEnhanceCost==='function') {
           equipment.push(slot);
         }
       });
@@ -447,7 +448,7 @@ export class EnhancementUI {
       `+${equipment.enhanceLevel}`,
       {
         font: 'bold 14px Arial',
-        fill: '#FFD700'
+        fill: '#efd5a0'
       }
     );
     levelText.setOrigin(0.5);
@@ -681,7 +682,7 @@ export class EnhancementUI {
 
     // 슬롯 드롭존의 바운드를 사용하여 영역 체크
     const bounds = slot.dropZone.getBounds();
-    const inBounds = bounds.contains(pointer.worldX, pointer.worldY);
+    const inBounds = bounds.contains(pointer.x,pointer.y);
 
     return inBounds;
   }
@@ -695,7 +696,7 @@ export class EnhancementUI {
     let scale = 1.5;
 
     if (result.success) {
-      color = '#FFD700';
+      color = '#efd5a0';
       scale = 2.0;
       message = `✨ ${message} ✨\n+${result.newLevel}`;
     } else if (result.destroyed) {
@@ -744,7 +745,7 @@ export class EnhancementUI {
 
     // 파티클 효과
     for (let i = 0; i < 20; i++) {
-      const particle = this.scene.add.circle(x, y, 5, 0xFFD700);
+      const particle = this.scene.add.circle(x, y, 5, 0xd9b77a);
       particle.setDepth(150);
 
       const angle = Math.random() * Math.PI * 2;
@@ -818,15 +819,7 @@ export class EnhancementUI {
     this.isOpen = true;
     this.container.setVisible(true);
 
-    // ESC 키로 닫기
-    if (!this.escKey) {
-      this.escKey = this.scene.input.keyboard.addKey('ESC');
-      this.escKey.on('down', () => {
-        if (this.isOpen) {
-          this.close();
-        }
-      });
-    }
+
   }
 
   close() {
@@ -852,54 +845,5 @@ export class EnhancementUI {
   /**
    * 메뉴 드래그 기능 설정
    */
-  setupMenuDrag(menuBg) {
-    let isDragging = false;
-    let dragOffset = { x: 0, y: 0 };
-
-    // 드래그 이벤트 핸들러 저장
-    this.dragPointerMoveHandler = (pointer) => {
-      if (isDragging) {
-        const minX = -this.uiWidth * 0.8;
-        const maxX = this.scene.cameras.main.width - this.uiWidth * 0.2;
-        const minY = -this.uiHeight * 0.8;
-        const maxY = this.scene.cameras.main.height - this.uiHeight * 0.2;
-
-        const newX = Math.max(minX, Math.min(maxX, pointer.x - dragOffset.x));
-        const newY = Math.max(minY, Math.min(maxY, pointer.y - dragOffset.y));
-
-        this.container.x = newX;
-        this.container.y = newY;
-      }
-    };
-
-    this.dragPointerUpHandler = () => {
-      if (isDragging) {
-        isDragging = false;
-        menuBg.setFillStyle(0x1a1a2e);
-      }
-    };
-
-    // 드래그 시작
-    menuBg.on('pointerdown', (pointer) => {
-      isDragging = true;
-      pointer.event.stopPropagation();
-
-      dragOffset.x = pointer.x - this.container.x;
-      dragOffset.y = pointer.y - this.container.y;
-
-      menuBg.setFillStyle(0x333333);
-    });
-
-    // 드래그 중
-    this.scene.input.on('pointermove', this.dragPointerMoveHandler);
-
-    // 드래그 끝
-    this.scene.input.on('pointerup', this.dragPointerUpHandler);
-
-    // 메뉴가 파괴될 때 이벤트 리스너 정리
-    this.container.on('destroy', () => {
-      this.scene.input.off('pointermove', this.dragPointerMoveHandler);
-      this.scene.input.off('pointerup', this.dragPointerUpHandler);
-    });
-  }
+  setupMenuDrag(menuBg){panelDrag(this,menuBg,true,this.uiWidth,this.uiHeight);}
 }

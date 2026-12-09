@@ -82,6 +82,7 @@ export class PreloadScene extends Phaser.Scene {
   loadAssets() {
     this.load.image('pause_menu','assets/images/ui/esc_menu_neutral.webp');
     this.load.svg('pause_control','assets/images/ui/pause_control.svg');
+    for(const key of ['panel','slot',0,1,2,3,4,5])this.load.svg('chronicle_'+key,'assets/images/ui/chronicle_'+key+'.svg');
     // 타일맵 및 타일셋 로드
     this.load.image('grassland_tileset', 'assets/tilesets/grassland_tileset.png');
     this.load.svg('world_tileset_v2','assets/tilesets/world_v2.svg');
