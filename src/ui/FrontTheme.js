@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { artBounds } from './Art4Layout.js';
 export function makeFrontBackdrop(scene,key,{hero=true}={}){
  const {width:w,height:h}=scene.cameras.main;
  scene.cameras.main.setBackgroundColor('#0d1524');
@@ -51,7 +52,13 @@ export function frontButton(scene,x,y,w,h,label,callback,enabled=true,primary=fa
   g.fillStyle(active?0x705032:primary?0x443423:0x172333,.96);
   g.lineStyle(active?2:1,enabled?0xd3b67e:0x5d6570,1);
   g.beginPath().moveTo(l+k,t).lineTo(r-k,t).lineTo(r,y).lineTo(r-k,b).lineTo(l+k,b).lineTo(l,y).closePath().fillPath().strokePath();
-  g.lineStyle(1,0xe0c18a,enabled?.24:.1).lineBetween(l+k+4,t+5,r-k-4,t+5);
+  g.lineStyle(1,0xe0c18a,enabled?.5:.1).lineBetween(l+k+4,t+5,r-k-4,t+5);
+  g.lineStyle(1,0x081421,.85).lineBetween(l+k+4,b-4,r-k-4,b-4);
+  if(enabled){
+   g.lineStyle(1,active?0xfff2ba:0xb9a279,.85);
+   g.strokeTriangle(l+k+7,y,l+k+12,y-4,l+k+12,y+4);
+   g.strokeTriangle(r-k-7,y,r-k-12,y-4,r-k-12,y+4);
+  }
  };
  draw();const hit=scene.add.zone(x,y,w,h);
  if(enabled){hit.setInteractive({useHandCursor:true});hit.on('pointerover',()=>draw(true));hit.on('pointerout',()=>draw(false));hit.on('pointerup',callback);}
@@ -65,4 +72,16 @@ export function bindFrontResize(scene){
  };
  scene.scale.on('resize',resize);
  scene.events.once('shutdown',()=>{scene.scale.off('resize',resize);if(pending)pending.remove(false);});
+}
+
+/** Full authored screen; fit without stretching or cropping the interactive panel. */
+export function fullFrontArt(scene,key){
+ if(!scene.textures.exists(key))return null;
+ const {width:w,height:h}=scene.cameras.main;
+ const src=scene.textures.get(key).getSourceImage();
+ const b=artBounds(w,h,src.width,src.height);
+ if(!b.usable)return null;
+ scene.cameras.main.setBackgroundColor('#0a1328');
+ scene.add.image(b.x+b.width/2,b.y+b.height/2,key,'__BASE').setDisplaySize(b.width,b.height).setDepth(-100);
+ return b;
 }

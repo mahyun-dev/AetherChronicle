@@ -6,6 +6,8 @@ export class BootScene extends Phaser.Scene {
   const {width:w,height:h}=this.cameras.main;
   this.cameras.main.setBackgroundColor('#111a2b');
   this.add.text(w/2,h/2,'AETHER CHRONICLE',{font:'bold 36px Georgia',color:'#f2d6a0'}).setOrigin(.5);
+  this.load.image('art4_title','assets/images/ui/art_v4/title.webp');
+  this.load.image('art4_loading','assets/images/ui/art_v4/loading.webp');
   this.load.json(ART_CONFIG_KEY,'assets/config/art-v3.json');
   this.load.once('filecomplete-json-'+ART_CONFIG_KEY,()=>{
    if(this.cache.json.get(ART_CONFIG_KEY)?.enabled){

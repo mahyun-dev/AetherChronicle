@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GameConfig } from '../config/GameConfig.js';
 import { SaveManager } from '../managers/SaveManager.js';
-import {makeFrontBackdrop,frontButton,frontPanel,bindFrontResize} from '../ui/FrontTheme.js';
+import {makeFrontBackdrop,frontButton,frontPanel,bindFrontResize,fullFrontArt} from '../ui/FrontTheme.js';
 
 /**
  * MainMenuScene - 메인 메뉴 씬
@@ -14,11 +14,15 @@ export class MainMenuScene extends Phaser.Scene {
 
   create(){
     const {width:w,height:h}=this.cameras.main;
-    makeFrontBackdrop(this,'art3_title');bindFrontResize(this);
-    const save=SaveManager.read(),center=w/2,bw=Math.min(360,w*.78);
-    const step=Math.max(32,Math.min(58,h*.085)),bh=Math.min(46,step-6);
-    const top=h*.56;
-    frontPanel(this,center,top+step*1.25,bw+Math.min(64,w*.10),step*3.75);
+    const art=fullFrontArt(this,'art4_title');
+    if(!art)makeFrontBackdrop(this,'art3_title');
+    bindFrontResize(this);
+    const save=SaveManager.read(),center=w/2;
+    const bw=art?art.width*.315:Math.min(360,w*.78);
+    const step=art?art.height*.075:Math.max(32,Math.min(58,h*.085));
+    const bh=art?step*.78:Math.min(46,step-6);
+    const top=art?art.y+art.height*.514:h*.56;
+    if(!art)frontPanel(this,center,top+step*1.25,bw+Math.min(64,w*.10),step*3.75);
     frontButton(this,center,top,bw,bh,'새 게임',()=>this.startNewGame(),true,true);
     frontButton(this,center,top+step,bw,bh,'이어하기',()=>this.continueGame(),!!save);
     frontButton(this,center,top+step*2,bw,bh,GameConfig.TEST_MODE?'Lv.30 테스트 모드 · 전환':'일반 모드 · 전환',()=>{GameConfig.TEST_MODE=!GameConfig.TEST_MODE;this.scene.restart();});

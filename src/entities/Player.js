@@ -563,6 +563,7 @@ export class Player extends Entity {
     // 공격력 저장
     projectile.damage = this.stats.attack;
     projectile.owner = this;
+    this.scene.skillCastVFX?.attachProjectile(projectile,this.characterClass,angle);
 
     // 일정 거리 후 제거
     this.scene.time.delayedCall(range / speed * 1000, () => {
@@ -646,147 +647,10 @@ export class Player extends Entity {
    * 근접 공격 시각 효과 생성
    */
   createMeleeAttackEffect(angle) {
-    const centerX = this.x;
-    const centerY = this.y;
-    const radius = 120;
-
-    // 검 베기 효과 - 더 자연스러운 반원
-    const effect = this.scene.add.graphics();
-    effect.setDepth(100);
-
-    // 그라데이션 효과를 위한 여러 레이어
-    // 외곽선 (밝은 파란색)
-    effect.lineStyle(3, 0x88CCFF, 0.8);
-    effect.beginPath();
-    effect.arc(centerX, centerY, radius, angle - Math.PI/6, angle + Math.PI/6);
-    effect.stroke();
-
-    // 내부 채우기 (진한 파란색)
-    effect.fillStyle(0x4444FF, 0.3);
-    effect.beginPath();
-    effect.arc(centerX, centerY, radius - 2, angle - Math.PI/6, angle + Math.PI/6);
-    effect.lineTo(centerX, centerY);
-    effect.closePath();
-    effect.fill();
-
-    // 중심에서 바깥으로 퍼지는 효과
-    effect.fillStyle(0x6666FF, 0.2);
-    effect.beginPath();
-    effect.arc(centerX, centerY, radius * 0.7, angle - Math.PI/8, angle + Math.PI/8);
-    effect.lineTo(centerX, centerY);
-    effect.closePath();
-    effect.fill();
-
-    // 효과 애니메이션 - 더 부드럽게
-    this.scene.tweens.add({
-      targets: effect,
-      scaleX: { from: 0.8, to: 1.3 },
-      scaleY: { from: 0.8, to: 1.3 },
-      alpha: { from: 1, to: 0 },
-      duration: 400,
-      ease: 'Cubic.easeOut',
-      onComplete: () => effect.destroy()
-    });
-
-    // 검기 라인 효과 - 더 역동적으로
-    const slashLine = this.scene.add.graphics();
-    slashLine.setDepth(101);
-
-    // 메인 검기 (흰색)
-    slashLine.lineStyle(6, 0xFFFFFF, 0.9);
-    slashLine.beginPath();
-    slashLine.moveTo(centerX, centerY);
-    slashLine.lineTo(
-      centerX + Math.cos(angle) * radius,
-      centerY + Math.sin(angle) * radius
-    );
-    slashLine.stroke();
-
-    // 검기 주변 빛 효과
-    slashLine.lineStyle(2, 0xCCFFFF, 0.6);
-    slashLine.beginPath();
-    slashLine.moveTo(centerX, centerY);
-    slashLine.lineTo(
-      centerX + Math.cos(angle) * radius,
-      centerY + Math.sin(angle) * radius
-    );
-    slashLine.stroke();
-
-    // 검기 애니메이션
-    this.scene.tweens.add({
-      targets: slashLine,
-      alpha: 0,
-      duration: 350,
-      ease: 'Quad.easeOut',
-      onComplete: () => slashLine.destroy()
-    });
-
-    // 파티클 효과 추가
-    this.createSlashParticles(angle);
-
-    // 충격파 효과
-    const shockwave = this.scene.add.graphics();
-    shockwave.setDepth(99);
-    shockwave.lineStyle(2, 0xFFFFFF, 0.4);
-    shockwave.beginPath();
-    shockwave.arc(centerX, centerY, 40, 0, Math.PI * 2);
-    shockwave.stroke();
-
-    this.scene.tweens.add({
-      targets: shockwave,
-      scaleX: 3,
-      scaleY: 3,
-      alpha: 0,
-      duration: 300,
-      onComplete: () => shockwave.destroy()
-    });
+    this.scene.skillCastVFX?.playBasic(this.x,this.y,angle);
   }
 
-  /**
-   * 검 베기 파티클 효과
-   */
-  createSlashParticles(angle) {
-    const particleCount = 8;
-    const particles = [];
-
-    for (let i = 0; i < particleCount; i++) {
-      const particle = this.scene.add.circle(
-        this.x + Math.cos(angle) * (60 + Math.random() * 60),
-        this.y + Math.sin(angle) * (60 + Math.random() * 60),
-        2 + Math.random() * 3,
-        0xFFFFFF
-      );
-      particle.setDepth(102);
-
-      // 랜덤 방향으로 퍼지게
-      const particleAngle = angle + (Math.random() - 0.5) * Math.PI / 2;
-      const speed = 50 + Math.random() * 100;
-
-      this.scene.tweens.add({
-        targets: particle,
-        x: particle.x + Math.cos(particleAngle) * speed,
-        y: particle.y + Math.sin(particleAngle) * speed,
-        alpha: 0,
-        scale: 0,
-        duration: 400 + Math.random() * 200,
-        ease: 'Quad.easeOut',
-        onComplete: () => particle.destroy()
-      });
-
-      particles.push(particle);
-    }
-  }
-
-  /**
-   * 스킬 로드
-   */
-  /**
-   * 스킬 사용
-   */
-
-  /**
-   * 퀵슬롯 사용
-   */
+  /** 퀵슬롯 사용 */
   useQuickSlot(slot) {
     // 인벤토리의 퀵슬롯 사용 (1부터 시작하므로 -1)
     const success = this.inventory.useQuickSlot(slot - 1);

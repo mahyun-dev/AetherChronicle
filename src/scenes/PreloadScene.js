@@ -3,7 +3,7 @@ import { DataManager } from '../managers/DataManager.js';
 import { VFX_ATLASES } from '../render/VFXAtlases.js';
 import { PROP_KEYS } from '../world/WorldVisualData.js';
 import { ART_CONFIG_KEY, assetMode,BASIC_CLASSES } from '../config/ArtRevision.js';
-import { makeFrontBackdrop,frontPanel } from '../ui/FrontTheme.js';
+import { makeFrontBackdrop,frontPanel,fullFrontArt } from '../ui/FrontTheme.js';
 
 /**
  * PreloadScene - 에셋 프리로드 씬
@@ -50,17 +50,28 @@ export class PreloadScene extends Phaser.Scene {
 
   createLoadingScreen(){
     const {width:w,height:h}=this.cameras.main;
-    makeFrontBackdrop(this,'art3_loading');
-    const y=h*.65,bw=Math.min(650,w*.72);
-    frontPanel(this,w/2,y+54,bw+60,146);
-    this.loadingStatus=this.add.text(w/2,y-8,'월드 리소스 불러오는 중…',{font:'bold 20px Arial',color:'#f3deb4'}).setOrigin(.5);
-    const bar=this.add.graphics(),percent=this.add.text(w/2,y+55,'0%',{font:'bold 17px Arial',color:'#dcf6ff'}).setOrigin(.5);
+    const art=fullFrontArt(this,'art4_loading');
+    if(!art)makeFrontBackdrop(this,'art3_loading');
+    const y=art?art.y+art.height*.698:h*.65;
+    const bh=art?Math.max(11,art.height*.032):20;
+    const bw=art?art.width*.47:Math.min(650,w*.72);
+    const offset=art?art.height*.045:24;
+    if(!art)frontPanel(this,w/2,y+54,bw+60,146);
+    const font=Math.max(12,Math.min(23,(art?.height||h)*.032));
+    this.loadingStatus=this.add.text(w/2,y,'월드 리소스 불러오는 중…',{font:'bold '+font+'px Arial',color:'#f7dfab',stroke:'#182236',strokeThickness:2}).setOrigin(.5);
+    const bar=this.add.graphics(),percent=this.add.text(w/2,y+offset+bh/2,'0%',{font:'bold '+Math.max(11,Math.min(17,bh*.62))+'px Arial',color:'#ffffff',stroke:'#092542',strokeThickness:3}).setOrigin(.5).setDepth(2);
+    if(art)this.add.text(w/2,art.y+art.height*.813,'WASD 이동 · Shift 달리기 · 1 / 2 / 3 / R 스킬',{font:Math.max(11,Math.min(16,art.height*.021))+'px Arial',color:'#d1dded'}).setOrigin(.5);
     let last=0;
     const draw=value=>{
       last=Math.max(last,Math.min(1,this.loadingStage? .82+.18*value:.82*value));
-      bar.clear().fillStyle(0x111e31,1).fillRoundedRect(w/2-bw/2,y+24,bw,20,8);
-      bar.lineStyle(1,0xb89a67,1).strokeRoundedRect(w/2-bw/2,y+24,bw,20,8);
-      if(last>0)bar.fillStyle(0x48bbdc,1).fillRoundedRect(w/2-bw/2+3,y+27,(bw-6)*last,14,6);
+      const l=w/2-bw/2,top=y+offset,fill=(bw-6)*last;
+      bar.clear().fillStyle(0x060e22,1).fillRoundedRect(l,top,bw,bh,bh/2);
+      bar.lineStyle(2,0xc9a15d,1).strokeRoundedRect(l,top,bw,bh,bh/2);
+      if(fill>0){
+        bar.fillStyle(0x1766c5,1).fillRoundedRect(l+3,top+3,fill,bh-6,Math.min((bh-6)/2,fill/2));
+        bar.fillStyle(0x63d7ff,.88).fillRect(l+4,top+4,Math.max(0,fill-2),Math.max(1,(bh-8)*.42));
+        if(fill>8){bar.fillStyle(0xbaf8ff,.9).fillCircle(l+2+fill,top+bh/2,Math.min(4,bh*.2));}
+      }
       percent.setText(Math.floor(last*100)+'%');
     };
     this.drawLoadingProgress=draw;
@@ -78,6 +89,8 @@ export class PreloadScene extends Phaser.Scene {
 
     // 화살 이미지 로드
     this.load.image('arrow', 'assets/images/projectiles/arrow.png');
+    this.load.spritesheet('art4_basic','assets/images/vfx/art_v4/basic_slash.png',{frameWidth:192,frameHeight:192,endFrame:7});
+    this.load.spritesheet('art4_motifs','assets/images/vfx/art_v4/skill_motifs.webp',{frameWidth:256,frameHeight:256,endFrame:11});
 
     // 캐릭터 스프라이트 로드
     this.loadCharacterSprites();

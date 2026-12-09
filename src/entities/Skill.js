@@ -68,7 +68,7 @@ export class Skill {
     const point=target || (pointer && scene.cameras.main.getWorldPoint(pointer.x,pointer.y));
     const angle=point ? Math.atan2(point.y-y,point.x-x) : 0;
     const success=settleCast(this,caster,point);
-    if(success){const center=this.id==='mage_skill_2'&&point?point:{x,y};scene?.skillCastVFX?.play(this.id,center.x,center.y,angle);}
+    if(success){const center=this.id==='mage_skill_2'&&point?point:{x,y};scene?.skillCastVFX?.play(this.id,center.x,center.y,angle,caster);}
     return success;
   }
 

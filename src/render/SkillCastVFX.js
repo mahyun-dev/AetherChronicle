@@ -1,6 +1,7 @@
 import { CAST_PROFILES, allocateEffect } from './CastFeedback.js';
 import { VFX_ATLASES } from './VFXAtlases.js';
 import { hasSkillAtlas } from './LegacySkillVisuals.js';
+import { MOTIFS } from './Art4Effects.js';
 
 const CAPACITY = 24;
 const TAU = Math.PI * 2;
@@ -12,7 +13,7 @@ export class SkillCastVFX {
     this.scene = scene;
     this.pool = Array.from({length:CAPACITY}, () => ({
       active:false, age:0, duration:1, x:0,y:0,angle:0, radius:0,
-      mode:'',color:0,highlight:0,count:0, atlas:null, image:null
+      mode:'',color:0,highlight:0,count:0, atlas:null, image:null, kind:'skill', follow:null, motif:null, size:0
     }));
     this.g = scene.add.graphics().setDepth(19);
     this.g.setVisible(false);
@@ -22,43 +23,92 @@ export class SkillCastVFX {
     scene.events.once('shutdown', this.destroy, this);
   }
 
-  play(id,x,y,angle=0) {
-    const p = CAST_PROFILES[id];
-    if (!p || !this.scene || !Number.isFinite(x) || !Number.isFinite(y)) return;
-    const e = allocateEffect(this.pool);
-    e.active=true; e.age=0; e.x=x; e.y=y;
-    e.angle=Number.isFinite(angle)?angle:0;
-    e.mode=p[0];e.color=p[1];e.highlight=p[2];e.duration=p[3];e.radius=p[4];e.count=p[5];
-    const key='vfx_'+id, atlas=VFX_ATLASES[id];
-    e.atlas=hasSkillAtlas(this.scene,id)?atlas:null;
-    e.image.setVisible(Boolean(e.atlas));
-    if(e.atlas)e.duration=Math.max(520,e.duration);
-    this.scene.events.emit('skill:vfx_played',{id,asset:Boolean(e.atlas)});
-    if(e.atlas){
-      e.image.setTexture(key,0).setPosition(x,y-6).setRotation(atlas.directional?e.angle:0)
-        .setDisplaySize(e.radius*2.6,e.radius*2.6).setAlpha(.9);
+  release(e) {
+    if(e.kind==='projectile'&&e.follow?.scene&&e.follow.active)e.follow.setVisible(true);
+    e.active=false;e.follow=null;e.motif=null;
+    e.image?.setVisible(false);
+  }
+  acquire(kind,duration,x,y,angle){
+    const e=allocateEffect(this.pool);
+    this.release(e);
+    e.active=true;e.age=0;e.kind=kind;e.duration=duration;e.x=x;e.y=y;e.angle=Number.isFinite(angle)?angle:0;e.atlas=null;
+    e.image.clearTint().setBlendMode(0).setOrigin(.5).setAlpha(1);
+    return e;
+  }
+  playBasic(x,y,angle){
+    const key='art4_basic';
+    if(!this.scene?.textures.exists(key)||!this.scene.textures.get(key).has(7))return false;
+    const e=this.acquire('basic',310,x+Math.cos(angle)*26,y+Math.sin(angle)*26-16,angle);
+    e.image.setTexture(key,0).setPosition(e.x,e.y).setRotation(angle).setDisplaySize(250,250).setVisible(true);
+    return true;
+  }
+  attachProjectile(projectile,characterClass,angle){
+    const key=characterClass==='rogue'?'art4_basic':'art4_motifs';
+    const frame=characterClass==='mage'?4:characterClass==='rogue'?3:7;
+    if(!['archer','mage','rogue'].includes(characterClass)||!this.scene?.textures.exists(key)||!this.scene.textures.get(key).has(frame))return false;
+    const e=this.acquire('projectile',900,projectile.x,projectile.y,angle);
+    e.follow=projectile;
+    e.image.setTexture(key,frame).setRotation(angle).setPosition(projectile.x,projectile.y-8).setDisplaySize(characterClass==='rogue'?56:88,characterClass==='rogue'?56:88).setVisible(true);
+    if(characterClass==='rogue')e.image.setTint(0xdc92ff);
+    projectile.setVisible(false);
+    return true;
+  }
+  play(id,x,y,angle=0,caster=null) {
+    const p=CAST_PROFILES[id];
+    if(!p||!this.scene||!Number.isFinite(x)||!Number.isFinite(y))return;
+    const atlas=VFX_ATLASES[id],hasAtlas=hasSkillAtlas(this.scene,id),motif=MOTIFS[id];
+    const useMotif=hasAtlas&&motif&&this.scene.textures.exists('art4_motifs')&&this.scene.textures.get('art4_motifs').has(motif.frame);
+    const e=this.acquire(useMotif?'motif':'skill',useMotif?motif.duration:hasAtlas?Math.max(520,p[3]):p[3],x,y,angle);
+    e.mode=p[0];e.color=p[1];e.highlight=p[2];e.radius=p[4];e.count=p[5];
+    e.atlas=hasAtlas?atlas:null;
+    this.scene.events.emit('skill:vfx_played',{id,asset:hasAtlas,revision:useMotif?4:3});
+    if(useMotif){
+      e.motif=motif;e.size=motif.size;e.follow=motif.follow?caster:null;
+      e.image.setTexture('art4_motifs',motif.frame).setDisplaySize(e.size*.65,e.size*.65).setPosition(x,y-24).setRotation(motif.directional?e.angle:0).setVisible(true);
+    }else if(e.atlas){
+      const size=Math.max(130,e.radius*3.3);
+      e.image.setTexture('vfx_'+id,0).setPosition(x,y-22).setRotation(atlas.directional?e.angle:0).setDisplaySize(size,size).setVisible(true);
     }
   }
 
   clear() {
-    for (const e of this.pool) {e.active=false;if(e.image?.scene)e.image.setVisible(false);}
-    if(this.g?.scene) this.g.clear().setVisible(false);
+    for(const e of this.pool)this.release(e);
+    if(this.g?.scene)this.g.clear().setVisible(false);
   }
 
   update(delta) {
-    if(!this.g?.scene) return;
-    const g=this.g;
-    g.clear();
-    let visible=false;
-    for(const e of this.pool) {
-      if(!e.active) continue;
+    if(!this.g?.scene)return;
+    const g=this.g;g.clear();let visible=false;
+    for(const e of this.pool){
+      if(!e.active)continue;
       e.age+=clamp(Number.isFinite(delta)?delta:0,0,100);
-      if(e.age>=e.duration){e.active=false;e.image.setVisible(false);continue;}
+      if(e.age>=e.duration){this.release(e);continue;}
+      const t=e.age/e.duration;
+      if(e.kind==='projectile'){
+        if(!e.follow?.scene||!e.follow.active){this.release(e);continue;}
+        e.image.setPosition(e.follow.x,e.follow.y-8);
+        continue;
+      }
+      if(e.kind==='basic'){
+        e.image.setFrame(Math.min(7,Math.floor(t*8)));
+        e.image.setAlpha(Math.min(1,(1-t)*6));
+        continue;
+      }
+      if(e.kind==='motif'){
+        const m=e.motif,enter=Math.min(1,t*7),exit=Math.min(1,(1-t)*4);
+        if(e.follow&&(!e.follow.scene||e.follow.isDead)){this.release(e);continue;}
+        const x=e.follow?e.follow.x:e.x,y=e.follow?e.follow.y:e.y;
+        const shift=m.offset*(.72+.48*t);
+        e.image.setPosition(x+Math.cos(e.angle)*shift,y+Math.sin(e.angle)*shift-(m.follow?35:24));
+        const scale=e.size*(.65+.35*(1-Math.pow(1-enter,3))+.10*t);
+        e.image.setDisplaySize(scale,scale).setAlpha((m.follow?.78:1)*Math.min(enter,exit));
+        e.image.setRotation(m.directional?e.angle:(m.spin||0)*t);
+        continue;
+      }
       if(e.atlas){
-        const t=e.age/e.duration;
         const frame=Math.min(e.atlas.frameCount-1,Math.floor(t*e.atlas.frameCount));
         if(Number(e.image.frame.name)!==frame)e.image.setFrame(frame);
-        e.image.setAlpha(.9*Math.min(1,(1-t)*5));
+        e.image.setAlpha(Math.min(1,(1-t)*5));
       }else {visible=true;this.draw(g,e);}
     }
     g.setVisible(visible);
