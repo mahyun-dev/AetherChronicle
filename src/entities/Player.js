@@ -513,46 +513,9 @@ export class Player extends Entity {
       return null; // 전사는 투사체를 발사하지 않음
     }
 
-    let projectile;
-    let projectileScale = 0.7;
-
-    // 직업별 투사체 생성 (화살은 궁수만 사용)
-    switch (this.characterClass) {
-      case 'archer':
-        // 궁수: 화살 이미지 사용
-        projectile = this.scene.add.sprite(this.x, this.y, 'arrow');
-        projectile.setRotation(angle);
-        break;
-
-      case 'mage':
-        // 마법사: 마법 구슬 (빨간색, 회전 효과)
-        projectile = this.scene.add.circle(this.x, this.y, 10, 0xFF4444);
-        projectileScale = 1.0;
-        // 마법 구슬은 회전 효과 추가
-        this.scene.tweens.add({
-          targets: projectile,
-          angle: 360,
-          duration: 1000,
-          repeat: -1
-        });
-        break;
-
-      case 'rogue':
-        // 도적: 표창 (보라색)
-        projectile = this.scene.add.circle(this.x, this.y, 6, 0xAA44FF);
-        projectileScale = 0.8;
-        break;
-
-      default:
-        // 기본값: 화살
-        projectile = this.scene.add.sprite(this.x, this.y, 'arrow');
-        projectile.setRotation(angle);
-    }
-
-    projectile.setDepth(DEPTH.PROJECTILES);
-    projectile.setScale(projectileScale);
-
+    const projectile=this.scene.add.zone(this.x,this.y,16,16);
     this.scene.physics.add.existing(projectile);
+    projectile.body.setAllowGravity(false);
 
     // 속도 설정
     projectile.body.setVelocity(
@@ -563,7 +526,7 @@ export class Player extends Entity {
     // 공격력 저장
     projectile.damage = this.stats.attack;
     projectile.owner = this;
-    this.scene.skillCastVFX?.attachProjectile(projectile,this.characterClass,angle);
+    this.scene.skillCastVFX?.attachProjectile(projectile,this.getVisualClass(),angle);
 
     // 일정 거리 후 제거
     this.scene.time.delayedCall(range / speed * 1000, () => {

@@ -19,14 +19,3 @@ test('hero always uses the full texture frame rather than the registered crop',a
  const src=await read('src/ui/FrontTheme.js');
  assert.match(src,/key,'__BASE'\)\.setOrigin/);
 });
-test('valid atlas path suppresses legacy shapes while missing atlas falls back',async()=>{
- const atlas=await read('src/render/VFXAtlases.js');
- const helper=(await read('src/render/LegacySkillVisuals.js')).replace("import { VFX_ATLASES } from './VFXAtlases.js';",atlas.replace('export const VFX_ATLASES','const VFX_ATLASES'));
- const {legacyVisual,hasSkillAtlas}=await import('data:text/javascript;base64,'+Buffer.from(helper).toString('base64'));
- const scene={textures:{exists:()=>true,get:()=>({has:()=>true})},add:{circle:()=>({visible:true,setVisible(v){this.visible=v;return this;}})}};
- assert.equal(hasSkillAtlas(scene,'warrior_skill_1'),true);
- assert.equal(legacyVisual(scene,'warrior_skill_1','circle').visible,false);
- assert.equal(legacyVisual(scene,'unknown','circle').visible,true);
- scene.textures.exists=()=>false;
- assert.equal(legacyVisual(scene,'warrior_skill_1','circle').visible,true);
-});

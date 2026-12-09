@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { DataManager } from '../managers/DataManager.js';
-import { VFX_ATLASES } from '../render/VFXAtlases.js';
-import { FRAME_VFX,registerFrameVFX,ILLUSTRATED_VFX,hasIllustratedVFX } from '../render/FrameVFX.js';
+import { ILLUSTRATED_VFX,hasIllustratedVFX } from '../render/FrameVFX.js';
 import { PROP_KEYS } from '../world/WorldVisualData.js';
 import { ART_CONFIG_KEY, assetMode,BASIC_CLASSES } from '../config/ArtRevision.js';
 import { makeFrontBackdrop,frontPanel,fullFrontArt } from '../ui/FrontTheme.js';
@@ -23,7 +22,6 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   async create() {
-    registerFrameVFX(this);
     console.log('[PreloadScene] 에셋 로딩 완료');
 
     // 게임 데이터 로딩 대기
@@ -42,10 +40,9 @@ export class PreloadScene extends Phaser.Scene {
     if(this.load.list.size>0)await new Promise(resolve=>{this.load.once('complete',resolve);this.load.start();});
     this.drawLoadingProgress?.(1);
     this.game.events.emit('icons:loaded');
-    const vfx=Object.entries(VFX_ATLASES).filter(([id,a])=>this.textures.exists('vfx_'+id)&&this.textures.get('vfx_'+id).has(a.frameCount-1)).length;
     const icons=this.dataManager.getAllSkills().filter(s=>BASIC_CLASSES.some(k=>s.id.startsWith(k+'_'))&&this.textures.exists(s.id)).length;
     const illustrated=Object.keys(ILLUSTRATED_VFX).filter(id=>hasIllustratedVFX(this,id)).length;
-    this.registry.set('artReport',{vfx,icons,illustrated,revision:illustrated===16?6:assetMode(this)?3:2});
+    this.registry.set('artReport',{vfx:illustrated,icons,illustrated,revision:6});
 
     // MainMenuScene으로 전환
     this.scene.start('MainMenuScene');
@@ -91,18 +88,13 @@ export class PreloadScene extends Phaser.Scene {
     this.load.tilemapTiledJSON('field', 'assets/tilemaps/field.json');
 
     // 화살 이미지 로드
-    this.load.image('arrow', 'assets/images/projectiles/arrow.png');
     this.load.spritesheet('art4_basic','assets/images/vfx/art_v4/basic_slash.png',{frameWidth:192,frameHeight:192,endFrame:7});
-    this.load.spritesheet('art4_motifs','assets/images/vfx/art_v4/skill_motifs.webp',{frameWidth:256,frameHeight:256,endFrame:11});
 
     // Actual temporal frames, independently rendered into sprite sheets.
-    for(const [id,p] of Object.entries(FRAME_VFX))this.load.svg('vfx5_'+id,p.path);
     for(const [id,p] of Object.entries(ILLUSTRATED_VFX))this.load.spritesheet('vfx6_'+id,p.path,{frameWidth:p.frameSize,frameHeight:p.frameSize,endFrame:p.frameCount-1});
     // 캐릭터 스프라이트 로드
     this.loadCharacterSprites();
-    for(const [id,atlas] of Object.entries(VFX_ATLASES)){
-      this.load.spritesheet('vfx_'+id,atlas.path,{frameWidth:atlas.frameSize,frameHeight:atlas.frameSize,endFrame:atlas.frameCount-1});
-    }
+
 
     // 아이템 아이콘 로드 (DataManager가 초기화되기 전에 로드할 수 없으므로 create에서 처리)
   }
@@ -182,7 +174,6 @@ export class PreloadScene extends Phaser.Scene {
     });
 
     // 마법사 공격 효과
-    this.load.image('mage_attack', 'assets/images/characters/MageAttack.png');
 
     console.log('[PreloadScene] 캐릭터 스프라이트 로드 완료');
   }

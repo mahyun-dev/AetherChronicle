@@ -30,7 +30,8 @@ export class Skill {
     this.knockbackPower = config.knockbackPower || 0; // 넉백 강도
     
     // 효과
-    this.effects = config.effects || []; // { type: 'buff', stat: 'attack', value: 1.5, duration: 5000 }
+    this.effects = config.effects || [];
+    for(const key of ['projectileCount','poisonDamage','poisonDuration','stunDuration','slowDuration','slowAmount','angle'])if(config[key]!==undefined)this[key]=config[key]; // { type: 'buff', stat: 'attack', value: 1.5, duration: 5000 }
     
     // 실행 함수 (커스텀 스킬용)
     if (config.execute) {

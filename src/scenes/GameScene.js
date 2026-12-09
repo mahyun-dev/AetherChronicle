@@ -620,12 +620,12 @@ export class GameScene extends Phaser.Scene {
   checkProjectileCollisions() {
     // 씬의 모든 투사체 찾기
     const projectiles = this.children.list.filter(obj =>
-      obj.body && obj.damage && obj.owner === this.player
+      obj.active && obj.body && obj.damage && obj.owner === this.player
     );
 
     projectiles.forEach(projectile => {
       this.monsters.getChildren().forEach(monster => {
-        if (monster.isDead) return;
+        if (!projectile.active || monster.isDead || projectile.hitMonsters?.has(monster)) return;
 
         // 충돌 체크
         const distance = Phaser.Math.Distance.Between(
@@ -662,8 +662,10 @@ export class GameScene extends Phaser.Scene {
             }
           }
 
-          // 투사체 제거
-          projectile.destroy();
+          // One hit per target for piercing skills; other projectiles expire on impact.
+          if(!result.isEvaded&&projectile.poisonDamage)monster.applyPoison(projectile.poisonDamage,projectile.poisonDuration||5000);
+          if(projectile.isPiercing)projectile.hitMonsters.add(monster);
+          else projectile.destroy();
         }
       });
     });
