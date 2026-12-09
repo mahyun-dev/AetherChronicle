@@ -1,3 +1,4 @@
+import {ClassSkillUI} from '../ui/ClassSkillUI.js';
 import Phaser from 'phaser';
 import {safeRatio} from '../ui/ChronicleLayout.js';
 import { BossHUD } from '../ui/BossHUD.js';
@@ -46,7 +47,7 @@ export class UIScene extends Phaser.Scene {
     this.player=null;this.inventoryUI=null;
     this.gameListeners=[];
     const listen=(event,fn)=>{gameScene.events.on(event,fn);this.gameListeners.push([gameScene.events,event,fn]);};
-    this.events.once('shutdown',()=>{for(const [emitter,event,fn] of this.gameListeners)emitter.off(event,fn);this.gameListeners=[];this.inventoryUI?.destroy?.();this.equipmentUI?.destroy?.();this.statsUI?.destroy?.();this.player=null;this.inventoryUI=null;});
+    this.events.once('shutdown',()=>{for(const [emitter,event,fn] of this.gameListeners)emitter.off(event,fn);this.gameListeners=[];this.inventoryUI?.destroy?.();this.equipmentUI?.destroy?.();this.statsUI?.destroy?.();this.classSkillUI?.destroy();this.player=null;this.inventoryUI=null;});
     // GameScene의 플레이어가 이미 생성되었다면 즉시 설정
     if (gameScene && gameScene.player) {
       this.setPlayer(gameScene.player);
@@ -144,6 +145,7 @@ export class UIScene extends Phaser.Scene {
     console.log('[UIScene] questUI 생성 완료:', this.questUI);
     
     // 스탯 UI 생성
+    this.classSkillUI=new ClassSkillUI(this,player);
     this.statsUI = new StatsUI(this, player, this.cameras.main.width * 0.7, this.cameras.main.height * 0.1);
     console.log('[UIScene] statsUI 생성 완료:', this.statsUI);
     
@@ -192,7 +194,7 @@ export class UIScene extends Phaser.Scene {
     const height = this.cameras.main.height;
 
     // 좌측 상단 - 플레이어 정보
-    const playerInfoBg=this.add.image(10,8,'chronicle_panel').setOrigin(0).setDisplaySize(280,106);
+    const playerInfoBg=this.add.image(10,8,'royal_inset').setOrigin(0).setDisplaySize(280,106);
 
     this.playerNameText = this.add.text(20, 15, '[Lv 1] 플레이어', {
       font: 'bold 16px Arial',
@@ -216,14 +218,14 @@ export class UIScene extends Phaser.Scene {
 
     // 하단 중앙 - 스킬바
     const skillBarY = height - (width<960?112:60);
-    this.add.image(width/2-10,skillBarY,'chronicle_panel').setDisplaySize(258,76);
+    this.add.image(width/2-10,skillBarY,'royal_inset').setDisplaySize(258,76);
     this.skillSlots = [];
     
     for (let i = 0; i < 4; i++) {
       const x = width / 2 - 100 + (i * 60);
       const skillKey = ['1', '2', '3', 'R'][i];
       
-      this.add.image(x,skillBarY,'chronicle_slot').setDisplaySize(60,60);
+      this.add.image(x,skillBarY,'royal_slot').setDisplaySize(60,60);
       const skillSlot = this.add.rectangle(x, skillBarY, 54, 54, 0x182129, .96);
       skillSlot.setStrokeStyle(2, 0x9b8a61);
       
@@ -280,7 +282,7 @@ export class UIScene extends Phaser.Scene {
       const x=width<960?width/2-125+i*50:width-300+i*50;
       const y = height - 40;
       
-      this.add.image(x,y,'chronicle_slot').setDisplaySize(44,44);
+      this.add.image(x,y,'royal_slot').setDisplaySize(44,44);
       const icon = this.add.rectangle(x, y, 40, 40, 0x111b30,0);
       icon.setStrokeStyle(2, 0xFFD700);
       icon.setInteractive({ useHandCursor: true });
@@ -319,7 +321,7 @@ export class UIScene extends Phaser.Scene {
         }else if (menuIcons[i] === 'E' && this.equipmentUI) {
           this.equipmentUI.toggle();
         }else if (menuIcons[i] === 'K') {
-          console.log('스킬창 열기 (구현 예정)');
+          if(this.player?.characterClass==='fusionist')this.fusionSkillUI?.toggle();else this.classSkillUI?.toggle();
         }else if (menuIcons[i] === 'H' && this.enhancementUI) { 
           this.enhancementUI.toggle();
         }else if (menuIcons[i] === 'L' && this.questUI) {
@@ -495,7 +497,7 @@ export class UIScene extends Phaser.Scene {
       if (this.fusionSkillUI && this.player && this.player.characterClass === 'fusionist') {
         this.fusionSkillUI.toggle();
       } else if (this.player && this.player.characterClass !== 'fusionist') {
-        console.log('[UIScene] 융합술사만 스킬 관리가 가능합니다.');
+        this.classSkillUI?.toggle();
       } else {
         console.warn('[UIScene] fusionSkillUI가 아직 초기화되지 않았습니다!');
       }

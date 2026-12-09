@@ -16,6 +16,6 @@ test('selection highlight is drawn from current menu state and neutral asset is 
  assert.match(s,/this\.drawActiveTab\(tab\)/);
  assert.match(s,/g\.clear\(\)/);
  assert.match(s,/g\.setPosition\(tab\.x,tab\.y\)/);
- assert.match(p,/esc_menu_neutral\.webp/);
+ assert.match(p,/royal_.*assets\/images\/ui\/royal\//);assert.doesNotMatch(p,/esc_menu_neutral\.webp/);
  assert.doesNotMatch(p,/esc_menu\.webp/);
 });

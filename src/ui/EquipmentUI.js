@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {panelSkin,panelDrag} from './ChronicleTheme.js';
+import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
 import { EquipmentSlot } from '../entities/Equipment.js';
 
 /**
@@ -19,8 +19,8 @@ export class EquipmentUI {
     this.y = y || screenHeight * 0.1;
     
     // 화면 크기의 25~30% 범위로 동적 조정 (최소 280, 최대 350)
-    this.width = Math.max(280, Math.min(350, screenWidth * 0.27));
-    this.height = Math.max(400, Math.min(500, screenHeight * 0.65));
+    this.width=420;
+    this.height=490;
     
     // UI 컨테이너
     this.container = scene.add.container(this.x, this.y);
@@ -65,13 +65,16 @@ export class EquipmentUI {
     this.setText = this.scene.add.text(12, 313, '', {font:'12px Arial', fill:'#ded2f3', lineSpacing:3, wordWrap:{width:this.width-24}});
     this.container.add(this.setText);
     
+    part(this.scene,this.container,'inset',this.width/2,390,this.width-36,120);
+    this.setText.setPosition(20,340);this.container.bringToTop(this.setText);
     // 장비 슬롯 생성
     Object.entries(this.slotPositions).forEach(([slotKey, pos]) => {
       this.createSlot(slotKey, pos);
     });
     
     // 닫기 버튼
-    const closeBtn = this.scene.add.text(this.width - 30, 20, '✕', {
+    closeSkin(this.scene,this.container,this.width-30,24,32);
+    const closeBtn = this.scene.add.text(this.width - 30, 24, '　', {
       font: 'bold 24px Arial',
       fill: '#FFFFFF'
     });
@@ -97,7 +100,7 @@ export class EquipmentUI {
    */
   createSlot(slotKey, pos) {
     // 슬롯 배경
-    const slot = this.scene.add.rectangle(pos.x, pos.y, 50, 50, 0x17243b);
+    const slot = skinRect(this.scene,this.container,pos.x,pos.y,54,54);
     slot.setStrokeStyle(2, 0x586681);
     slot.setInteractive({ useHandCursor: true });
     this.container.add(slot);

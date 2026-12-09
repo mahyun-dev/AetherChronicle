@@ -1,3 +1,4 @@
+import {panelSkin,part} from '../ui/ChronicleTheme.js';
 import Phaser from 'phaser';
 import {SaveManager} from '../managers/SaveManager.js';
 import {GameConfig} from '../config/GameConfig.js';
@@ -18,26 +19,15 @@ export class PauseMenuScene extends Phaser.Scene{
   this.shade=this.add.rectangle(0,0,1,1,0x070a12,.73).setOrigin(0).setInteractive();
   this.shade.on('pointerdown',(_p,_x,_y,e)=>e.stopPropagation());
   this.root=this.add.container(0,0);
-  const hasArt=this.textures.exists('pause_menu');
-  if(hasArt)this.root.add(this.add.image(0,0,'pause_menu').setOrigin(0).setDisplaySize(MENU_WIDTH,MENU_HEIGHT));
-  else{
-   this.root.add(this.add.rectangle(560,420,1100,800,0x151b30,.98).setStrokeStyle(4,0xd7b67d));
-   this.root.add(this.add.rectangle(715,460,680,530,0x101629,.97).setStrokeStyle(2,0xd7b67d));
-   this.text(this.root,560,110,'게임 메뉴',44,'#f4dfaf');
-  }
-  this.activeMarker=this.add.graphics();
-  this.root.add(this.activeMarker);
+  panelSkin(this,this.root,560,420,1100,800,.5,false);
+  part(this,this.root,'plaque',560,96,530,104);
+  this.text(this.root,560,96,'게임 메뉴',44,'#f4dfaf');
+  part(this,this.root,'crystal',560,152,74,55);
+  part(this,this.root,'inset',715,455,675,545);
+  this.text(this.root,200,708,'ESC로 닫기',22,'#bdc9df');
+  this.activeMarker=this.add.graphics();this.root.add(this.activeMarker);
   const labels={settings:'설정',save:'저장',load:'불러오기',quit:'게임 종료'};
-  for(const tab of MENU_TABS){
-   if(!hasArt)this.button(this.root,tab.x,tab.y,tab.w,tab.h,labels[tab.id],()=>this.select(tab.id));
-   else{
-    const hit=this.add.zone(tab.x,tab.y,tab.w,tab.h).setInteractive({useHandCursor:true});
-    const hover=this.add.rectangle(tab.x,tab.y,tab.w,tab.h,0xffdc99,.09).setVisible(false);
-    this.root.add([hover,hit]);
-    hit.on('pointerover',()=>hover.setVisible(true));hit.on('pointerout',()=>hover.setVisible(false));
-    hit.on('pointerup',(_p,_x,_y,e)=>{e.stopPropagation();this.select(tab.id);});
-   }
-  }
+  for(const tab of MENU_TABS)this.button(this.root,tab.x,tab.y,tab.w,tab.h,labels[tab.id],()=>this.select(tab.id),32);
   // Marker is drawn above every tab, but is never interactive.
   this.root.bringToTop(this.activeMarker);
   this.content=this.add.container(0,0);this.root.add(this.content);
@@ -61,7 +51,7 @@ export class PauseMenuScene extends Phaser.Scene{
   const t=this.add.text(x,y,label,{font:'bold '+size+'px Arial, sans-serif',color,align:'center',stroke:'#0b1020',strokeThickness:2}).setOrigin(origin,.5);parent.add(t);return t;
  }
  button(parent,x,y,w,h,label,callback,font=26,enabled=true){
-  const bg=this.textures.exists('pause_control')?this.add.image(x,y,'pause_control').setDisplaySize(w,h):this.add.rectangle(x,y,w,h,0x28334a).setStrokeStyle(2,0xd3b580);
+  const bg=this.textures.exists('royal_button')?this.add.image(x,y,'royal_button').setDisplaySize(w,h):this.add.rectangle(x,y,w,h,0x28334a).setStrokeStyle(2,0xd3b580);
   parent.add(bg);this.text(parent,x,y,label,font,enabled?'#f4dfb7':'#888e99');
   if(!enabled){bg.setAlpha(.45);return;}
   const hit=this.add.zone(x,y,w,h).setInteractive({useHandCursor:true});parent.add(hit);

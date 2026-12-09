@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {panelSkin,panelDrag} from './ChronicleTheme.js';
+import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
 import {pageItems,fitPanel} from './ChronicleLayout.js';
 import { enhancementCheck, enhanceOwnedEquipment, findOwnedEquipment } from '../managers/EnhancementTransaction.js';
 
@@ -96,7 +96,7 @@ export class EnhancementUI {
     const slotSize = 80;
 
     // 슬롯 배경
-    const slotBg = this.scene.add.rectangle(x, y, slotSize, slotSize, 0x2a2a3e, 0.8);
+    const slotBg = skinRect(this.scene,this.container,x,y,slotSize,slotSize);
     slotBg.setStrokeStyle(3, 0xd9b77a);
     slotBg.setInteractive({ useHandCursor: true });
     slotBg.setDepth(120); // 더 높은 깊이로 설정
@@ -148,7 +148,7 @@ export class EnhancementUI {
     const slotSize = 80;
 
     // 슬롯 배경
-    const slotBg = this.scene.add.rectangle(x, y, slotSize, slotSize, 0x2a2a3e, 0.8);
+    const slotBg = skinRect(this.scene,this.container,x,y,slotSize,slotSize);
     slotBg.setStrokeStyle(3, 0x00FF00);
     slotBg.setInteractive({ useHandCursor: true });
     slotBg.setDepth(120); // 더 높은 깊이로 설정
@@ -201,7 +201,7 @@ export class EnhancementUI {
     const panelHeight = 160;
 
     // 정보 패널 배경
-    const infoBg = this.scene.add.rectangle(0, -uiHeight / 2 + 320, panelWidth, panelHeight, 0x111111, 0.9);
+    const infoBg = skinRect(this.scene,this.container,0,-uiHeight/2+320,panelWidth,panelHeight,'inset');
     infoBg.setStrokeStyle(2, 0x273753);
     this.container.add(infoBg);
 
@@ -221,7 +221,7 @@ export class EnhancementUI {
   createButton(x, y, text, callback, width = 100, height = 40) {
     const container = this.scene.add.container(x, y);
 
-    const bg = this.scene.add.rectangle(0, 0, width, height, 0x273753, 0.9);
+    const bg = skinRect(this.scene,container,0,0,width,height,'button');
     bg.setStrokeStyle(2, 0xd9b77a);
     bg.setInteractive({ useHandCursor: true });
 
@@ -234,11 +234,11 @@ export class EnhancementUI {
     container.add([bg, label]);
 
     bg.on('pointerover', () => {
-      bg.setFillStyle(0x52617a, 0.9);
+      bg.setFillStyle(0xd9b77a,.14);
     });
 
     bg.on('pointerout', () => {
-      bg.setFillStyle(0x273753, 0.9);
+      bg.setFillStyle(0x273753,0);
     });
 
     bg.on('pointerdown', callback);

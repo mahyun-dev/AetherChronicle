@@ -151,6 +151,8 @@ export class GameScene extends Phaser.Scene {
         } else if (uiScene.questUI && uiScene.questUI.isOpen) {
           uiScene.questUI.close();
           console.log('[GameScene] ESC - 퀘스트창 닫기');
+        } else if(uiScene.classSkillUI?.isOpen){
+          uiScene.classSkillUI.close();
         } else if(uiScene.statsUI?.isVisible?.()){
           uiScene.statsUI.hide();
         } else if(uiScene.fusionSkillUI?.isOpen){

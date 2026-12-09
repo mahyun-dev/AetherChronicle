@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {panelSkin,panelDrag} from './ChronicleTheme.js';
+import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
 import {inventoryLayout} from './ChronicleLayout.js';
 
 /**
@@ -127,7 +127,8 @@ export class InventoryUI {
     this.container.add(title);
 
     // 닫기 버튼
-    const closeBtn = this.scene.add.text(panelX + panelWidth / 2 - 30, panelY - panelHeight / 2 + 30, '✕', {
+    closeSkin(this.scene,this.container,panelX+panelWidth/2-30,panelY-panelHeight/2+30,32);
+    const closeBtn = this.scene.add.text(panelX + panelWidth / 2 - 30, panelY - panelHeight / 2 + 30, '　', {
       font: 'bold 24px Arial',
       fill: '#FFFFFF'
     });
@@ -179,7 +180,7 @@ export class InventoryUI {
    */
   createSlot(x, y, slotIndex, displaySlotSize = this.slotSize) {
     // 슬롯 배경
-    const slotBg = this.scene.add.rectangle(x, y, displaySlotSize, displaySlotSize, 0x111b30);
+    const slotBg = skinRect(this.scene,this.container,x,y,displaySlotSize,displaySlotSize);
     slotBg.setStrokeStyle(2, 0x65738d);
     slotBg.setInteractive({ 
       useHandCursor: true,
@@ -218,7 +219,7 @@ export class InventoryUI {
         if (item) {
           // Shift+클릭 - 장비를 강화 UI로 전송
           if (this.scene.input.keyboard.checkDown(this.scene.input.keyboard.addKey('SHIFT'), 0)) {
-            if (item.constructor.name === 'Equipment') {
+            if (typeof item.getEnhanceCost==='function') {
               if (this.scene.enhancementUI) {
                 this.scene.enhancementUI.setSelectedEquipment(item);
                 this.scene.enhancementUI.open();
@@ -508,7 +509,7 @@ export class InventoryUI {
    */
   createQuickSlot(x, y, quickSlotIndex) {
     // 퀵슬롯 배경
-    const slotBg = this.scene.add.rectangle(x, y, 40, 40, 0x111b30);
+    const slotBg = skinRect(this.scene,this.container,x,y,40,40);
     slotBg.setStrokeStyle(2, 0xd9b77a);
     this.container.add(slotBg);
 

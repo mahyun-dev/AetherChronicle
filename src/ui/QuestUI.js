@@ -1,3 +1,4 @@
+import {panelSkin,skinRect} from './ChronicleTheme.js';
 /**
  * QuestUI - 퀘스트 목록 UI
  */
@@ -18,7 +19,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     // 초기에는 숨김
     this.setVisible(false);
     
-    scene.add.existing(this);
+    scene.add.existing(this);this.setDepth(1050);
   }
 
   /**
@@ -37,9 +38,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     const detailWidth = uiWidth * 0.58; // 너비 증가
     
     // 배경
-    this.bg = this.scene.add.rectangle(centerX, centerY, uiWidth, uiHeight, 0x000000, 0.9);
-    this.bg.setStrokeStyle(2, 0xFFD700);
-    this.add(this.bg);
+    this.bg=panelSkin(this.scene,this,centerX,centerY,uiWidth,uiHeight);
     
     // 제목
     const titleFontSize = Math.max(18, Math.min(24, screenWidth / 60));
@@ -55,15 +54,15 @@ export class QuestUI extends Phaser.GameObjects.Container {
     this.createTabs(centerX, centerY, uiWidth, uiHeight);
     
     // 퀘스트 리스트 영역
-    const listX = centerX - (listWidth + detailWidth) / 2 + listWidth / 2 + 60; // 오른쪽으로 이동
+    const listX = centerX-uiWidth/2+listWidth/2+16; // 오른쪽으로 이동
     const listY = centerY + 35; // 탭 아래에 적절한 간격으로 배치
     const listHeight = uiHeight * 0.72; // 높이 증가
-    this.questListBg = this.scene.add.rectangle(listX, listY, listWidth, listHeight, 0x222222);
+    this.questListBg = skinRect(this.scene,this,listX,listY,listWidth,listHeight,'inset');
     this.add(this.questListBg);
     
     // 퀘스트 상세 영역
-    const detailX = centerX + (detailWidth - listWidth) / 2 + 60; // 오른쪽으로 이동
-    this.questDetailBg = this.scene.add.rectangle(detailX, listY, detailWidth - 10, listHeight, 0x1a1a1a);
+    const detailX = centerX+uiWidth/2-detailWidth/2-16; // 오른쪽으로 이동
+    this.questDetailBg = skinRect(this.scene,this,detailX,listY,detailWidth-10,listHeight,'inset');
     this.add(this.questDetailBg);
     
     // 퀘스트 리스트 항목들
@@ -72,7 +71,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     
     // 퀘스트 상세 텍스트
     const detailFontSize = Math.max(12, Math.min(16, detailWidth / 25));
-    this.questDetailText = this.scene.add.text(detailX - 100, centerY - uiHeight / 2 + 150, '', {
+    this.questDetailText = this.scene.add.text(detailX, centerY - uiHeight / 2 + 150, '', {
       font: `${detailFontSize}px Arial`,
       fill: '#FFFFFF',
       align: 'left',
@@ -122,7 +121,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
       
       const tabWidth = uiWidth * 0.20;
       const tabHeight = 40;
-      const bg = this.scene.add.rectangle(x, y, tabWidth, tabHeight, 0x444444);
+      const bg = skinRect(this.scene,this,x,y,tabWidth,tabHeight,'button');
       bg.setInteractive({ useHandCursor: true });
       
       const tabFontSize = Math.max(12, Math.min(16, tabWidth / 10));
@@ -173,10 +172,10 @@ export class QuestUI extends Phaser.GameObjects.Container {
   updateTabStyle() {
     this.tabButtons.forEach(tab => {
       if (tab.key === this.currentTab) {
-        tab.bg.setFillStyle(0xFFD700);
+        tab.bg.setFillStyle(0xe8bc72,.22);
         tab.text.setColor('#000000');
       } else {
-        tab.bg.setFillStyle(0x444444);
+        tab.bg.setFillStyle(0x111a30,0);
         tab.text.setColor('#FFFFFF');
       }
     });
@@ -197,7 +196,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
       // 리스트 아이템 너비를 동적으로 계산
       const listWidth = uiWidth * 0.38; // 실제 배경 너비와 맞춤
       const itemYOffset = 35; // 세트 전체를 더 아래로 이동
-      const bg = this.scene.add.rectangle(listX - 50, itemY + itemYOffset, listWidth - 120, itemHeight - 6, 0x333333);
+      const bg = this.scene.add.rectangle(listX,itemY+itemYOffset,listWidth-24,itemHeight-6,0x202d49).setStrokeStyle(1,0x8d7955);
       bg.setInteractive({ useHandCursor: true });
       
       // 폰트 크기 동적 조정
@@ -243,7 +242,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
   createButton(x, y, text, callback) {
     const container = this.scene.add.container(x, y);
     
-    const bg = this.scene.add.rectangle(0, 0, 100, 40, 0x4CAF50);
+    const bg = skinRect(this.scene,container,0,0,100,40,'button');
     bg.setInteractive({ useHandCursor: true });
     
     const buttonText = this.scene.add.text(0, 0, text, {
@@ -253,11 +252,11 @@ export class QuestUI extends Phaser.GameObjects.Container {
     buttonText.setOrigin(0.5);
     
     bg.on('pointerover', () => {
-      bg.setFillStyle(0x5CBF60);
+      bg.setFillStyle(0xe8bc72,.18);
     });
     
     bg.on('pointerout', () => {
-      bg.setFillStyle(0x4CAF50);
+      bg.setFillStyle(0x111a30,0);
     });
     
     bg.on('pointerdown', () => {
@@ -274,8 +273,9 @@ export class QuestUI extends Phaser.GameObjects.Container {
    * 이벤트 리스너 설정
    */
   setupEventListeners() {
+    this.questListeners=[];const listen=(name,fn)=>{this.player.scene.events.on(name,fn);this.questListeners.push([name,fn]);};
     // 퀘스트 수락
-    this.scene.events.on('quest:accepted', (quest) => {
+    listen('quest:accepted', (quest) => {
       console.log('[QuestUI] 퀘스트 수락:', quest.name);
       this.updateQuestList();
       this.showNotification(`퀘스트 수락: ${quest.name}`, 0x4CAF50);
@@ -529,10 +529,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
    * 정리
    */
   destroy() {
-    this.scene.events.off('quest:accepted');
-    this.scene.events.off('quest:progress');
-    this.scene.events.off('quest:completed');
-    this.scene.events.off('quest:unlocked');
+    for(const [name,fn] of this.questListeners||[])this.player?.scene?.events.off(name,fn);
     super.destroy();
   }
 }

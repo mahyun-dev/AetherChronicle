@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {panelSkin,panelDrag} from './ChronicleTheme.js';
+import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
 
 /**
  * StatsUI - 플레이어 스탯 창 UI
@@ -47,7 +47,8 @@ export class StatsUI {
     this.container.add(title);
 
     // 닫기 버튼
-    const closeBtn = this.scene.add.text(this.width - 30, 20, '✕', {
+    closeSkin(this.scene,this.container,this.width-30,24,32);
+    const closeBtn = this.scene.add.text(this.width - 30, 24, '　', {
       font: 'bold 24px Arial',
       fill: '#FFFFFF'
     });
@@ -149,6 +150,7 @@ export class StatsUI {
     });
 
     // 구분선
+    part(this.scene,this.container,'divider',this.width/2,54,this.width-34,12);
     const separatorY = startY + lineHeight * 2 + 200;
     const separator = this.scene.add.rectangle(this.width / 2, separatorY, 2, this.height - 100, 0x586681);
     this.container.add(separator);
