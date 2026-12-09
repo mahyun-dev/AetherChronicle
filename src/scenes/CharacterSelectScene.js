@@ -1,218 +1,75 @@
 import Phaser from 'phaser';
-import { GameConfig } from '../config/GameConfig.js';
+import {GameConfig} from '../config/GameConfig.js';
+import {validV3} from '../config/ArtRevision.js';
+import {DataManager} from '../managers/DataManager.js';
+import {makeFrontBackdrop,frontPanel,frontButton,bindFrontResize} from '../ui/FrontTheme.js';
+import {frontLayout} from '../ui/FrontLayout.js';
 
-/**
- * CharacterSelectScene - 캐릭터 클래스 선택 씬
- */
-export class CharacterSelectScene extends Phaser.Scene {
-  constructor() {
-    super({ key: 'CharacterSelectScene' });
+const CLASSES=[
+ {key:'warrior',name:'검사',role:'근접 전투 · 방어',desc:'묵직한 검격과 방어 기술',color:0xc88172},
+ {key:'archer',name:'아처',role:'원거리 · 기동',desc:'정밀한 사격과 빠른 이동',color:0x91ba81},
+ {key:'mage',name:'마법사',role:'마법 · 광역 공격',desc:'원소 마법과 범위 제어',color:0xb09be2},
+ {key:'rogue',name:'도적',role:'기동 · 연속 공격',desc:'민첩한 움직임과 그림자 기술',color:0x9d84c8}
+];
+const SUFFIXES=['skill_1','skill_2','skill_3','skill_ultimate'];
+export class CharacterSelectScene extends Phaser.Scene{
+ constructor(){super({key:'CharacterSelectScene'});}
+ create(){
+  const {width:w,height:h}=this.cameras.main,l=frontLayout(w,h);
+  makeFrontBackdrop(this,'art3_title',{hero:false});bindFrontResize(this);
+  this.cards=[];
+  this.add.text(w/2,Math.max(22,h*.065),'모험가의 길을 선택하세요',{font:'bold '+Math.min(31,w*.055)+'px Georgia',color:'#f2d9a8',stroke:'#111823',strokeThickness:3}).setOrigin(.5);
+  CLASSES.forEach((c,i)=>this.createCard(c,l.startX+l.cardW/2+(i%l.cols)*(l.cardW+l.gap),l.top+l.cardH/2+Math.floor(i/l.cols)*(l.cardH+l.gap),l));
+  const bottom=l.top+l.rows*l.cardH+(l.rows-1)*l.gap;
+  this.details=this.add.text(w/2,bottom+Math.min(19,(h-bottom)*.19),'',{font:'13px Arial',color:'#d8c7a4',align:'center',wordWrap:{width:w*.9}}).setOrigin(.5);
+  const y=h-36,bw=Math.min(220,(w-38)*.47);
+  frontButton(this,w/2-bw/2-8,y,bw,40,'뒤로가기',()=>this.scene.start('MainMenuScene'));
+  frontButton(this,w/2+bw/2+8,y,bw,40,GameConfig.TEST_MODE?'Lv.30 모험 시작':'모험 시작',()=>this.startGame(),true,true);
+  this.selectClass(CLASSES.find(c=>c.key===this.registry.get('draftClass'))||CLASSES[0]);
+ }
+ createCard(c,x,y,l){
+  const cw=l.cardW,ch=l.cardH,top=y-ch/2,left=x-cw/2;
+  const g=this.add.graphics(),spriteY=top+ch*.41;
+  const key='class_'+c.key;
+  const sprite=this.add.sprite(x,spriteY,key,0).setDepth(2);
+  sprite.setScale(Math.max(.6,Math.min(2.5,ch*.008,cw*.018)));
+  if(this.textures.exists(key)){
+   const anim='front_idle_'+c.key;
+   if(!this.anims.exists(anim))this.anims.create({key:anim,frames:this.anims.generateFrameNumbers(key,{start:0,end:validV3(this.textures.get(key))?3:7}),frameRate:4,repeat:-1});
+   sprite.play(anim);
   }
-
-  create() {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
-
-    // 배경
-    this.add.rectangle(width / 2, height / 2, width, height, 0x1a1a2e);
-
-    // 타이틀
-    const title = this.add.text(width / 2, height / 4, '직업 선택', {
-      font: 'bold 48px Arial',
-      fill: '#FFD700',
-      stroke: '#000000',
-      strokeThickness: 6
-    });
-    title.setOrigin(0.5);
-
-    // 클래스 정보
-    this.classes = [
-      {
-        key: GameConfig.CLASSES.WARRIOR,
-        name: '전사',
-        description: '강력한 근접 공격과 방어력이 뛰어남\n높은 HP와 공격력',
-        color: 0xFF6B6B,
-        skills: ['돌진 베기', '방어 자세', '회전 베기', '파멸의 일격']
-      },
-      {
-        key: GameConfig.CLASSES.MAGE,
-        name: '마법사',
-        description: '강력한 마법 공격과 광역 스킬\n높은 MP와 마법 피해',
-        color: 0x4ECDC4,
-        skills: ['마력탄', '화염 폭발', '냉기 파동', '시간 왜곡']
-      },
-      {
-        key: GameConfig.CLASSES.ARCHER,
-        name: '궁수',
-        description: '빠른 원거리 공격과 기동성\n높은 이동 속도와 치명타',
-        color: 0x45B7D1,
-        skills: ['관통 화살', '후퇴 사격', '독화살', '폭풍우 화살']
-      },
-      {
-        key: GameConfig.CLASSES.ROGUE,
-        name: '도적',
-        description: '민첩한 암살과 독 공격\n높은 회피율과 은신 능력',
-        color: 0x96CEB4,
-        skills: ['그림자 밟기', '연막탄', '독 폭탄', '암살자의 춤']
-      }
-    ];
-
-    // 클래스 선택 버튼들
-    this.createClassButtons();
-
-    // 선택된 클래스 표시 영역
-    this.selectedClass = null;
-    this.createClassInfoPanel();
-
-    // 시작 버튼 (처음에는 비활성화)
-    this.startButton = this.createButton(width / 2, height - 100, '게임 시작', () => {
-      this.startGame();
-    });
-    this.startButton.button.setVisible(false);
-    this.startButton.buttonText.setVisible(false);
-
-    // 뒤로가기 버튼
-    this.createButton(width / 2, height - 50, '뒤로가기', () => {
-      this.scene.start('MainMenuScene');
-    });
-  }
-
-  createClassButtons() {
-    const width = this.cameras.main.width;
-    const startY = this.cameras.main.height / 3;
-    const buttonWidth = 250;
-    const buttonHeight = 60;
-    const spacing = 20;
-
-    this.classes.forEach((classData, index) => {
-      const x = width / 2;
-      const y = startY + index * (buttonHeight + spacing);
-
-      // 버튼 배경
-      const button = this.add.rectangle(x, y, buttonWidth, buttonHeight, classData.color);
-      button.setStrokeStyle(3, 0xFFD700);
-      button.setInteractive({ useHandCursor: true });
-
-      // 버튼 텍스트
-      const buttonText = this.add.text(x, y, classData.name, {
-        font: 'bold 24px Arial',
-        fill: '#FFFFFF'
-      });
-      buttonText.setOrigin(0.5);
-
-      // 호버 효과
-      button.on('pointerover', () => {
-        button.setScale(1.05);
-        buttonText.setColor('#FFD700');
-      });
-
-      button.on('pointerout', () => {
-        button.setScale(1);
-        buttonText.setColor('#FFFFFF');
-      });
-
-      button.on('pointerdown', () => {
-        this.selectClass(classData);
-      });
-
-      // 클래스 데이터 저장
-      button.classData = classData;
-    });
-  }
-
-  createClassInfoPanel() {
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
-    const panelWidth = 400;
-    const panelHeight = 200;
-    const panelX = width - panelWidth / 2 - 50;
-    const panelY = height / 2;
-
-    // 패널 배경
-    this.infoPanel = this.add.rectangle(panelX, panelY, panelWidth, panelHeight, 0x333333);
-    this.infoPanel.setStrokeStyle(2, 0xFFD700);
-
-    // 클래스 이름
-    this.classNameText = this.add.text(panelX, panelY - 80, '', {
-      font: 'bold 28px Arial',
-      fill: '#FFD700'
-    });
-    this.classNameText.setOrigin(0.5);
-
-    // 설명
-    this.classDescText = this.add.text(panelX, panelY - 20, '', {
-      font: '16px Arial',
-      fill: '#CCCCCC',
-      align: 'center'
-    });
-    this.classDescText.setOrigin(0.5);
-
-    // 스킬 목록
-    this.skillListText = this.add.text(panelX, panelY + 40, '', {
-      font: '14px Arial',
-      fill: '#AAAAAA',
-      align: 'center'
-    });
-    this.skillListText.setOrigin(0.5);
-  }
-
-  selectClass(classData) {
-    this.selectedClass = classData;
-
-    // 정보 패널 업데이트
-    this.classNameText.setText(classData.name);
-    this.classDescText.setText(classData.description);
-    this.skillListText.setText('스킬: ' + classData.skills.join(', '));
-
-    // 시작 버튼 활성화
-    this.startButton.button.setVisible(true);
-    this.startButton.buttonText.setVisible(true);
-  }
-
-  createButton(x, y, text, callback) {
-    // 버튼 배경
-    const button = this.add.rectangle(x, y, 200, 40, 0x333333);
-    button.setStrokeStyle(2, 0xFFD700);
-    button.setInteractive({ useHandCursor: true });
-
-    // 버튼 텍스트
-    const buttonText = this.add.text(x, y, text, {
-      font: 'bold 18px Arial',
-      fill: '#FFFFFF'
-    });
-    buttonText.setOrigin(0.5);
-
-    // 호버 효과
-    button.on('pointerover', () => {
-      button.setFillStyle(0x444444);
-      buttonText.setColor('#FFD700');
-    });
-
-    button.on('pointerout', () => {
-      button.setFillStyle(0x333333);
-      buttonText.setColor('#FFFFFF');
-    });
-
-    button.on('pointerdown', () => {
-      button.setFillStyle(0x222222);
-    });
-
-    button.on('pointerup', () => {
-      button.setFillStyle(0x444444);
-      callback();
-    });
-
-    return { button, buttonText };
-  }
-
-  startGame() {
-    if (!this.selectedClass) return;
-
-    // 선택된 클래스를 게임 데이터에 저장 (임시로 registry 사용)
-    this.registry.set('selectedClass', this.selectedClass.key);
-
-    // 게임 씬 시작
-    this.scene.start('GameScene');
-    this.scene.launch('UIScene');
-  }
+  this.add.text(x,top+16,c.name,{font:'bold '+Math.min(23,cw*.13)+'px Arial',color:'#f3dfb9'}).setOrigin(.5,0).setDepth(3);
+  this.add.text(x,top+ch*.70,c.role,{font:Math.min(14,cw*.075)+'px Arial',color:'#c6d2e1'}).setOrigin(.5).setDepth(3);
+  const size=Math.min(32,cw*.19,ch*.15),gap=size+4;
+  SUFFIXES.forEach((suffix,j)=>{
+   const icon=c.key+'_'+suffix,px=x+(j-1.5)*gap,py=top+ch*.85;
+   this.add.rectangle(px,py,size+2,size+2,0x0d1521).setStrokeStyle(1,c.color,.8).setDepth(3);
+   if(this.textures.exists(icon))this.add.image(px,py,icon).setDisplaySize(size,size).setDepth(4);
+  });
+  const hit=this.add.zone(x,y,cw,ch).setDepth(8).setInteractive({useHandCursor:true});
+  const card={c,g,x,y,cw,ch};
+  hit.on('pointerup',()=>this.selectClass(c));
+  hit.on('pointerover',()=>{if(this.selectedClass?.key!==c.key)this.drawCard(card,false,true);});
+  hit.on('pointerout',()=>this.drawCard(card,this.selectedClass?.key===c.key));
+  this.cards.push(card);this.drawCard(card,false);
+ }
+ drawCard(card,active,hover=false){
+  const {g,x,y,cw,ch,c}=card,l=x-cw/2,t=y-ch/2;
+  g.clear().fillStyle(active?0x263548:hover?0x202d3e:0x101b2b,.96).fillRoundedRect(l,t,cw,ch,10);
+  g.lineStyle(active?3:1,active?0xf2cf8b:c.color,active?1:.68).strokeRoundedRect(l,t,cw,ch,10);
+  g.fillStyle(c.color,active?.15:.07).fillEllipse(x,t+ch*.43,cw*.77,ch*.47);
+  g.lineStyle(1,c.color,.6).lineBetween(l+10,t+ch*.76,l+cw-10,t+ch*.76);
+ }
+ selectClass(c){
+  this.selectedClass=c;this.registry.set('draftClass',c.key);
+  for(const card of this.cards)this.drawCard(card,card.c.key===c.key);
+  const dm=DataManager.getInstance();
+  const names=SUFFIXES.map(s=>dm.getSkill(c.key+'_'+s)?.name).filter(Boolean);
+  this.details.setText(c.desc+(names.length?'  ·  '+names.join(' / '):''));
+ }
+ startGame(){
+  if(!this.selectedClass||this.starting)return;this.starting=true;
+  this.registry.set('selectedClass',this.selectedClass.key);
+  this.scene.start('GameScene');this.scene.launch('UIScene');
+ }
 }

@@ -1,33 +1,67 @@
-export function makeFrontBackdrop(scene,key){
- const {width:w,height:h}=scene.cameras.main;scene.cameras.main.setBackgroundColor('#101724');
- const g=scene.add.graphics();
- for(let i=0;i<40;i++){
-  const t=i/39,color=(Math.round(21+8*t)<<16)|(Math.round(33+8*t)<<8)|Math.round(51+10*t);
-  g.fillStyle(color,1).fillRect(0,i*h/40,w,h/40+1);
- }
+import Phaser from 'phaser';
+export function makeFrontBackdrop(scene,key,{hero=true}={}){
+ const {width:w,height:h}=scene.cameras.main;
+ scene.cameras.main.setBackgroundColor('#0d1524');
+ const g=scene.add.graphics().setDepth(-90);
  if(scene.textures.exists(key)){
-  const art=scene.add.image(w/2,0,key).setOrigin(.5,0);
-  art.setScale(Math.min(w/art.width,h*.48/art.height));
+  const tex=scene.textures.get(key),source=tex.getSourceImage();
+  // The approved art is a wide banner, not a full-height source. Reuse its
+  // landscape edge as an atmospheric background without stretching the logo.
+  const frame='front_landscape';
+  if(!tex.has(frame))tex.add(frame,0,Math.floor(source.width*.74),0,Math.floor(source.width*.26),source.height);
+  const bg=scene.add.image(w*.5,h*.5,key,frame).setDepth(-100);
+  bg.setScale(Math.max(w/bg.width,h/bg.height)).setTint(0x63738b);
+  if(hero){
+   const art=scene.add.image(w/2,Math.max(12,h*.035),key).setOrigin(.5,0).setDepth(-80);
+   art.setScale(Math.min(w*.97/art.width,h*.44/art.height));
+   const bottom=art.y+art.displayHeight;
+   for(let i=0;i<16;i++){
+    const t=i/15;
+    g.fillStyle(0x0c1420,.15+.5*t).fillRect(0,bottom+(h-bottom)*t,w,(h-bottom)/15+1);
+   }
+   const line=scene.add.graphics().setDepth(-79);
+   line.lineStyle(1,0xbba275,.6).lineBetween(w*.06,bottom+5,w*.94,bottom+5);
+  }else{
+   g.fillStyle(0x0b1320,.77).fillRect(0,0,w,h);
+  }
  }else{
-  scene.add.text(w/2,h*.21,'Aether Chronicle',{font:'bold 58px Georgia',color:'#f4d5a1',stroke:'#111321',strokeThickness:5}).setOrigin(.5);
-  scene.add.text(w/2,h*.32,'에테르 크로니클',{font:'19px Arial',color:'#b2c8db'}).setOrigin(.5);
+  g.fillStyle(0x17253a,1).fillRect(0,0,w,h);
+  if(hero)scene.add.text(w/2,h*.21,'Aether Chronicle',{font:'bold '+Math.min(58,w*.08)+'px Georgia',color:'#f4d5a1',stroke:'#111321',strokeThickness:5}).setOrigin(.5);
  }
- g.lineStyle(2,0xa78d61,.8).strokeRect(14,14,w-28,h-28);
+ const border=scene.add.graphics().setDepth(90),m=Math.min(14,w*.025,h*.025),s=Math.min(27,w*.05,h*.05);
+ border.lineStyle(1,0xb39a6b,.65).strokeRect(m,m,w-2*m,h-2*m);
+ border.lineStyle(2,0xd6b77c,.9);
+ for(const [x,y,dx,dy] of [[m,m,1,1],[w-m,m,-1,1],[m,h-m,1,-1],[w-m,h-m,-1,-1]]){
+  border.beginPath().moveTo(x+dx*s,y).lineTo(x,y).lineTo(x,y+dy*s).strokePath();
+ }
 }
 export function frontPanel(scene,x,y,w,h){
- const g=scene.add.graphics();g.fillStyle(0x101726,.94).fillRoundedRect(x-w/2,y-h/2,w,h,10);
- g.lineStyle(1,0xb49b6c,.95).strokeRoundedRect(x-w/2,y-h/2,w,h,10);return g;
+ const g=scene.add.graphics();
+ g.fillStyle(0x070c14,.42).fillRoundedRect(x-w/2+3,y-h/2+5,w,h,10);
+ g.fillStyle(0x111c2b,.92).fillRoundedRect(x-w/2,y-h/2,w,h,10);
+ g.lineStyle(1,0xb49b6c,.94).strokeRoundedRect(x-w/2,y-h/2,w,h,10);
+ g.lineStyle(1,0x415268,.7).strokeRoundedRect(x-w/2+5,y-h/2+5,w-10,h-10,7);
+ return g;
 }
 export function frontButton(scene,x,y,w,h,label,callback,enabled=true,primary=false){
- const g=scene.add.graphics();
- const text=scene.add.text(x,y,label,{font:'bold 21px Arial',color:enabled?'#f2dfb9':'#889099'}).setOrigin(.5);
+ const g=scene.add.graphics(),text=scene.add.text(x,y,label,{font:'bold '+Math.min(21,Math.max(13,h*.42))+'px Arial',color:enabled?'#f6e4bd':'#7f8994',stroke:'#10151d',strokeThickness:2}).setOrigin(.5);
  const draw=(active=false)=>{
-  g.clear();const l=x-w/2,r=x+w/2,t=y-h/2,b=y+h/2;
-  g.fillStyle(active?0x57452a:primary?0x372d22:0x172130,1);
-  g.lineStyle(active?2:1,enabled?0xc2a573:0x62666c,1);
-  g.beginPath().moveTo(l+12,t).lineTo(r-12,t).lineTo(r,y).lineTo(r-12,b).lineTo(l+12,b).lineTo(l,y).closePath().fillPath().strokePath();
+  g.clear();const l=x-w/2,r=x+w/2,t=y-h/2,b=y+h/2,k=Math.min(12,h*.24);
+  g.fillStyle(active?0x705032:primary?0x443423:0x172333,.96);
+  g.lineStyle(active?2:1,enabled?0xd3b67e:0x5d6570,1);
+  g.beginPath().moveTo(l+k,t).lineTo(r-k,t).lineTo(r,y).lineTo(r-k,b).lineTo(l+k,b).lineTo(l,y).closePath().fillPath().strokePath();
+  g.lineStyle(1,0xe0c18a,enabled?.24:.1).lineBetween(l+k+4,t+5,r-k-4,t+5);
  };
  draw();const hit=scene.add.zone(x,y,w,h);
  if(enabled){hit.setInteractive({useHandCursor:true});hit.on('pointerover',()=>draw(true));hit.on('pointerout',()=>draw(false));hit.on('pointerup',callback);}
  return {g,text,hit};
+}
+export function bindFrontResize(scene){
+ let pending=null;
+ const resize=()=>{
+  if(pending)pending.remove(false);
+  pending=scene.time.delayedCall(100,()=>{if(scene.sys.isActive())scene.scene.restart();});
+ };
+ scene.scale.on('resize',resize);
+ scene.events.once('shutdown',()=>{scene.scale.off('resize',resize);if(pending)pending.remove(false);});
 }

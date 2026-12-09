@@ -44,11 +44,7 @@ window.addEventListener('load', () => {
   // 전역 게임 인스턴스 저장
   window.game = game;
   
-  // 로딩 화면 숨김
-  const loadingElement = document.getElementById('loading');
-  if (loadingElement) {
-    setTimeout(() => {
-      loadingElement.classList.add('hidden');
-    }, 1000);
-  }
+  // Remove the document placeholder as soon as the engine is ready.
+  document.getElementById('loading')?.remove();
+
 });

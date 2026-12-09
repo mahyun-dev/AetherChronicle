@@ -27,6 +27,7 @@ export class PreloadScene extends Phaser.Scene {
     // 게임 데이터 로딩 대기
     this.loadingStage=1;
     this.loadingStatus?.setText('게임 데이터 불러오는 중…');
+    this.drawLoadingProgress?.(0);
     await this.dataManager.loadAllData();
 
     // 아이템 아이콘 로드
@@ -37,6 +38,7 @@ export class PreloadScene extends Phaser.Scene {
     
     // 로더를 시작하고 완료 대기 (아이템 아이콘이 큐에 있을 경우에만 동작)
     if(this.load.list.size>0)await new Promise(resolve=>{this.load.once('complete',resolve);this.load.start();});
+    this.drawLoadingProgress?.(1);
     this.game.events.emit('icons:loaded');
     const vfx=Object.entries(VFX_ATLASES).filter(([id,a])=>this.textures.exists('vfx_'+id)&&this.textures.get('vfx_'+id).has(a.frameCount-1)).length;
     const icons=this.dataManager.getAllSkills().filter(s=>BASIC_CLASSES.some(k=>s.id.startsWith(k+'_'))&&this.textures.exists(s.id)).length;
@@ -49,7 +51,7 @@ export class PreloadScene extends Phaser.Scene {
   createLoadingScreen(){
     const {width:w,height:h}=this.cameras.main;
     makeFrontBackdrop(this,'art3_loading');
-    const y=h*.66,bw=Math.min(650,w*.76);
+    const y=h*.65,bw=Math.min(650,w*.72);
     frontPanel(this,w/2,y+54,bw+60,146);
     this.loadingStatus=this.add.text(w/2,y-8,'월드 리소스 불러오는 중…',{font:'bold 20px Arial',color:'#f3deb4'}).setOrigin(.5);
     const bar=this.add.graphics(),percent=this.add.text(w/2,y+55,'0%',{font:'bold 17px Arial',color:'#dcf6ff'}).setOrigin(.5);
@@ -61,6 +63,7 @@ export class PreloadScene extends Phaser.Scene {
       if(last>0)bar.fillStyle(0x48bbdc,1).fillRoundedRect(w/2-bw/2+3,y+27,(bw-6)*last,14,6);
       percent.setText(Math.floor(last*100)+'%');
     };
+    this.drawLoadingProgress=draw;
     draw(0);this.load.on('progress',draw);
     this.events.once('shutdown',()=>this.load.off('progress',draw));
   }

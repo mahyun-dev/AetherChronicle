@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GameConfig } from '../config/GameConfig.js';
 import { SaveManager } from '../managers/SaveManager.js';
-import {makeFrontBackdrop,frontButton} from '../ui/FrontTheme.js';
+import {makeFrontBackdrop,frontButton,frontPanel,bindFrontResize} from '../ui/FrontTheme.js';
 
 /**
  * MainMenuScene - 메인 메뉴 씬
@@ -14,15 +14,18 @@ export class MainMenuScene extends Phaser.Scene {
 
   create(){
     const {width:w,height:h}=this.cameras.main;
-    makeFrontBackdrop(this,'art3_title');
-    const save=SaveManager.read(),center=w/2,bw=Math.min(360,w*.72),top=h*.50,step=Math.min(62,h*.09);
-    frontButton(this,center,top,bw,48,'새 게임',()=>this.startNewGame(),true,true);
-    frontButton(this,center,top+step,bw,48,'이어하기',()=>this.continueGame(),!!save);
-    frontButton(this,center,top+step*2,bw,48,GameConfig.TEST_MODE?'Lv.30 테스트 모드 · 전환':'일반 모드 · 전환',()=>{GameConfig.TEST_MODE=!GameConfig.TEST_MODE;this.scene.restart();});
+    makeFrontBackdrop(this,'art3_title');bindFrontResize(this);
+    const save=SaveManager.read(),center=w/2,bw=Math.min(360,w*.78);
+    const step=Math.max(32,Math.min(58,h*.085)),bh=Math.min(46,step-6);
+    const top=h*.56;
+    frontPanel(this,center,top+step*1.25,bw+Math.min(64,w*.10),step*3.75);
+    frontButton(this,center,top,bw,bh,'새 게임',()=>this.startNewGame(),true,true);
+    frontButton(this,center,top+step,bw,bh,'이어하기',()=>this.continueGame(),!!save);
+    frontButton(this,center,top+step*2,bw,bh,GameConfig.TEST_MODE?'Lv.30 테스트 모드 · 전환':'일반 모드 · 전환',()=>{GameConfig.TEST_MODE=!GameConfig.TEST_MODE;this.scene.restart();});
     const label=save?'저장 기록 · Lv.'+(save.player.level||1)+' · '+(save.currentMap==='town'?'마을':'필드'):'저장된 기록 없음';
-    this.add.text(center,top+step*3-5,label,{font:'15px Arial',color:'#cfbfa1'}).setOrigin(.5);
+    this.add.text(center,top+step*2.86,label,{font:'13px Arial',color:'#d2c6ae'}).setOrigin(.5);
     const report=this.registry.get('artReport')||{};
-    this.add.text(center,h-40,`v${GameConfig.VERSION} · ${typeof __BUILD_SHA__==='string'?__BUILD_SHA__:'local'} · VFX ${report.vfx||0}/16 · ICON ${report.icons||0}/16`,{font:'13px Arial',color:'#b2becf'}).setOrigin(.5);
+    this.add.text(center,h-24,`v${GameConfig.VERSION} · ${typeof __BUILD_SHA__==='string'?__BUILD_SHA__:'local'} · VFX ${report.vfx||0}/16 · ICON ${report.icons||0}/16`,{font:'12px Arial',color:'#b2becf'}).setOrigin(.5);
   }
 
   startNewGame() {
