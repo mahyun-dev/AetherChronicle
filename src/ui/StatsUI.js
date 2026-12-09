@@ -253,12 +253,14 @@ export class StatsUI {
    */
   setupEvents() {
     // 스탯 변경 이벤트
-    this.player.scene.events.on('player:hp_changed', () => this.updateStats());
-    this.player.scene.events.on('player:mp_changed', () => this.updateStats());
-    this.player.scene.events.on('player:level_up', () => this.updateStats());
-    this.player.scene.events.on('player:gold_changed', () => this.updateStats());
-    this.player.scene.events.on('equipment:changed', () => this.updateStats());
-    this.player.scene.events.on('player:stats_changed', () => this.updateStats());
+    this.statEmitter=this.player.scene.events;
+    this.statListener=()=>{if(this.container?.scene)this.updateStats();};
+    this.statEmitter.on('player:hp_changed',this.statListener);
+    this.statEmitter.on('player:mp_changed',this.statListener);
+    this.statEmitter.on('player:level_up',this.statListener);
+    this.statEmitter.on('player:gold_changed',this.statListener);
+    this.statEmitter.on('equipment:changed',this.statListener);
+    this.statEmitter.on('player:stats_changed',this.statListener);
   }
 
   /**
@@ -299,11 +301,12 @@ export class StatsUI {
    */
   destroy() {
     // 이벤트 리스너 제거
-    this.player.scene.events.off('player:hp_changed');
-    this.player.scene.events.off('player:mp_changed');
-    this.player.scene.events.off('player:level_up');
-    this.player.scene.events.off('player:gold_changed');
-    this.player.scene.events.off('equipment:changed');
+    this.statEmitter?.off('player:hp_changed',this.statListener);
+    this.statEmitter?.off('player:mp_changed',this.statListener);
+    this.statEmitter?.off('player:level_up',this.statListener);
+    this.statEmitter?.off('player:gold_changed',this.statListener);
+    this.statEmitter?.off('equipment:changed',this.statListener);
+    this.statEmitter?.off('player:stats_changed',this.statListener);
 
     if (this.container) {
       this.container.destroy();

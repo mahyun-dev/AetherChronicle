@@ -6,6 +6,7 @@ import { MainMenuScene } from './scenes/MainMenuScene.js';
 import { CharacterSelectScene } from './scenes/CharacterSelectScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { UIScene } from './scenes/UIScene.js';
+import { PauseMenuScene } from './scenes/PauseMenuScene.js';
 
 // Phaser Game 설정
 const config = {
@@ -27,7 +28,8 @@ const config = {
     MainMenuScene,
     CharacterSelectScene,
     GameScene,
-    UIScene
+    UIScene,
+    PauseMenuScene
   ],
   scale: {
     mode: Phaser.Scale.RESIZE,

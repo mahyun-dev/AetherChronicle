@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { PresenceClient } from '../net/PresenceClient.js';
-import { WORLD_ZOOM } from '../config/Presentation.js';
+import { readPreferences,applyPreferences } from '../config/GamePreferences.js';
 import { SkillCastVFX } from '../render/SkillCastVFX.js';
 import { FIELD_SPAWNS, zoneAt, rankForRoll } from '../world/FieldZones.js';
 import { WorldDecoration } from '../world/WorldDecoration.js';
@@ -55,7 +55,8 @@ export class GameScene extends Phaser.Scene {
 
     // 카메라가 플레이어를 따라가도록 설정
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
-    this.cameras.main.setZoom(WORLD_ZOOM);
+    this.preferences=readPreferences();
+    applyPreferences(this,this.preferences);
 
     // UIScene에 플레이어 전달
     console.log('[GameScene] player:ready 이벤트 발생, player:', this.player);
@@ -118,15 +119,10 @@ export class GameScene extends Phaser.Scene {
    */
   setupInput() {
     // ESC 키 - UI 닫기 또는 설정창 열기/닫기
-    this.input.keyboard.on('keydown-ESC', () => {
+    this.input.keyboard.on('keydown-ESC', (event) => {
+      if(event.repeat||this.scene.isActive('PauseMenuScene'))return;
       const uiScene = this.scene.get('UIScene');
       if (uiScene) {
-        // 설정창이 열려있으면 닫기
-        if (this.settingsMenu) {
-          this.hideSettingsMenu();
-          console.log('[GameScene] ESC - 설정창 닫기');
-          return;
-        }
 
         // FusionUI가 열려있으면 닫기
         if (this.fusionUI && this.fusionUI.isOpen) {
@@ -155,6 +151,10 @@ export class GameScene extends Phaser.Scene {
         } else if (uiScene.questUI && uiScene.questUI.isOpen) {
           uiScene.questUI.close();
           console.log('[GameScene] ESC - 퀘스트창 닫기');
+        } else if(uiScene.statsUI?.isVisible?.()){
+          uiScene.statsUI.hide();
+        } else if(uiScene.fusionSkillUI?.isOpen){
+          uiScene.fusionSkillUI.hide();
         } else {
           // 열려있는 UI가 없으면 설정창 열기
           this.showSettingsMenu();
@@ -275,11 +275,11 @@ export class GameScene extends Phaser.Scene {
    */
   setupEvents() {
     // 아이템 드롭 이벤트
-    this.events.on('item:drop', (data) => {
-      this.dropItem(data.itemId, data.x, data.y, data.quantity);
-    });
+    const onDrop=data=>this.dropItem(data.itemId,data.x,data.y,data.quantity);
+    this.events.on('item:drop',onDrop);
     this.events.on('monster:defeated', this.scheduleMonsterRespawn, this);
     this.events.once('shutdown', () => {
+      this.events.off('item:drop',onDrop);
       this.events.off('monster:defeated', this.scheduleMonsterRespawn, this);
       this.clearRespawns();
     });
@@ -376,6 +376,7 @@ export class GameScene extends Phaser.Scene {
    * 대미지 텍스트 표시
    */
   showDamageText(x, y, damage, isCritical = false, isEvaded = false, customColor = null) {
+    if(this.preferences?.damageText===false)return;
     let text;
 
     if (isEvaded) {
@@ -429,129 +430,7 @@ export class GameScene extends Phaser.Scene {
    * 설정 메뉴 표시
    */
   showSettingsMenu() {
-    // 기존 설정창이 있으면 제거
-    if (this.settingsMenu) {
-      this.settingsMenu.destroy();
-    }
-
-    const width = this.cameras.main.width;
-    const height = this.cameras.main.height;
-    const centerX = width / 2;
-    const centerY = height / 2;
-
-    // 반응형 메뉴 크기 계산
-    const menuWidth = Math.min(400, width * 0.8);
-    const menuHeight = Math.min(350, height * 0.8); // 높이 증가
-    const buttonWidth = Math.min(250, menuWidth * 0.7);
-    const buttonHeight = 35;
-
-    // 설정창 컨테이너
-    this.settingsMenu = this.add.container(centerX, centerY);
-    this.settingsMenu.setDepth(2000);
-    this.settingsMenu.setScrollFactor(0);
-
-    // 반투명 오버레이
-    const overlay = this.add.rectangle(0, 0, width, height, 0x000000, 0.7);
-    overlay.setInteractive();
-    overlay.on('pointerdown', () => this.hideSettingsMenu());
-    this.settingsMenu.add(overlay);
-
-    // 설정창 배경
-    const menuBg = this.add.rectangle(0, 0, menuWidth, menuHeight, 0x1a1a2e, 0.95);
-    menuBg.setStrokeStyle(3, 0xFFD700);
-    menuBg.setInteractive({ useHandCursor: true });
-    this.settingsMenu.add(menuBg);
-
-    // 제목
-    const title = this.add.text(0, -menuHeight / 2 + 25, '게임 메뉴', {
-      font: `bold ${Math.max(18, menuWidth / 20)}px Arial`,
-      fill: '#FFD700'
-    });
-    title.setOrigin(0.5);
-    this.settingsMenu.add(title);
-
-    // 메뉴 버튼들
-    const buttonYStart = -menuHeight / 2 + 70;
-    const buttonSpacing = Math.max(35, menuHeight / 10) + 5; // 간격 5px 증가
-
-    // 설정 버튼
-    const [settingsBg, settingsText] = this.createSettingsButton(centerX - 960, centerY + buttonYStart - 430, '⚙️ 설정', buttonWidth, buttonHeight, () => {
-      console.log('설정 버튼 클릭 (구현 예정)');
-      this.showNotification('설정 기능은 준비 중입니다');
-    });
-    this.settingsMenu.add(settingsBg);
-    this.settingsMenu.add(settingsText);
-
-    // 저장 버튼
-    const [saveBg, saveText] = this.createSettingsButton(centerX - 960, centerY + buttonYStart + buttonSpacing - 430, '💾 저장', buttonWidth, buttonHeight, () => {
-      console.log('저장 버튼 클릭');
-      this.saveGame();
-    });
-    this.settingsMenu.add(saveBg);
-    this.settingsMenu.add(saveText);
-
-    // 불러오기 버튼
-    const [loadBg, loadText] = this.createSettingsButton(centerX - 960, centerY + buttonYStart + buttonSpacing * 2 - 430, '📁 불러오기', buttonWidth, buttonHeight, () => {
-      if (!SaveManager.read()) { this.showNotification('저장된 데이터가 없습니다.'); return; }
-      if (confirm('마지막 저장으로 돌아가시겠습니까? 메인 메뉴에서 이어하기를 선택하세요.')) window.location.reload();
-    });
-    this.settingsMenu.add(loadBg);
-    this.settingsMenu.add(loadText);
-
-    // 게임 종료 버튼
-    const [quitBg, quitText] = this.createSettingsButton(centerX - 960, centerY + buttonYStart + buttonSpacing * 3 - 430, '🚪 게임 종료', buttonWidth, buttonHeight, () => {
-      console.log('게임 종료 버튼 클릭');
-      this.quitGame();
-    });
-    this.settingsMenu.add(quitBg);
-    this.settingsMenu.add(quitText);
-
-    // ESC로 닫기 안내 (메뉴 안에 배치)
-    const escHint = this.add.text(centerX - 960, menuHeight / 2 - 30, 'ESC로 닫기', {
-      font: `${Math.max(12, menuWidth / 30)}px Arial`,
-      fill: '#AAAAAA'
-    });
-    escHint.setOrigin(0.5);
-    this.settingsMenu.add(escHint);
-  }
-
-  /**   * 설정 메뉴 버튼 생성
-   */
-  createSettingsButton(x, y, text, width, height, callback) {
-    const bg = this.add.rectangle(x, y, width, height, 0x444444);
-    bg.setInteractive({ useHandCursor: true });
-
-    const buttonText = this.add.text(x, y, text, {
-      font: `${Math.max(14, height * 0.8)}px Arial`,
-      fill: '#FFFFFF'
-    });
-    buttonText.setOrigin(0.5);
-
-    // 호버 효과
-    const setHover = (isHover) => {
-      bg.setFillStyle(isHover ? 0x666666 : 0x444444);
-    };
-
-    bg.on('pointerover', () => setHover(true));
-    bg.on('pointerout', () => setHover(false));
-
-    bg.on('pointerdown', (pointer, localX, localY, event) => {
-      // 이벤트 전파를 막아서 오버레이 클릭 이벤트가 발생하지 않도록 함
-      event.stopPropagation();
-      callback();
-    });
-
-    return [bg, buttonText];
-  }
-
-  /**
-   * 설정 메뉴 숨기기
-   */
-  hideSettingsMenu() {
-    if (this.settingsMenu) {
-      this.settingsMenu.destroy();
-      this.settingsMenu = null;
-    }
+    if(!this.scene.isActive('PauseMenuScene'))this.scene.launch('PauseMenuScene');
   }
 
   /**
@@ -566,15 +445,6 @@ export class GameScene extends Phaser.Scene {
   /**
    * 게임 종료
    */
-  quitGame() {
-    this.hideSettingsMenu();
-    // 게임 종료 확인
-    if (confirm('정말 게임을 종료하시겠습니까?')) {
-      if (!this.player.isDead && !this.saveGame(true) && !confirm('저장에 실패했습니다. 종료할까요?')) return;
-      window.location.reload();
-    }
-  }
-
   /**
    * 몬스터 스폰
    */
@@ -881,6 +751,7 @@ export class GameScene extends Phaser.Scene {
 
     // Cancel delayed spawns before leaving the map.
     this.clearRespawns();
+    for(const obj of this.children.list.slice())if(obj.active&&obj.body&&obj.owner===this.player&&obj.damage)obj.destroy();
     this.skillCastVFX?.clear();
     this.monsters.clear(true, true);
     this.fieldBoss=null;

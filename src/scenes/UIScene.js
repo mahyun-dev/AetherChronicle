@@ -42,56 +42,59 @@ export class UIScene extends Phaser.Scene {
 
     // GameScene 이벤트 리스너
     const gameScene = this.scene.get('GameScene');
-    
+    this.player=null;this.inventoryUI=null;
+    this.gameListeners=[];
+    const listen=(event,fn)=>{gameScene.events.on(event,fn);this.gameListeners.push([gameScene.events,event,fn]);};
+    this.events.once('shutdown',()=>{for(const [emitter,event,fn] of this.gameListeners)emitter.off(event,fn);this.gameListeners=[];this.statsUI?.destroy?.();this.player=null;this.inventoryUI=null;});
     // GameScene의 플레이어가 이미 생성되었다면 즉시 설정
     if (gameScene && gameScene.player) {
       this.setPlayer(gameScene.player);
     }
     
-    gameScene.events.on('player:hp_changed', (hp, maxHp) => {
+    listen('player:hp_changed', (hp, maxHp) => {
       this.updateHP(hp, maxHp);
     });
 
-    gameScene.events.on('player:mp_changed', (mp, maxMp) => {
+    listen('player:mp_changed', (mp, maxMp) => {
       this.updateMP(mp, maxMp);
     });
 
-    gameScene.events.on('player:exp_changed', (exp, requiredExp) => {
+    listen('player:exp_changed', (exp, requiredExp) => {
       this.updateEXP(exp, requiredExp);
     });
 
-    gameScene.events.on('player:level_up', (level) => {
+    listen('player:level_up', (level) => {
       this.playerNameText.setText(`[Lv ${level}] ${this.player.getClassName()}`);
     });
 
-    gameScene.events.on('player:gold_changed', (gold) => {
+    listen('player:gold_changed', (gold) => {
       this.goldText.setText(`💰 골드: ${gold}`);
     });
     
-    gameScene.events.on('player:combo_changed', (combo) => {
+    listen('player:combo_changed', (combo) => {
       this.updateCombo(combo);
     });
     
     // 융합술사 전직 이벤트 리스너
-    gameScene.events.on('player:fusionist_class_change_available', () => {
+    listen('player:fusionist_class_change_available', () => {
       this.showFusionistClassChangeDialog();
     });
     
     // 퀘스트 이벤트 리스너
-    gameScene.events.on('quest:accepted', (quest) => {
+    listen('quest:accepted', (quest) => {
       this.updateQuestTracker();
     });
     
-    gameScene.events.on('quest:progress', (quest, objective) => {
+    listen('quest:progress', (quest, objective) => {
       this.updateQuestTracker();
     });
     
-    gameScene.events.on('quest:completed', (quest) => {
+    listen('quest:completed', (quest) => {
       this.updateQuestTracker();
     });
     
     // 플레이어 설정 이벤트 (GameScene에서 발생)
-    gameScene.events.on('player:ready', (player) => {
+    listen('player:ready', (player) => {
       this.setPlayer(player);
     });
   }
@@ -154,9 +157,9 @@ export class UIScene extends Phaser.Scene {
     }
     
     // 스킬 변경 이벤트 리스너
-    player.scene.events.on('player:skill_changed', (slotKey, skill) => {
-      this.updateSkillSlot(slotKey, skill);
-    });
+    const skillChanged=(slotKey,skill)=>this.updateSkillSlot(slotKey,skill);
+    player.scene.events.on('player:skill_changed',skillChanged);
+    this.gameListeners?.push([player.scene.events,'player:skill_changed',skillChanged]);
     
     // 초기 스킬 슬롯 업데이트
     this.updateAllSkillSlots();
