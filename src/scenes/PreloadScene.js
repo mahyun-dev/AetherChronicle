@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DataManager } from '../managers/DataManager.js';
 import { VFX_ATLASES } from '../render/VFXAtlases.js';
-import { FRAME_VFX,registerFrameVFX } from '../render/FrameVFX.js';
+import { FRAME_VFX,registerFrameVFX,ILLUSTRATED_VFX,hasIllustratedVFX } from '../render/FrameVFX.js';
 import { PROP_KEYS } from '../world/WorldVisualData.js';
 import { ART_CONFIG_KEY, assetMode,BASIC_CLASSES } from '../config/ArtRevision.js';
 import { makeFrontBackdrop,frontPanel,fullFrontArt } from '../ui/FrontTheme.js';
@@ -44,7 +44,8 @@ export class PreloadScene extends Phaser.Scene {
     this.game.events.emit('icons:loaded');
     const vfx=Object.entries(VFX_ATLASES).filter(([id,a])=>this.textures.exists('vfx_'+id)&&this.textures.get('vfx_'+id).has(a.frameCount-1)).length;
     const icons=this.dataManager.getAllSkills().filter(s=>BASIC_CLASSES.some(k=>s.id.startsWith(k+'_'))&&this.textures.exists(s.id)).length;
-    this.registry.set('artReport',{vfx,icons,revision:assetMode(this)?3:2});
+    const illustrated=Object.keys(ILLUSTRATED_VFX).filter(id=>hasIllustratedVFX(this,id)).length;
+    this.registry.set('artReport',{vfx,icons,illustrated,revision:illustrated===16?6:assetMode(this)?3:2});
 
     // MainMenuScene으로 전환
     this.scene.start('MainMenuScene');
@@ -96,6 +97,7 @@ export class PreloadScene extends Phaser.Scene {
 
     // Actual temporal frames, independently rendered into sprite sheets.
     for(const [id,p] of Object.entries(FRAME_VFX))this.load.svg('vfx5_'+id,p.path);
+    for(const [id,p] of Object.entries(ILLUSTRATED_VFX))this.load.spritesheet('vfx6_'+id,p.path,{frameWidth:p.frameSize,frameHeight:p.frameSize,endFrame:p.frameCount-1});
     // 캐릭터 스프라이트 로드
     this.loadCharacterSprites();
     for(const [id,atlas] of Object.entries(VFX_ATLASES)){

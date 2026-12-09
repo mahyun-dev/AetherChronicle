@@ -1,7 +1,7 @@
 import { CAST_PROFILES, allocateEffect } from './CastFeedback.js';
 import { VFX_ATLASES } from './VFXAtlases.js';
 import { hasSkillAtlas } from './LegacySkillVisuals.js';
-import { FRAME_VFX,frameAt,hasFrameVFX } from './FrameVFX.js';
+import { FRAME_VFX,frameAt,hasFrameVFX,ILLUSTRATED_VFX,hasIllustratedVFX,illustratedFrame } from './FrameVFX.js';
 
 const CAPACITY = 24;
 const TAU = Math.PI * 2;
@@ -56,15 +56,16 @@ export class SkillCastVFX {
   play(id,x,y,angle=0,caster=null) {
     const p=CAST_PROFILES[id];
     if(!p||!this.scene||!Number.isFinite(x)||!Number.isFinite(y))return;
-    const atlas=VFX_ATLASES[id],hasAtlas=hasSkillAtlas(this.scene,id),profile=FRAME_VFX[id];
-    const newFrames=hasFrameVFX(this.scene,id);
+    const illustrated=hasIllustratedVFX(this.scene,id);
+    const atlas=VFX_ATLASES[id],hasAtlas=hasSkillAtlas(this.scene,id),profile=illustrated?ILLUSTRATED_VFX[id]:FRAME_VFX[id];
+    const newFrames=illustrated||hasFrameVFX(this.scene,id);
     const e=this.acquire(newFrames?'frames':'skill',newFrames?profile.duration:hasAtlas?Math.max(520,p[3]):p[3],x,y,angle);
     e.mode=p[0];e.color=p[1];e.highlight=p[2];e.radius=p[4];e.count=p[5];
     e.atlas=hasAtlas&&atlas?atlas:null;
-    this.scene.events.emit('skill:vfx_played',{id,asset:hasAtlas||newFrames,revision:newFrames?5:3});
+    this.scene.events.emit('skill:vfx_played',{id,asset:hasAtlas||newFrames,revision:illustrated?6:newFrames?5:3});
     if(newFrames){
       e.motif=profile;e.follow=profile.follow?caster:null;
-      e.image.setTexture('vfx5_'+id,0).setDisplaySize(profile.size,profile.size).setPosition(x+Math.cos(e.angle)*profile.offset,y+Math.sin(e.angle)*profile.offset-18).setRotation(profile.directional?e.angle:0).setVisible(true);
+      e.image.setTexture((illustrated?'vfx6_':'vfx5_')+id,0).setOrigin(.5,profile.originY??.5).setDisplaySize(profile.size,profile.size).setPosition(x+Math.cos(e.angle)*profile.offset,y+Math.sin(e.angle)*profile.offset-18).setRotation(profile.directional?e.angle:0).setVisible(true);
     }else if(e.atlas){
       const size=Math.max(130,e.radius*3.3);
       e.image.setTexture('vfx_'+id,0).setPosition(x,y-22).setRotation(atlas.directional?e.angle:0).setDisplaySize(size,size).setVisible(true);
@@ -98,7 +99,7 @@ export class SkillCastVFX {
         const p=e.motif;
         if(e.follow&&(!e.follow.scene||e.follow.isDead)){this.release(e);continue;}
         if(e.follow)e.image.setPosition(e.follow.x,e.follow.y-18);
-        const frame=frameAt(e.age,e.duration,p.frameCount,p.loop);
+        const frame=p.frameCount===8?illustratedFrame(e.age,e.duration,p.loop):frameAt(e.age,e.duration,p.frameCount,p.loop);
         if(Number(e.image.frame.name)!==frame)e.image.setFrame(frame);
         e.image.setAlpha(Math.min(1,(1-t)*8));
         continue;

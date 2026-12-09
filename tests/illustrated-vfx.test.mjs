@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
+const read=p=>readFile(new URL('../'+p,import.meta.url));const source=await read('src/render/FrameVFX.js');
+const {ILLUSTRATED_VFX,illustratedFrame,hasIllustratedVFX}=await import('data:text/javascript;base64,'+source.toString('base64'));
+test('all sixteen illustrated atlases have WebP alpha and a 4x2 grid',async()=>{assert.equal(Object.keys(ILLUSTRATED_VFX).length,16);for(const p of Object.values(ILLUSTRATED_VFX)){const b=await read(p.path);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,16),'WEBPVP8X');assert.ok(b[20]&16);assert.equal(b.readUIntLE(24,3)+1,768);assert.equal(b.readUIntLE(27,3)+1,384);assert.equal(p.frameCount,8);}});
+test('one-shot and sustained timelines advance actual frames',()=>{assert.equal(illustratedFrame(0,800),0);assert.equal(illustratedFrame(400,800),4);assert.equal(illustratedFrame(800,800),7);assert.equal(illustratedFrame(1000,3000,true),5);assert.equal(illustratedFrame(2900,3000,true),7);});
+test('partial illustrated sheets are rejected',()=>{const scene={textures:{exists:()=>true,get:()=>({has:i=>i!==5})}};assert.equal(hasIllustratedVFX(scene,'warrior_skill_1'),false);assert.equal(hasIllustratedVFX(scene,'not_a_skill'),false);});
