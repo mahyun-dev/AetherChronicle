@@ -348,13 +348,16 @@ export class RangedSkill extends Skill {
     );
 
     // 빛나는 테두리들도 함께 이동
-    projectileGlow1.body = projectile.body;
-    projectileGlow2.body = projectile.body;
+    projectile.update=()=>{
+      if(projectileGlow1.scene)projectileGlow1.setPosition(projectile.x,projectile.y);
+      if(projectileGlow2.scene)projectileGlow2.setPosition(projectile.x,projectile.y);
+    };
 
     const totalDamage = Math.floor(caster.stats.attack * this.damageMultiplier + this.damage);
     projectile.damage = totalDamage;
     projectile.owner = caster;
     projectile.isSkillProjectile = true;
+    if(scene.skillCastVFX?.attachSkillProjectile(projectile,this.id,angle))this.hasFlightVisual=true;
     projectile.knockbackPower = this.knockbackPower;
 
     // 독 효과 설정 (강화)
@@ -437,6 +440,10 @@ export class RangedSkill extends Skill {
       projectile.stunDuration = this.stunDuration;
     }
 
+    projectile.once('destroy',()=>{
+      trailTimer.remove(false);
+      for(const obj of [projectileGlow1,projectileGlow2])if(obj.scene)obj.destroy();
+    });
     // 일정 거리 후 제거 - 초화려한 사라짐 효과
     scene.time.delayedCall(this.range / speed * 1000, () => {
       if (projectile && projectile.active) {
@@ -1536,7 +1543,7 @@ export class AOESkill extends Skill {
       }
 
       // 분신 본체 (더 화려하게)
-      const clone = scene.add.circle(cloneX, cloneY, 22, rogueColors[1], 0.7);
+      const clone = legacyVisual(scene,this.id,'circle',cloneX, cloneY, 22, rogueColors[1], 0.7);
       clone.setDepth(96);
 
       // 분신 주변 빛 효과

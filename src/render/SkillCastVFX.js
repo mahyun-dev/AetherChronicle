@@ -3,7 +3,10 @@ import { VFX_ATLASES } from './VFXAtlases.js';
 import { hasSkillAtlas } from './LegacySkillVisuals.js';
 import { FRAME_VFX,frameAt,hasFrameVFX,ILLUSTRATED_VFX,hasIllustratedVFX,illustratedFrame } from './FrameVFX.js';
 
+import { FLIGHT_SKILLS,flightFrame } from './SkillFlightVisuals.js';
+
 const CAPACITY = 24;
+const FLIGHT_CAPACITY=64;
 const TAU = Math.PI * 2;
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
 
@@ -15,6 +18,7 @@ export class SkillCastVFX {
       active:false, age:0, duration:1, x:0,y:0,angle:0, radius:0,
       mode:'',color:0,highlight:0,count:0, atlas:null, image:null, kind:'skill', follow:null, motif:null, size:0
     }));
+    this.flights=Array.from({length:FLIGHT_CAPACITY},()=>({target:null,image:scene.add.image(0,0,'__DEFAULT').setVisible(false).setDepth(179),profile:null,age:0,onDestroy:null}));
     this.g = scene.add.graphics().setDepth(19);
     this.g.setVisible(false);
     for (const e of this.pool) {
@@ -53,6 +57,40 @@ export class SkillCastVFX {
     projectile.setVisible(false);
     return true;
   }
+  attachSkillProjectile(projectile,id,angle){
+    const profile=FLIGHT_SKILLS[id];
+    if(!profile||!projectile?.active||!hasIllustratedVFX(this.scene,id))return false;
+    const entry=this.flights.find(e=>!e.target);
+    if(!entry)return false; // preserve readable original projectile if pool is exhausted
+    entry.target=projectile;entry.profile=profile;entry.age=0;
+    entry.image.setTexture('vfx6_'+id,profile.first).setOrigin(profile.originX,.5)
+      .setDisplaySize(profile.size,profile.size).setRotation(Number.isFinite(angle)?angle:0)
+      .setPosition(projectile.x,projectile.y).setAlpha(1).setVisible(true);
+    projectile.setVisible(false);
+    entry.onDestroy=()=>this.releaseFlight(entry,false);
+    projectile.once('destroy',entry.onDestroy);
+    return true;
+  }
+
+  releaseFlight(entry,restore=true){
+    const target=entry.target;
+    if(target&&entry.onDestroy)target.off('destroy',entry.onDestroy);
+    if(restore&&target?.scene&&target.active)target.setVisible(true);
+    entry.target=null;entry.profile=null;entry.onDestroy=null;
+    entry.image.setVisible(false);
+  }
+
+  updateFlights(delta){
+    for(const entry of this.flights){
+      const target=entry.target;if(!target)continue;
+      if(!target.scene||!target.active){this.releaseFlight(entry,false);continue;}
+      entry.age+=clamp(Number.isFinite(delta)?delta:0,0,100);
+      entry.image.setPosition(target.x,target.y);
+      const frame=flightFrame(entry.age,entry.profile);
+      if(Number(entry.image.frame.name)!==frame)entry.image.setFrame(frame);
+    }
+  }
+
   play(id,x,y,angle=0,caster=null) {
     const p=CAST_PROFILES[id];
     if(!p||!this.scene||!Number.isFinite(x)||!Number.isFinite(y))return;
@@ -73,12 +111,14 @@ export class SkillCastVFX {
   }
 
   clear() {
+    for(const e of this.flights)this.releaseFlight(e);
     for(const e of this.pool)this.release(e);
     if(this.g?.scene)this.g.clear().setVisible(false);
   }
 
   update(delta) {
     if(!this.g?.scene)return;
+    this.updateFlights(delta);
     const g=this.g;g.clear();let visible=false;
     for(const e of this.pool){
       if(!e.active)continue;
@@ -174,6 +214,8 @@ export class SkillCastVFX {
     if(!this.scene)return;
     this.scene.events.off('shutdown',this.destroy,this);
     this.clear();
+    for(const e of this.flights)e.image.destroy();
+    this.flights.length=0;
     for(const e of this.pool){if(e.image?.scene)e.image.destroy();e.image=null;}
     if(this.g?.scene)this.g.destroy();
     this.g=null;this.scene=null;

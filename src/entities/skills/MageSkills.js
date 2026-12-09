@@ -77,6 +77,7 @@ export class RangedSkill extends Skill {
     projectile.damage = totalDamage;
     projectile.owner = caster;
     projectile.isSkillProjectile = true;
+    if(scene.skillCastVFX?.attachSkillProjectile(projectile,this.id,angle))this.hasFlightVisual=true;
     projectile.knockbackPower = this.knockbackPower;
 
     // 고퀄리티 마력탄 파티클 트레일
@@ -144,6 +145,13 @@ export class RangedSkill extends Skill {
       projectile.poisonDuration = this.poisonDuration;
     }
 
+    projectile.once('destroy',()=>{
+      trailTimer.remove(false);
+      for(const obj of [projectileGlow1,projectileGlow2,core]){
+        scene.tweens.killTweensOf(obj);
+        if(obj.scene)obj.destroy();
+      }
+    });
     // 일정 거리 후 제거 - 화려한 사라짐 효과
     scene.time.delayedCall(this.range / speed * 1000, () => {
       if (projectile && projectile.active) {

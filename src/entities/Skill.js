@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { settleCast } from '../render/CastFeedback.js';
+import { isFlightOnly } from '../render/SkillFlightVisuals.js';
 
 /**
  * Skill - 스킬 베이스 클래스
@@ -67,8 +68,9 @@ export class Skill {
     const pointer=scene?.input.activePointer;
     const point=target || (pointer && scene.cameras.main.getWorldPoint(pointer.x,pointer.y));
     const angle=point ? Math.atan2(point.y-y,point.x-x) : 0;
+    this.hasFlightVisual=false;
     const success=settleCast(this,caster,point);
-    if(success){const center=this.id==='mage_skill_2'&&point?point:{x,y};scene?.skillCastVFX?.play(this.id,center.x,center.y,angle,caster);}
+    if(success&&!(isFlightOnly(this.id)&&this.hasFlightVisual)){const center=this.id==='mage_skill_2'&&point?point:{x,y};scene?.skillCastVFX?.play(this.id,center.x,center.y,angle,caster);}
     return success;
   }
 

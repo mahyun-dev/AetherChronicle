@@ -313,6 +313,7 @@ export class RangedSkill extends Skill {
     projectile.damage = totalDamage;
     projectile.owner = caster;
     projectile.isSkillProjectile = true;
+    if(scene.skillCastVFX?.attachSkillProjectile(projectile,this.id,angle))this.hasFlightVisual=true;
     projectile.knockbackPower = this.knockbackPower;
 
     // 고퀄리티 화살 트레일 효과
@@ -467,6 +468,7 @@ export class RangedSkill extends Skill {
       });
     }
 
+    projectile.once('destroy',()=>{trailTimer.remove(false);projectile.updateTimer?.remove(false);});
     // 일정 거리 후 제거 - 화려한 사라짐 효과
     scene.time.delayedCall(this.range / speed * 1000, () => {
       if (projectile && projectile.active) {
@@ -528,7 +530,7 @@ export class AOESkill extends Skill {
         const targetY = centerY + Math.sin(angle) * effectRadius;
 
         // 화살 생성 및 발사
-        const arrow = scene.add.sprite(centerX, centerY, 'arrow');
+        const arrow = legacyVisual(scene,this.id,'sprite',centerX, centerY, 'arrow');
         arrow.setDepth(100);
         arrow.setScale(0.8);
         arrow.setRotation(angle);
@@ -669,7 +671,7 @@ export class AOESkill extends Skill {
         const arrowY = centerY + Math.sin(angle) * distance;
 
         // 실제 화살 이미지 사용 + 빛나는 효과
-        const arrow = scene.add.sprite(arrowX, arrowY, 'arrow');
+        const arrow = legacyVisual(scene,this.id,'sprite',arrowX, arrowY, 'arrow');
         arrow.setDepth(100);
         arrow.setScale(0.7); // 약간 더 크게
         arrow.setRotation(angle + Math.PI / 2); // 아래로 향하게
