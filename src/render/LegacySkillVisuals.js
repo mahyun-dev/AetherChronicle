@@ -2,6 +2,7 @@ import { VFX_ATLASES } from './VFXAtlases.js';
 
 /** True only when a complete authored effect is available. */
 export function hasSkillAtlas(scene,id){
+ if(scene?.textures?.exists('vfx5_'+id)&&scene.textures.get('vfx5_'+id).has(15))return true;
  const atlas=VFX_ATLASES[id];
  const key='vfx_'+id;
  return Boolean(atlas&&scene?.textures?.exists(key)&&scene.textures.get(key).has(atlas.frameCount-1));

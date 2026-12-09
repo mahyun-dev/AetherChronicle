@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DataManager } from '../managers/DataManager.js';
 import { VFX_ATLASES } from '../render/VFXAtlases.js';
+import { FRAME_VFX,registerFrameVFX } from '../render/FrameVFX.js';
 import { PROP_KEYS } from '../world/WorldVisualData.js';
 import { ART_CONFIG_KEY, assetMode,BASIC_CLASSES } from '../config/ArtRevision.js';
 import { makeFrontBackdrop,frontPanel,fullFrontArt } from '../ui/FrontTheme.js';
@@ -22,6 +23,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   async create() {
+    registerFrameVFX(this);
     console.log('[PreloadScene] 에셋 로딩 완료');
 
     // 게임 데이터 로딩 대기
@@ -92,6 +94,8 @@ export class PreloadScene extends Phaser.Scene {
     this.load.spritesheet('art4_basic','assets/images/vfx/art_v4/basic_slash.png',{frameWidth:192,frameHeight:192,endFrame:7});
     this.load.spritesheet('art4_motifs','assets/images/vfx/art_v4/skill_motifs.webp',{frameWidth:256,frameHeight:256,endFrame:11});
 
+    // Actual temporal frames, independently rendered into sprite sheets.
+    for(const [id,p] of Object.entries(FRAME_VFX))this.load.svg('vfx5_'+id,p.path);
     // 캐릭터 스프라이트 로드
     this.loadCharacterSprites();
     for(const [id,atlas] of Object.entries(VFX_ATLASES)){

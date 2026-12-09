@@ -11,6 +11,7 @@ import { DroppedItem, Item } from '../entities/Item.js';
 import { Equipment } from '../entities/Equipment.js';
 import { SaveManager } from '../managers/SaveManager.js';
 import { GameConfig } from '../config/GameConfig.js';
+import { resizeTestInventory,applyTestPack } from '../config/TestPack.js';
 import { DataManager } from '../managers/DataManager.js';
 import { FusionUI } from '../ui/FusionUI.js';
 import { FusionSkillUI } from '../ui/FusionSkillUI.js';
@@ -42,7 +43,14 @@ export class GameScene extends Phaser.Scene {
     // 플레이어 생성 (선택된 클래스 사용)
     const selectedClass = this.registry.get('selectedClass') || 'warrior';
     this.player = new Player(this, 1024, this.currentMap==='town'?832:320, selectedClass, Boolean(resume && resume.version === 2));
+    if(GameConfig.TEST_MODE)resizeTestInventory(this.player.inventory);
     if (resume) SaveManager.restore(this, resume);
+    if(GameConfig.TEST_MODE){
+      const missing=applyTestPack(this.player,this.dataManager,Item,Equipment);
+      if(missing.length)console.warn('[QA] Inventory full; ungranted items:',missing);
+      this.events.emit('player:mp_changed',this.player.stats.mp,this.player.stats.maxMp);
+      this.events.emit('player:gold_changed',this.player.gold);
+    }
     this.relocatePlayerIfBlocked();
 
     // 카메라가 플레이어를 따라가도록 설정

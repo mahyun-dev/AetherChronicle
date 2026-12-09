@@ -22,6 +22,7 @@ export class InventoryUI {
     this.slotPadding = 5;
     this.columns = 8;
     this.rows = 6;
+    this.page=0;
   }
 
   /**
@@ -56,6 +57,9 @@ export class InventoryUI {
     
     this.isOpen = false;
     
+    this.hideTooltip();
+    if(this.dragIcon){this.dragIcon.destroy();this.dragIcon=null;}
+    this.draggedItem=null;
     if (this.container) {
       this.container.destroy();
       this.container = null;
@@ -98,6 +102,8 @@ export class InventoryUI {
     const availableWidth = maxPanelWidth - 40;
     const dynamicSlotSize = Math.min(50, Math.floor(availableWidth / (this.columns + 1)));
     
+    const pages=Math.max(1,Math.ceil(this.inventory.maxSlots/(this.rows*this.columns)));
+    this.page=Math.min(pages-1,Math.max(0,this.page));
     const panelWidth = (dynamicSlotSize + this.slotPadding) * this.columns + 40;
     const panelHeight = Math.min((dynamicSlotSize + this.slotPadding) * this.rows + 140, maxPanelHeight);
     const panelX = width / 2;
@@ -138,13 +144,23 @@ export class InventoryUI {
     closeBtn.on('pointerdown', () => this.close());
     this.container.add(closeBtn);
 
+    if(pages>1){
+      const pageY=panelY-panelHeight/2+54;
+      const label=this.scene.add.text(panelX,pageY,(this.page+1)+' / '+pages,{font:'12px Arial',color:'#e6d9b9'}).setOrigin(.5);this.container.add(label);
+      for(const [dir,mark] of [[-1,'◀'],[1,'▶']]){
+        const next=this.page+dir,enabled=next>=0&&next<pages;
+        const btn=this.scene.add.text(panelX+dir*58,pageY,mark,{font:'bold 16px Arial',color:enabled?'#ffe3a0':'#60636c'}).setOrigin(.5);this.container.add(btn);
+        if(enabled)btn.setInteractive({useHandCursor:true}).on('pointerup',()=>{this.close();this.page=next;this.open();});
+      }
+    }
     // 인벤토리 슬롯 생성
     const startX = panelX - (this.columns * (displaySlotSize + this.slotPadding)) / 2 + displaySlotSize / 2;
     const startY = panelY - panelHeight / 2 + 80;
 
     for (let row = 0; row < this.rows; row++) {
       for (let col = 0; col < this.columns; col++) {
-        const slotIndex = row * this.columns + col;
+        const slotIndex = this.page*this.rows*this.columns+row * this.columns + col;
+        if(slotIndex>=this.inventory.maxSlots)continue;
         const x = startX + col * (displaySlotSize + this.slotPadding);
         const y = startY + row * (displaySlotSize + this.slotPadding);
 
