@@ -83,6 +83,7 @@ export class PreloadScene extends Phaser.Scene {
     for(const key of ["button","button_selected","close","close_hover","corner","crystal","divider","edge","hotbar","inset","keycap","menu_button","pedestal","plaque","portrait","slot","slot_hover","surface"])this.load.image('royal_'+key,'assets/images/ui/royal/illustrated/'+key+'.webp');
     this.load.image('royal_crest','assets/images/ui/royal/crest.webp');
     this.load.svg('royal_minimap_ring','assets/images/ui/royal/minimap_ring.svg');
+    for(const key of ["inventory_frame","equipment_frame","equipment_stage","quest_frame","quest_row","quest_row_selected","stats_emblem","forge_anvil","forge_panel","dialogue_frame","map_ring","inventory_slot","inventory_slot_hover"])this.load.image('royal_'+key,'assets/images/ui/royal/v38/'+key+'.webp');
     for(const key of ['forge_link','bar_track','bar_hp','bar_mp','bar_exp'])this.load.svg('royal_'+key,'assets/images/ui/royal/'+key+'.svg');
     for(const key of ['inventory','equipment','skills','quests','stats','enhance'])this.load.image('royal_icon_'+key,'assets/images/ui/royal/icons/'+key+'.webp');
     this.load.svg('pause_control','assets/images/ui/pause_control.svg');

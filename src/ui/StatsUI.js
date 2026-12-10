@@ -17,8 +17,8 @@ export class StatsUI {
     this.y = y || screenHeight * 0.1;
 
     // 화면 크기의 20~25% 범위로 동적 조정
-    this.width=480;
-    this.height=565;
+    this.width=560;
+    this.height=600;
 
     // UI 컨테이너
     this.container = scene.add.container(this.x, this.y);
@@ -55,6 +55,9 @@ export class StatsUI {
     closeBtn.on('pointerup',()=>this.hide());
 
 
+    part(this.scene,this.container,'inset',this.width/4,326,this.width/2-28,488);
+    part(this.scene,this.container,'inset',this.width*3/4,326,this.width/2-28,488);
+    part(this.scene,this.container,'stats_emblem',38,32,52,52);
     // 스탯 표시 영역
     this.createStatsDisplay();
   }
@@ -63,10 +66,10 @@ export class StatsUI {
    * 스탯 표시 생성
    */
   createStatsDisplay() {
-    const startY = 60;
+    const startY=78;
     const lineHeight = 25;
-    const leftX = 20;
-    const rightX = this.width / 2 + 20;
+    const leftX=30;
+    const rightX=this.width/2+30;
 
     // 기본 스탯
     const basicStats = [
@@ -96,7 +99,7 @@ export class StatsUI {
     const statPointY = startY + 10;
     this.statPointText = this.scene.add.text(leftX, statPointY, '⭐ 스탯 포인트: 0', {
       font: '16px Arial',
-      fill: '#FF6B6B'
+      fill: '#f7d892'
     });
     this.container.add(this.statPointText);
 
@@ -106,7 +109,7 @@ export class StatsUI {
     y += 10;
     basicStats.forEach(stat => {
       const text = this.scene.add.text(leftX, y, `${stat.label}: 0`, {
-        font: '14px Arial',
+        font: '17px Arial',
         fill: '#FFFFFF'
       });
       this.container.add(text);
@@ -123,19 +126,19 @@ export class StatsUI {
       const stat = extendedStats.find(s => s.key === key);
       if (stat) {
         const text = this.scene.add.text(leftX, y, `${stat.label}: 0`, {
-          font: '14px Arial',
+          font: '17px Arial',
           fill: '#FFFFFF'
         });
         this.container.add(text);
         stat.text = text;
         
         // 증가 버튼
-        const button = this.scene.add.text(leftX + 60, y, '+', {
+        const plus=skinRect(this.scene,this.container,leftX+174,y+10,32,24,'button');this.container.add(plus);plus.setInteractive({useHandCursor:true}).on('pointerup',()=>this.increaseStat(stat.key));
+        const button = this.scene.add.text(leftX + 168, y-1, '+', {
           font: 'bold 14px Arial',
           fill: '#00FF00'
         });
-        button.setInteractive({ useHandCursor: true });
-        button.on('pointerdown', () => this.increaseStat(stat.key));
+        // The button image owns the hit area.
         button.on('pointerover', () => button.setColor('#FFFF00'));
         button.on('pointerout', () => button.setColor('#00FF00'));
         this.container.add(button);
@@ -163,7 +166,7 @@ export class StatsUI {
     let bonusY = startY + lineHeight * 4 - 50;
     [...basicStats, ...extendedStats].forEach(stat => {
       const text = this.scene.add.text(rightX, bonusY, `${stat.label}: 0`, {
-        font: '15px Arial',
+        font: '16px Arial',
         fill: '#91eab0'
       });
       this.container.add(text);
@@ -198,7 +201,7 @@ export class StatsUI {
 
     // 기본 스탯
     this.basicStats.forEach(stat => {
-      let value = this.player.stats[stat.key] || 0;
+      let value = stat.key==='level'?this.player.level:stat.key==='exp'?this.player.exp:(this.player.stats[stat.key]||0);
       if (stat.maxKey) {
         const maxValue = this.player.stats[stat.maxKey] || 0;
         value = `${value} / ${maxValue}`;

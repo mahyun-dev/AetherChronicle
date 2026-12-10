@@ -49,7 +49,7 @@ export class EquipmentUI {
    */
   createUI() {
     // 배경
-    const bg=panelSkin(this.scene,this.container,0,0,this.width,this.height,0);
+    const bg=panelSkin(this.scene,this.container,0,0,this.width,this.height,0,true,'equipment_frame');
     bg.setInteractive({useHandCursor:true});
     this.setupMenuDrag(bg);
     // 제목 - 폰트 크기 동적 조정
@@ -61,7 +61,7 @@ export class EquipmentUI {
     title.setOrigin(0.5, 0);
     this.container.add(title);
     
-    part(this.scene,this.container,'pedestal',270,211,218,275);
+    part(this.scene,this.container,'equipment_stage',270,216,240,290);
     this.preview=new EquipmentPreview(this.scene,this.container,this.player,270,222);
     const label=this.scene.add.text(270,77,this.player.getClassName(),{font:'bold 20px Arial',color:'#f5dba5'}).setOrigin(.5);this.container.add(label);
     const divider=this.scene.add.rectangle(this.width/2,422,this.width-24,1,0x78668e);
@@ -99,7 +99,7 @@ export class EquipmentUI {
    */
   createSlot(slotKey, pos) {
     // 슬롯 배경
-    const slot = skinRect(this.scene,this.container,pos.x,pos.y,66,66);
+    const slot = skinRect(this.scene,this.container,pos.x,pos.y,66,66,'inventory_slot');
     slot.setStrokeStyle(2, 0x586681);
     slot.setInteractive({ useHandCursor: true });
     this.container.add(slot);

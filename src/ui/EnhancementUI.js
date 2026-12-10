@@ -72,7 +72,7 @@ export class EnhancementUI {
     }, 30, 30);
     this.container.add(closeBtn);
 
-    this.container.add(this.scene.add.image(0,-height/2+120,'royal_forge_link').setDisplaySize(85,39));
+    this.container.add(this.scene.add.image(0,-height/2+120,'royal_forge_anvil').setDisplaySize(120,74));
     this.container.add(this.scene.add.image(-width/2+34,-height/2+34,'royal_icon_enhance').setDisplaySize(45,45));
     // 장비 슬롯 생성
     this.createEquipmentSlot(-width / 4, -height / 2 + 120);
@@ -83,6 +83,8 @@ export class EnhancementUI {
     // 강화 정보 영역
     this.createInfoPanel(0, height);
 
+    part(this.scene,this.container,'divider',0,height/2-130,width-70,14);
+    this.container.add(this.scene.add.text(0,height/2-94,'장비와 강화석을 선택한 뒤 강화 시도',{font:'15px Arial',color:'#c7b58e'}).setOrigin(.5));
     // 강화 버튼
     this.enhanceButton = this.createButton(0, height / 2 - 40, '🔨 강화 시도', () => {
       this.attemptEnhance();
@@ -95,7 +97,7 @@ export class EnhancementUI {
   }
 
   createEquipmentSlot(x, y) {
-    const slotSize = 80;
+    const slotSize=94;
 
     // 슬롯 배경
     const slotBg = skinRect(this.scene,this.container,x,y,slotSize,slotSize);
@@ -125,8 +127,8 @@ export class EnhancementUI {
 
     // 안내 텍스트
     const guideText = this.scene.add.text(x, y, '클릭하여\n장비 선택', {
-      font: '12px Arial',
-      fill: '#888888',
+      font: '15px Arial',
+      fill: '#d5c8ad',
       align: 'center'
     });
     guideText.setOrigin(0.5);
@@ -171,8 +173,8 @@ export class EnhancementUI {
 
     // 안내 텍스트
     const guideText = this.scene.add.text(x, y, '클릭하여\n강화석 선택', {
-      font: '12px Arial',
-      fill: '#888888',
+      font: '15px Arial',
+      fill: '#d5c8ad',
       align: 'center'
     });
     guideText.setOrigin(0.5);
@@ -203,14 +205,14 @@ export class EnhancementUI {
     const panelHeight=210;
 
     // 정보 패널 배경
-    const infoBg = skinRect(this.scene,this.container,0,-uiHeight/2+320,panelWidth,panelHeight,'inset');
+    const infoBg = skinRect(this.scene,this.container,0,-uiHeight/2+320,panelWidth,panelHeight,'forge_panel');
     infoBg.setStrokeStyle(2, 0x273753);
     this.container.add(infoBg);
 
     // 정보 텍스트
-    this.infoText = this.scene.add.text(0,-uiHeight/2+225,'', {
-      font: '14px Arial',
-      fill: '#FFFFFF',
+    this.infoText = this.scene.add.text(0,-uiHeight/2+243,'', {
+      font: '18px Arial',
+      fill: '#f0e4ce',
       align: 'center',
       wordWrap: { width: panelWidth - 40 }
     });

@@ -385,7 +385,8 @@ export class UIScene extends Phaser.Scene {
    * 원형 미니맵 생성
    */
   createMinimap(x, y) {
-    const radius = 80;
+    const radius=72;
+    this.add.image(x,y+7,'royal_map_ring').setDisplaySize(196,196);
     
     // 원형 마스크 생성
     const maskShape = this.make.graphics();
@@ -417,12 +418,12 @@ export class UIScene extends Phaser.Scene {
     this.minimapPortals = [];
     
     // 미니맵 텍스트 (현재 맵 이름 표시)
-    this.minimapText = this.add.text(x, y + radius + 15, '마을', {
+    this.minimapText = this.add.text(x, y + radius + 19, '마을', {
       font: 'bold 12px Arial',
       fill: '#FFD700'
     }).setOrigin(0.5);
     
-    this.add.image(x,y,'royal_minimap_ring').setDisplaySize(194,194);
+    // Illustrated map frame is behind the live, masked map.
     console.log('[UIScene] 원형 미니맵 생성 완료');
   }
 

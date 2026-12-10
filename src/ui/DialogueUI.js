@@ -27,7 +27,7 @@ export default class DialogueUI extends Phaser.GameObjects.Container{
   const blocker=s.add.rectangle(cam.width/2,cam.height/2,cam.width,cam.height,0x050915,.64).setInteractive();this.add(blocker);
   const scale=Math.min(1,Math.max(1,cam.width-20)/w,Math.max(1,cam.height-24)/h);
   const root=s.add.container(cam.width/2,shop?cam.height/2:cam.height-h*scale/2-12).setScale(scale);this.add(root);
-  panelSkin(s,root,0,0,w,h).setInteractive();
+  panelSkin(s,root,0,0,w,h,.5,true,shop?'inventory_frame':'dialogue_frame').setInteractive();
   this.label(root,0,-h/2+26,this.currentNPC?.name||'대화',23);
   closeSkin(s,root,w/2-30,-h/2+26,36).setInteractive({useHandCursor:true}).on('pointerup',()=>this.closeDialogue());
   if(!shop){

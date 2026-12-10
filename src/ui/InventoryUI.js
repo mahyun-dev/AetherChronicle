@@ -111,7 +111,7 @@ export class InventoryUI {
     // 슬롯 사이즈 임시 저장
     const displaySlotSize = dynamicSlotSize;
 
-    const panel=panelSkin(this.scene,this.container,panelX,panelY,panelWidth,panelHeight);
+    const panel=panelSkin(this.scene,this.container,panelX,panelY,panelWidth,panelHeight,.5,true,'inventory_frame');
     panel.setInteractive({useHandCursor:true});
     this.quickSlotButtons=[];
 
@@ -144,6 +144,8 @@ export class InventoryUI {
         if(enabled)btn.setInteractive({useHandCursor:true}).on('pointerup',()=>{this.close();this.page=next;this.open();});
       }
     }
+    const used=this.inventory.slots.filter(Boolean).length;
+    const capacity=this.capacityText=this.scene.add.text(panelX-panelWidth/2+24,panelY-panelHeight/2+54,used+' / '+this.inventory.maxSlots+' 칸',{font:'13px Arial',color:'#d5c39c'}).setOrigin(0,.5);this.container.add(capacity);
     // 인벤토리 슬롯 생성
     const startX = panelX - (this.columns * (displaySlotSize + this.slotPadding)) / 2 + displaySlotSize / 2;
     const startY = panelY - panelHeight / 2 + 76 + displaySlotSize/2;
@@ -164,9 +166,9 @@ export class InventoryUI {
     this.createQuickSlots(panelX,panelY+panelHeight/2-43);
 
     // 정보 텍스트
-    const infoText = this.scene.add.text(panelX, panelY + panelHeight / 2 - 15, '우클릭: 사용 | Shift+클릭: 강화 | 드래그: 퀵슬롯 설정', {
-      font: '12px Arial',
-      fill: '#CCCCCC'
+    const infoText = this.scene.add.text(panelX, panelY + panelHeight / 2 - 26, '우클릭: 사용 | Shift+클릭: 강화 | 드래그: 퀵슬롯 설정', {
+      font: '13px Arial',
+      fill: '#e0cfae'
     });
     infoText.setOrigin(0.5);
     this.container.add(infoText);
@@ -177,7 +179,7 @@ export class InventoryUI {
    */
   createSlot(x, y, slotIndex, displaySlotSize = this.slotSize) {
     // 슬롯 배경
-    const slotBg = skinRect(this.scene,this.container,x,y,displaySlotSize,displaySlotSize);
+    const slotBg = skinRect(this.scene,this.container,x,y,displaySlotSize,displaySlotSize,'inventory_slot');
     slotBg.setStrokeStyle(1, 0x65738d);
     slotBg.setInteractive({ 
       useHandCursor: true,
@@ -316,6 +318,7 @@ export class InventoryUI {
    * 슬롯 업데이트
    */
   updateSlot(slotData) {
+    if(this.capacityText?.scene)this.capacityText.setText(this.inventory.slots.filter(Boolean).length+' / '+this.inventory.maxSlots+' 칸');
     const item = this.inventory.slots[slotData.index];
 
     // 기존 아이콘/텍스트 제거
@@ -506,7 +509,7 @@ export class InventoryUI {
    */
   createQuickSlot(x, y, quickSlotIndex) {
     // 퀵슬롯 배경
-    const slotBg = skinRect(this.scene,this.container,x,y,40,40);
+    const slotBg = skinRect(this.scene,this.container,x,y,40,40,'inventory_slot');
     slotBg.setStrokeStyle(2, 0xd9b77a);
     this.container.add(slotBg);
 

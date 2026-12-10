@@ -3,10 +3,12 @@ export const ROYAL_PARTS=['corner','edge','surface','button','slot','plaque','cl
 export function part(scene,parent,key,x,y,w,h){
  const img=scene.add.image(x,y,'royal_'+key).setDisplaySize(w,h);parent.add(img);return img;
 }
-export function panelSkin(scene,parent,x,y,w,h,origin=.5,decorated=true){
+export function panelSkin(scene,parent,x,y,w,h,origin=.5,decorated=true,variant=null){
  const cx=x+(.5-origin)*w,cy=y+(.5-origin)*h,l=cx-w/2,t=cy-h/2,r=l+w,b=t+h;
  const art=scene.textures.exists('royal_surface');
- if(art){
+ if(variant&&scene.textures.exists('royal_'+variant)){
+  part(scene,parent,variant,cx,cy,w,h);
+ }else if(art){
   part(scene,parent,'surface',cx,cy,w,h);
   const k=Math.min(62,w*.14,h*.14),e=Math.min(13,k*.24);
   for(const [px,py,ww,hh,angle] of [[cx,t+e/2,w-2*k,e,180],[cx,b-e/2,w-2*k,e,0],[l+e/2,cy,h-2*k,e,90],[r-e/2,cy,h-2*k,e,-90]])part(scene,parent,'edge',px,py,ww,hh).setAngle(angle);
@@ -24,7 +26,7 @@ export function skinRect(scene,parent,x,y,w,h,key='slot'){
  hit.royalArt=art;hit.royalState=false;
  hit.setRoyalState=(selected=false,hover=false)=>{
   hit.royalState=selected;
-  const variant=key==='button'?'button_selected':key==='slot'?'slot_hover':null;
+  const variant=({button:'button_selected',slot:'slot_hover',inventory_slot:'inventory_slot_hover',quest_row:'quest_row_selected'})[key];
   const texture='royal_'+((selected||hover)&&variant&&scene.textures.exists('royal_'+variant)?variant:key);
   if(art.texture.key!==texture)art.setTexture(texture).setDisplaySize(w,h);
  };

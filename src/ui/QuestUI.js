@@ -40,11 +40,11 @@ export class QuestUI extends Phaser.GameObjects.Container {
       this.setScale(scale).setPosition(cam.width/2-centerX*scale,cam.height/2-centerY*scale);
     };
     this.scene.scale.on('resize',resize);this.once('destroy',()=>this.scene?.scale.off('resize',resize));resize();
-    const listWidth = uiWidth * 0.38; // 너비 증가
-    const detailWidth = uiWidth * 0.58; // 너비 증가
+    const listWidth = uiWidth * 0.35; // 너비 증가
+    const detailWidth = uiWidth * 0.60; // 너비 증가
     
     // 배경
-    this.bg=panelSkin(this.scene,this,centerX,centerY,uiWidth,uiHeight);this.bg.setInteractive();
+    this.bg=panelSkin(this.scene,this,centerX,centerY,uiWidth,uiHeight,.5,true,'quest_frame');this.bg.setInteractive();
     
     // 제목
     const titleFontSize = Math.max(18, Math.min(24, screenWidth / 60));
@@ -61,14 +61,14 @@ export class QuestUI extends Phaser.GameObjects.Container {
     this.createTabs(centerX, centerY, uiWidth, uiHeight);
     
     // 퀘스트 리스트 영역
-    const listX = centerX-uiWidth/2+listWidth/2+16; // 오른쪽으로 이동
+    const listX = centerX-uiWidth/2+listWidth/2+24; // 오른쪽으로 이동
     const listY = centerY + 35; // 탭 아래에 적절한 간격으로 배치
     const listHeight = uiHeight * 0.72; // 높이 증가
     this.questListBg = skinRect(this.scene,this,listX,listY,listWidth,listHeight,'inset');
     this.add(this.questListBg);
     
     // 퀘스트 상세 영역
-    const detailX = centerX+uiWidth/2-detailWidth/2-16; // 오른쪽으로 이동
+    const detailX = centerX+uiWidth/2-detailWidth/2-24; // 오른쪽으로 이동
     this.questDetailBg = skinRect(this.scene,this,detailX,listY,detailWidth-10,listHeight,'inset');
     this.add(this.questDetailBg);
     
@@ -77,14 +77,14 @@ export class QuestUI extends Phaser.GameObjects.Container {
     this.createQuestList(listX, centerY, uiWidth, uiHeight);
     
     // 퀘스트 상세 텍스트
-    const detailFontSize = Math.max(12, Math.min(16, detailWidth / 25));
-    this.questDetailText = this.scene.add.text(detailX, centerY - uiHeight / 2 + 150, '', {
+    const detailFontSize=18;
+    this.questDetailText = this.scene.add.text(detailX-detailWidth/2+28, centerY - uiHeight / 2 + 166, '', {
       font: `${detailFontSize}px Arial`,
       fill: '#FFFFFF',
       align: 'left',
-      wordWrap: { width: detailWidth - 40 }
+      wordWrap: { width: detailWidth - 60 }, lineSpacing:4
     });
-    this.questDetailText.setOrigin(0.5, 0);
+    this.questDetailText.setOrigin(0, 0);
     this.add(this.questDetailText);
     
     // 버튼 영역
@@ -194,8 +194,8 @@ export class QuestUI extends Phaser.GameObjects.Container {
   createQuestList(listX, centerY, uiWidth, uiHeight) {
     const listHeight = uiHeight * 0.72; // 실제 배경 높이와 맞춤
     const startY = centerY - listHeight / 2 + 30; // 리스트 시작 위치
-    const itemHeight = 50; // 항목 높이 증가
-    const maxItems = Math.floor((listHeight - 20) / itemHeight);
+    const itemHeight = 62; // 항목 높이 증가
+    const maxItems = Math.max(1,Math.floor((listHeight-52)/itemHeight));
     
     for (let i = 0; i < maxItems; i++) {
       const itemY = startY + i * itemHeight;
@@ -203,31 +203,31 @@ export class QuestUI extends Phaser.GameObjects.Container {
       // 리스트 아이템 너비를 동적으로 계산
       const listWidth = uiWidth * 0.38; // 실제 배경 너비와 맞춤
       const itemYOffset = 35; // 세트 전체를 더 아래로 이동
-      const bg = this.scene.add.rectangle(listX,itemY+itemYOffset,listWidth-24,itemHeight-6,0x202d49).setStrokeStyle(1,0x8d7955);
+      const bg=skinRect(this.scene,this,listX,itemY+itemYOffset+8,listWidth-36,itemHeight-8,'quest_row');
       bg.setInteractive({ useHandCursor: true });
       
       // 폰트 크기 동적 조정
-      const itemFontSize = Math.max(10, Math.min(15, listWidth / 22));
-      const nameText = this.scene.add.text(listX - listWidth / 2 + 15, itemY - 6 + itemYOffset, '', {
+      const itemFontSize=17;
+      const nameText = this.scene.add.text(listX-listWidth/2+30, itemY - 6 + itemYOffset, '', {
         font: `bold ${itemFontSize}px Arial`,
         fill: '#FFFFFF'
       });
       nameText.setOrigin(0, 0.5);
       
-      const infoFontSize = Math.max(8, Math.min(11, listWidth / 28));
-      const infoText = this.scene.add.text(listX - listWidth / 2 + 15, itemY + 6 + itemYOffset, '', {
+      const infoFontSize=13;
+      const infoText = this.scene.add.text(listX-listWidth/2+30, itemY+17+itemYOffset, '', {
         font: `${infoFontSize}px Arial`,
         fill: '#AAAAAA'
       });
       infoText.setOrigin(0, 0.5);
       
       bg.on('pointerover', () => {
-        bg.setFillStyle(0x444444);
+        bg.setRoyalState(this.selectedQuestIndex===i,true);
       });
       
       bg.on('pointerout', () => {
         if (this.selectedQuestIndex !== i) {
-          bg.setFillStyle(0x333333);
+          bg.setRoyalState(false);
         }
       });
       
@@ -289,7 +289,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     });
     
     // 퀘스트 진행도
-    this.scene.events.on('quest:progress', (quest, objective) => {
+    listen('quest:progress', (quest, objective) => {
       console.log('[QuestUI] 퀘스트 진행:', quest.name, objective);
       if (this.isOpen) {
         this.updateQuestList();
@@ -298,14 +298,14 @@ export class QuestUI extends Phaser.GameObjects.Container {
     });
     
     // 퀘스트 완료
-    this.scene.events.on('quest:completed', (quest) => {
+    listen('quest:completed', (quest) => {
       console.log('[QuestUI] 퀘스트 완료:', quest.name);
       this.updateQuestList();
       this.showNotification(`퀘스트 완료: ${quest.name}`, 0xFFD700);
     });
     
     // 퀘스트 해금
-    this.scene.events.on('quest:unlocked', (quests) => {
+    listen('quest:unlocked', (quests) => {
       console.log('[QuestUI] 새 퀘스트 해금:', quests.length);
       this.updateQuestList();
     });
@@ -369,9 +369,9 @@ export class QuestUI extends Phaser.GameObjects.Container {
         item.quest = quest;
         
         item.nameText.setText(quest.name);
-        item.infoText.setText(`Lv.${quest.level} | ${quest.type}`);
+        item.infoText.setText(`Lv.${quest.level} · ${{hunt:'사냥',collect:'수집',talk:'대화'}[quest.type]||quest.type}`);
         
-        item.bg.setVisible(true);
+        item.bg.setVisible(true);item.bg.royalArt.setVisible(true);item.bg.setRoyalState(false);
         item.nameText.setVisible(true);
         item.infoText.setVisible(true);
         
@@ -383,7 +383,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
         }
       } else {
         item.quest = null;
-        item.bg.setVisible(false);
+        item.bg.setVisible(false);item.bg.royalArt.setVisible(false);
         item.nameText.setVisible(false);
         item.infoText.setVisible(false);
       }
@@ -413,7 +413,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     this.selectedQuest = this.questItems[index].quest;
     
     if (this.selectedQuest) {
-      this.questItems[index].bg.setFillStyle(0x555555);
+      this.questItems[index].bg.setRoyalState(true);
       this.updateQuestDetail();
     }
   }
@@ -432,7 +432,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     
     const quest = this.selectedQuest;
     let text = `${quest.name}\n`;
-    text += `레벨: ${quest.level} | 유형: ${quest.type}\n`;
+    text += `권장 레벨 ${quest.level} · ${{hunt:'사냥',collect:'수집',talk:'대화'}[quest.type]||quest.type}\n`;
     text += `의뢰인: ${quest.giver}\n\n`;
     text += `${quest.description}\n\n`;
     
