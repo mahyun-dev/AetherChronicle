@@ -140,13 +140,13 @@ export class QuestUI extends Phaser.GameObjects.Container {
       
       bg.on('pointerover', () => {
         if (this.currentTab !== tab.key) {
-          bg.setFillStyle(0x555555);
+          bg.setRoyalState(false,true);
         }
       });
       
       bg.on('pointerout', () => {
         if (this.currentTab !== tab.key) {
-          bg.setFillStyle(0x444444);
+          bg.setRoyalState(false,false);
         }
       });
       
@@ -179,10 +179,10 @@ export class QuestUI extends Phaser.GameObjects.Container {
   updateTabStyle() {
     this.tabButtons.forEach(tab => {
       if (tab.key === this.currentTab) {
-        tab.bg.setFillStyle(0xe8bc72,.22);
+        tab.bg.setRoyalState(true);
         tab.text.setColor('#ffe9b4');
       } else {
-        tab.bg.setFillStyle(0x111a30,0);
+        tab.bg.setRoyalState(false);
         tab.text.setColor('#FFFFFF');
       }
     });

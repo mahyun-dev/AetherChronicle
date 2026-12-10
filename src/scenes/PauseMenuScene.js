@@ -55,7 +55,8 @@ export class PauseMenuScene extends Phaser.Scene{
   parent.add(bg);this.text(parent,x,y,label,font,enabled?'#f4dfb7':'#888e99');
   if(!enabled){bg.setAlpha(.45);return;}
   const hit=this.add.zone(x,y,w,h).setInteractive({useHandCursor:true});parent.add(hit);
-  hit.on('pointerover',()=>bg.setAlpha(.78));hit.on('pointerout',()=>bg.setAlpha(1));
+  hit.on('pointerover',()=>{if(bg.setTexture&&this.textures.exists('royal_button_selected'))bg.setTexture('royal_button_selected').setDisplaySize(w,h);else bg.setAlpha(.78);});
+  hit.on('pointerout',()=>{if(bg.setTexture)bg.setTexture('royal_button').setDisplaySize(w,h);bg.setAlpha(1);});
   hit.on('pointerup',(_p,_x,_y,e)=>{e.stopPropagation();callback();});
  }
  line(y){const g=this.add.graphics();g.lineStyle(1,0xc4a16a,.28).lineBetween(422,y,1009,y);this.content.add(g);}

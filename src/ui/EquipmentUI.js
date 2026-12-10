@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
 import { EquipmentSlot } from '../entities/Equipment.js';
+import {EquipmentPreview} from './EquipmentPreview.js';
 
 /**
  * EquipmentUI - 장비 창 UI
@@ -60,10 +61,8 @@ export class EquipmentUI {
     title.setOrigin(0.5, 0);
     this.container.add(title);
     
-    part(this.scene,this.container,'pedestal',270,280,205,97);
-    if(this.player.texture?.key&&this.scene.textures.exists(this.player.texture.key)){
-      this.preview=this.scene.add.image(270,222,this.player.texture.key,this.player.frame?.name).setDisplaySize(202,168);this.container.add(this.preview);
-    }
+    part(this.scene,this.container,'pedestal',270,211,218,275);
+    this.preview=new EquipmentPreview(this.scene,this.container,this.player,270,222);
     const label=this.scene.add.text(270,77,this.player.getClassName(),{font:'bold 20px Arial',color:'#f5dba5'}).setOrigin(.5);this.container.add(label);
     const divider=this.scene.add.rectangle(this.width/2,422,this.width-24,1,0x78668e);
     this.container.add(divider);
@@ -180,7 +179,7 @@ export class EquipmentUI {
    * 슬롯 업데이트
    */
   updateSlots() {
-    if(this.preview&&this.player.texture?.key&&this.scene.textures.exists(this.player.texture.key))this.preview.setTexture(this.player.texture.key,this.player.frame?.name).setDisplaySize(202,168);
+    this.preview?.refresh();
     Object.keys(this.slotPositions).forEach(slotKey => {
       const equipment = this.player.equipment.getEquipment(slotKey);
       const text = this.slotTexts[slotKey];
@@ -291,7 +290,8 @@ export class EquipmentUI {
     const lines = tooltipText.split('\n');
     const maxWidth = 250;
     
-    const tooltip = this.scene.add.container(this.x + this.width + 10, this.y);
+    const bounds=this.container.getBounds();
+    const tooltip = this.scene.add.container(bounds.right+10,bounds.top);
     
     // 배경
     const bg = this.scene.add.rectangle(0, 0, maxWidth, lines.length * 18 + 20, 0x1a1a2e, 0.95);
