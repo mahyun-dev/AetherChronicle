@@ -201,7 +201,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
       const itemY = startY + i * itemHeight;
       
       // 리스트 아이템 너비를 동적으로 계산
-      const listWidth = uiWidth * 0.38; // 실제 배경 너비와 맞춤
+      const listWidth = uiWidth * 0.35; // 실제 배경 너비와 맞춤
       const itemYOffset = 35; // 세트 전체를 더 아래로 이동
       const bg=skinRect(this.scene,this,listX,itemY+itemYOffset+8,listWidth-36,itemHeight-8,'quest_row');
       bg.setInteractive({ useHandCursor: true });

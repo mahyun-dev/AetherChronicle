@@ -385,7 +385,7 @@ export class UIScene extends Phaser.Scene {
    * 원형 미니맵 생성
    */
   createMinimap(x, y) {
-    const radius=72;
+    const radius=80;
     this.add.image(x,y+7,'royal_map_ring').setDisplaySize(196,196);
     
     // 원형 마스크 생성
