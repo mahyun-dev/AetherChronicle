@@ -1,3 +1,4 @@
+import {panelSkin,skinRect,closeSkin,part} from './ChronicleTheme.js';
 import Phaser from 'phaser';
 
 /**
@@ -36,12 +37,10 @@ export class FusionSkillUI {
     this.container.setVisible(false);
 
     // 배경
-    const bg = this.scene.add.rectangle(0, 0, 600, 400, 0x1a1a2e, 0.95);
-    bg.setStrokeStyle(3, 0xFFD700);
-    this.container.add(bg);
+    const bg=panelSkin(this.scene,this.container,0,0,600,400);bg.setInteractive();
 
     // 제목
-    const title = this.scene.add.text(0, -170, '⚔️ 스킬 관리', {
+    const title = this.scene.add.text(0, -170, '스킬 관리', {
       font: 'bold 24px Arial',
       fill: '#FFD700'
     });
@@ -76,7 +75,7 @@ export class FusionSkillUI {
       const y = -80;
 
       // 슬롯 배경
-      const slotBg = this.scene.add.rectangle(x, y, 150, 120, 0x333333, 0.8);
+      const slotBg = skinRect(this.scene,this.container,x,y,150,120,'inset');
       slotBg.setStrokeStyle(2, 0x666666);
       slotBg.setInteractive({ useHandCursor: true });
       slotBg.on('pointerdown', () => this.showSkillSelector(slotKey));

@@ -1,3 +1,4 @@
+import {panelSkin,skinRect,closeSkin,part} from './ChronicleTheme.js';
 import Phaser from 'phaser';
 import { fuseSkills } from '../entities/FusionLogic.js';
 
@@ -142,12 +143,10 @@ export class FusionUI {
     this.container.setScrollFactor(1);
 
     // 배경
-    const bg = this.scene.add.rectangle(0, 0, 800, 600, 0x1a1a2e, 0.95);
-    bg.setStrokeStyle(3, 0xFFD700);
-    this.container.add(bg);
+    const bg=panelSkin(this.scene,this.container,0,0,800,600);bg.setInteractive();
 
     // 제목
-    const title = this.scene.add.text(0, -270, '🔮 원소 융합', {
+    const title = this.scene.add.text(0, -270, '원소 융합', {
       font: 'bold 28px Arial',
       fill: '#FFD700'
     });
@@ -208,7 +207,7 @@ export class FusionUI {
    */
   createSkillSlot(x, y, label, slotKey) {
     // 슬롯 배경
-    const slotBg = this.scene.add.rectangle(x, y, 180, 200, 0x333333, 0.8);
+    const slotBg = skinRect(this.scene,this.container,x,y,180,200,'inset');
     slotBg.setStrokeStyle(2, 0xFFD700);
     slotBg.setInteractive({ useHandCursor: true });
     slotBg.on('pointerdown', () => this.showSkillSelector(slotKey));
@@ -223,7 +222,7 @@ export class FusionUI {
     this.container.add(slotLabel);
 
     // 아이콘 영역
-    const iconBg = this.scene.add.rectangle(x, y - 30, 80, 80, 0x000000, 0.5);
+    const iconBg = skinRect(this.scene,this.container,x,y-30,80,80);
     this.container.add(iconBg);
 
     // 이름 텍스트
@@ -250,7 +249,7 @@ export class FusionUI {
    */
   createResultArea() {
     // 결과 배경
-    const resultBg = this.scene.add.rectangle(0, 50, 300, 100, 0x222222, 0.8);
+    const resultBg = skinRect(this.scene,this.container,0,50,300,100,'inset');
     resultBg.setStrokeStyle(2, 0xFFD700);
     this.container.add(resultBg);
 
@@ -285,7 +284,7 @@ export class FusionUI {
    * 융합 버튼 생성
    */
   createFuseButton() {
-    this.fuseBtn = this.scene.add.rectangle(0, 200, 150, 50, 0x4CAF50, 0.8);
+    this.fuseBtn = skinRect(this.scene,this.container,0,200,150,50,'button');
     this.fuseBtn.setStrokeStyle(2, 0xFFFFFF);
     this.fuseBtn.setInteractive({ useHandCursor: true });
     this.fuseBtn.on('pointerdown', () => this.attemptFusion());

@@ -1,3 +1,5 @@
+import DialogueUI from '../ui/DialogueUI.js';
+import {NoticeUI} from '../ui/NoticeUI.js';
 import {ClassSkillUI} from '../ui/ClassSkillUI.js';
 import Phaser from 'phaser';
 import {safeRatio} from '../ui/ChronicleLayout.js';
@@ -46,8 +48,14 @@ export class UIScene extends Phaser.Scene {
     const gameScene = this.scene.get('GameScene');
     this.player=null;this.inventoryUI=null;
     this.gameListeners=[];
+    this.dialogueUI=new DialogueUI(this);this.noticeUI=new NoticeUI(this);
     const listen=(event,fn)=>{gameScene.events.on(event,fn);this.gameListeners.push([gameScene.events,event,fn]);};
     this.events.once('shutdown',()=>{for(const [emitter,event,fn] of this.gameListeners)emitter.off(event,fn);this.gameListeners=[];this.inventoryUI?.destroy?.();this.equipmentUI?.destroy?.();this.statsUI?.destroy?.();this.classSkillUI?.destroy();this.player=null;this.inventoryUI=null;});
+    listen('npc:dialogue',data=>this.dialogueUI.showDialogue(data));
+    listen('npc:shop',data=>this.dialogueUI.showShop(data.npc,data.items));
+    listen('npc:quests',()=>this.dialogueUI.showQuests());
+    listen('ui:notice',({message,color})=>this.noticeUI.show(message,color));
+    this.events.once('shutdown',()=>this.noticeUI.clear());
     // GameScene의 플레이어가 이미 생성되었다면 즉시 설정
     if (gameScene && gameScene.player) {
       this.setPlayer(gameScene.player);
@@ -93,6 +101,7 @@ export class UIScene extends Phaser.Scene {
     
     listen('quest:completed', (quest) => {
       this.updateQuestTracker();
+      this.noticeUI.show('퀘스트 완료 · '+quest.name+'\nEXP '+(quest.rewards?.exp||0)+'  ·  골드 '+(quest.rewards?.gold||0),0xffe1a1,'reward');
     });
     
     // 플레이어 설정 이벤트 (GameScene에서 발생)
@@ -387,7 +396,7 @@ export class UIScene extends Phaser.Scene {
     
     // 미니맵 배경 (반투명)
     this.minimapBg = this.add.circle(x, y, radius, 0x1a1a1a, 0.7);
-    this.minimapBg.setStrokeStyle(3, 0xFFD700);
+    this.minimapBg.setStrokeStyle(1,0x9d8153);
     
     // 미니맵 컨테이너
     this.minimapContainer = this.add.container(x, y);
@@ -413,6 +422,7 @@ export class UIScene extends Phaser.Scene {
       fill: '#FFD700'
     }).setOrigin(0.5);
     
+    this.add.image(x,y,'royal_minimap_ring').setDisplaySize(194,194);
     console.log('[UIScene] 원형 미니맵 생성 완료');
   }
 
@@ -463,6 +473,7 @@ export class UIScene extends Phaser.Scene {
   setupInput() {
     // I 키 - 인벤토리
     this.input.keyboard.on('keydown-I', () => {
+      if(this.dialogueUI?.isOpen)return;
       console.log('[UIScene] I키 입력 감지, inventoryUI:', this.inventoryUI);
       if (this.inventoryUI) {
         this.inventoryUI.toggle();
@@ -473,6 +484,7 @@ export class UIScene extends Phaser.Scene {
 
     // E 키 - 장비창
     this.input.keyboard.on('keydown-E', () => {
+      if(this.dialogueUI?.isOpen)return;
       console.log('[UIScene] E키 입력 감지, equipmentUI:', this.equipmentUI);
       if (this.equipmentUI) {
         this.equipmentUI.toggle();
@@ -483,6 +495,7 @@ export class UIScene extends Phaser.Scene {
 
     // K 키 - 스킬창 (GameScene에서 처리)
     this.input.keyboard.on('keydown-K', () => {
+      if(this.dialogueUI?.isOpen)return;
       // GameScene의 fusionUI가 열려있으면 GameScene에서 처리하도록 하고 여기서는 아무것도 하지 않음
       const gameScene = this.scene.get('GameScene');
       if (gameScene && gameScene.fusionUI && gameScene.fusionUI.isOpen) {
@@ -509,6 +522,7 @@ export class UIScene extends Phaser.Scene {
 
     // H 키 - 강화창
     this.input.keyboard.on('keydown-H', () => {
+      if(this.dialogueUI?.isOpen)return;
       console.log('[UIScene] H키 입력 감지, enhancementUI:', this.enhancementUI);
       if (this.enhancementUI) {
         this.enhancementUI.toggle();
@@ -519,6 +533,7 @@ export class UIScene extends Phaser.Scene {
 
     // L 키 - 퀘스트 로그
     this.input.keyboard.on('keydown-L', () => {
+      if(this.dialogueUI?.isOpen)return;
       console.log('[UIScene] L키 입력 감지, questUI:', this.questUI);
       if (this.questUI) {
         this.questUI.toggle();
@@ -534,6 +549,7 @@ export class UIScene extends Phaser.Scene {
 
     // N 키 - 스탯창
     this.input.keyboard.on('keydown-N', () => {
+      if(this.dialogueUI?.isOpen)return;
       console.log('[UIScene] N키 입력 감지, statsUI:', this.statsUI);
       if (this.statsUI) {
         this.statsUI.toggle();
@@ -584,8 +600,7 @@ export class UIScene extends Phaser.Scene {
     this.comboContainer.setAlpha(0); // 초기에는 숨김
     
     // 배경
-    const comboBg = this.add.rectangle(0, 0, 200, 80, 0x000000, 0.7);
-    comboBg.setStrokeStyle(3, 0xFF6B00);
+    const comboBg=this.add.image(0,0,'royal_inset').setDisplaySize(220,88);
     
     // 콤보 카운트 텍스트
     this.comboCountText = this.add.text(0, -15, '0 HIT', {

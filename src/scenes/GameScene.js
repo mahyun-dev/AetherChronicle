@@ -92,6 +92,7 @@ export class GameScene extends Phaser.Scene {
 
     // 입력 설정 (ESC만, 나머지는 Player 클래스에서 처리)
     this.setupInput();
+    this.createTownServices();
     this.time.addEvent({ delay: GameConfig.AUTO_SAVE_INTERVAL, loop: true, callback: () => this.saveGame(true) });
 
     // FusionUI 초기화 (융합술사 전용) - Player 초기화 완료 후
@@ -118,6 +119,7 @@ export class GameScene extends Phaser.Scene {
    * 입력 설정
    */
   setupInput() {
+    this.input.keyboard.on('keydown-F',event=>{if(event.repeat||this.currentMap!=='town'||this.player?.isDead)return;const near=this.townServices?.find(v=>Math.hypot(v.x-this.player.x,v.y-this.player.y)<=100);if(near)this.openTownService(near);});
     // ESC 키 - UI 닫기 또는 설정창 열기/닫기
     this.input.keyboard.on('keydown-ESC', (event) => {
       if(event.repeat||this.scene.isActive('PauseMenuScene'))return;
@@ -241,6 +243,7 @@ export class GameScene extends Phaser.Scene {
 
     // 플레이어 업데이트
     this.player.update(time, delta);
+    this.updateTownServices();
     this.skillCastVFX?.update(delta);
     this.updateFieldZone();
 
@@ -281,6 +284,7 @@ export class GameScene extends Phaser.Scene {
     this.events.on('item:drop',onDrop);
     this.events.on('monster:defeated', this.scheduleMonsterRespawn, this);
     this.events.once('shutdown', () => {
+      this.clearTownServices();
       this.events.off('item:drop',onDrop);
       this.events.off('monster:defeated', this.scheduleMonsterRespawn, this);
       this.clearRespawns();
@@ -774,6 +778,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     // 새 맵 로드
+    this.clearTownServices();
     this.loadTilemap(targetMap);
     // loadTilemap에서 currentMap과 currentMapName이 설정됨
 
@@ -782,6 +787,7 @@ export class GameScene extends Phaser.Scene {
     this.player.setPosition(targetX * scaleFactor, targetY * scaleFactor);
     this.player.body.reset(this.player.x, this.player.y);
     this.relocatePlayerIfBlocked();
+    this.createTownServices();
 
     // 충돌 재설정
     this.setupPlayerCollision();
@@ -797,38 +803,30 @@ export class GameScene extends Phaser.Scene {
   /**
    * 알림 메시지 표시
    */
-  showNotification(message, color) {
-      if (typeof color === 'undefined') {
-        color = 0xFFFFFF;
-      }
-      if(this.notificationTimer)this.notificationTimer.remove(false);
-      if(this.notificationText){
-        this.tweens.killTweensOf(this.notificationText);
-        this.notificationText.destroy();
-        this.notificationText=null;
-      }
-
-      const width = this.cameras.main.width;
-      const height = this.cameras.main.height;
-
-      this.notificationText = this.add.text(width / 2, height - 50, message, {
-        font: 'bold 16px Arial',
-        fill: `#${color.toString(16).padStart(6, '0')}`,
-        stroke: '#000000',
-        strokeThickness: 2
-      });
-      this.notificationText.setOrigin(0.5);
-      this.notificationText.setScrollFactor(0);
-      if(this.notificationTimer)this.notificationTimer.remove(false);
-      this.notificationText.setDepth(3000);
-
-      const text=this.notificationText;
-      this.notificationTimer=this.time.delayedCall(3000,()=>{
-        if(!text.scene||this.notificationText!==text)return;
-        this.tweens.add({targets:text,alpha:0,duration:500,onComplete:()=>{
-          if(text.scene)text.destroy();
-          if(this.notificationText===text)this.notificationText=null;
-        }});
-      });
+  createTownServices(){
+    this.clearTownServices();this.townServices=[];
+    if(this.currentMap!=='town'||!this.map||!this.collisionLayer)return;
+    const tw=this.map.tileWidth*2,th=this.map.tileHeight*2,used=new Set();
+    const services=[{id:'shop',name:'모험가 상점',icon:'royal_icon_inventory',x:1024,y:768},{id:'guide',name:'마을 안내소',icon:'royal_icon_quests',x:1152,y:832}];
+    for(const v of services){
+      const cell=findWalkableCell(Math.floor(v.x/tw),Math.floor(v.y/th),this.map.width,this.map.height,(x,y)=>this.collisionLayer.getTileAt(x,y)?.index===1||used.has(x+','+y));
+      if(!cell)continue;used.add(cell.x+','+cell.y);
+      v.x=(cell.x+.5)*tw;v.y=(cell.y+.5)*th;
+      v.root=this.add.container(v.x,v.y).setDepth(18);
+      const img=this.add.image(0,-14,v.icon).setDisplaySize(56,56).setInteractive({useHandCursor:true});v.root.add(img);
+      img.on('pointerup',()=>{if(Math.hypot(v.x-this.player.x,v.y-this.player.y)<=100)this.openTownService(v);});
+      const text=this.add.text(0,24,v.name,{font:'bold 13px Arial',color:'#ffe3ac',stroke:'#10162a',strokeThickness:3}).setOrigin(.5);v.root.add(text);
+      v.hint=this.add.text(0,43,'F · 상호작용',{font:'12px Arial',color:'#ffffff',backgroundColor:'#19233b'}).setOrigin(.5).setVisible(false);v.root.add(v.hint);this.townServices.push(v);
+    }
+  }
+  updateTownServices(){for(const v of this.townServices||[])v.hint.setVisible(Math.hypot(v.x-this.player.x,v.y-this.player.y)<=100);}
+  clearTownServices(){for(const v of this.townServices||[])v.root?.destroy();this.townServices=[];}
+  openTownService(v){
+    if(this.currentMap!=='town'||this.player?.isDead||!this.scene.isActive('UIScene')||this.scene.get('UIScene').dialogueUI?.isOpen)return;
+    if(v.id==='shop')this.events.emit('npc:shop',{npc:v,items:this.dataManager.getAllItems().filter(d=>d.buyPrice>0)});
+    else {const npc={name:v.name,dialogues:[{text:'에테르 크로니클에 오신 것을 환영합니다. 마을 밖에서 사냥하고 장비를 모아 보세요.',next:1},{text:'L 키로 퀘스트 목록, I 키로 가방, H 키로 강화창을 열 수 있습니다.',next:null}]};this.events.emit('npc:dialogue',{npc,dialogue:npc.dialogues[0],index:0});}
+  }
+  showNotification(message,color=0xffffff){
+    this.events.emit('ui:notice',{message,color});
   }
 }
