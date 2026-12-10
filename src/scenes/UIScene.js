@@ -194,7 +194,8 @@ export class UIScene extends Phaser.Scene {
     const height = this.cameras.main.height;
 
     // 좌측 상단 - 플레이어 정보
-    this.add.image(8,8,'royal_inset').setOrigin(0).setDisplaySize(318,116);
+    const hudWidth=Math.min(318,Math.max(150,width-206));
+    this.add.image(8,8,'royal_inset').setOrigin(0).setDisplaySize(hudWidth,116);
 
     this.playerNameText = this.add.text(20, 15, '[Lv 1] 플레이어', {
       font: 'bold 16px Arial',
@@ -202,13 +203,13 @@ export class UIScene extends Phaser.Scene {
     });
 
     // HP 바
-    this.createBar(20,40,292,17, 0xc74552, 'HP');
+    this.createBar(20,40,hudWidth-26,17, 0xc74552, 'HP');
     
     // MP 바
-    this.createBar(20,63,292,17, 0x3685d5, 'MP');
+    this.createBar(20,63,hudWidth-26,17, 0x3685d5, 'MP');
 
     // EXP 바
-    this.createBar(20,86,292,17, 0x57a982, 'EXP');
+    this.createBar(20,86,hudWidth-26,17, 0x57a982, 'EXP');
 
     // 우측 상단 - 원형 미니맵
     this.createMinimap(width - 100, 100);
@@ -217,7 +218,7 @@ export class UIScene extends Phaser.Scene {
     this.createQuestTracker(width - 60, 260);
 
     // 하단 중앙 - 스킬바
-    const compact=width<1120,skillScale=Math.min(1,(width-30)/390);
+    const compact=width<1250,skillScale=Math.min(1,(width-30)/390);
     const skillBarY=height-(compact?144:66);
     this.add.image(width/2,skillBarY,'royal_hotbar').setDisplaySize(390*skillScale,96*skillScale);
     this.skillSlots = [];
