@@ -22,6 +22,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Install browser smoke test tools
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify new game and continue in Chromium
+        run: node scripts/browser-entry.mjs
       - name: Stamp build
         run: |
           printf '%s\n' "$GITHUB_SHA" > dist/build-version.txt
