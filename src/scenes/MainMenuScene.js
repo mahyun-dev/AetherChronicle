@@ -28,6 +28,8 @@ export class MainMenuScene extends Phaser.Scene {
     frontButton(this,center,top+step*2,bw,bh,GameConfig.TEST_MODE?'Lv.30 테스트 모드 · 전환':'일반 모드 · 전환',()=>{GameConfig.TEST_MODE=!GameConfig.TEST_MODE;this.scene.restart();});
     const label=save?'저장 기록 · Lv.'+(save.player.level||1)+' · '+(save.currentMap==='town'?'마을':'필드'):'저장된 기록 없음';
     this.add.text(center,top+step*2.86,label,{font:'13px Arial',color:'#d2c6ae'}).setOrigin(.5);
+    const error=this.registry.get('entryError');
+    if(error)this.add.text(center,Math.max(26,h*.08),'게임 진입 오류: '+error,{font:'14px Arial',color:'#ffb9a8',backgroundColor:'#281a20',padding:{x:8,y:5},wordWrap:{width:w*.88}}).setOrigin(.5).setDepth(100);
     const report=this.registry.get('artReport')||{};
     this.add.text(center,h-24,`v${GameConfig.VERSION} · ${typeof __BUILD_SHA__==='string'?__BUILD_SHA__:'local'} · CLASS ${report.classes||0}/4 · MOB ${report.monsters||0}/7 · VFX ${report.vfx||0}/16 · NEW ICON ${report.newIcons||0}/16`,{font:Math.max(9,Math.min(12,w/58))+'px Arial',color:'#b2becf'}).setOrigin(.5);
   }
@@ -52,6 +54,5 @@ export class MainMenuScene extends Phaser.Scene {
     this.registry.set('resumeSave', save);
     this.registry.set('selectedClass', save.player.characterClass);
     this.scene.start('GameScene');
-    this.scene.launch('UIScene');
   }
 }

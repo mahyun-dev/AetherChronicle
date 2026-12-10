@@ -32,6 +32,19 @@ export class UIScene extends Phaser.Scene {
   }
 
   create() {
+    this.uiReady=false;
+    try {
+      this.initializeHUD();
+      this.uiReady=true;
+    } catch(error) {
+      console.error('[HUD entry failed]',error);
+      this.registry.set('entryError','HUD: '+(error?.message||String(error)));
+      this.scene.stop('GameScene');
+      this.scene.start('MainMenuScene');
+    }
+  }
+
+  initializeHUD() {
     console.log('[UIScene] UI 초기화');
 
     const width = this.cameras.main.width;
@@ -159,7 +172,7 @@ export class UIScene extends Phaser.Scene {
     console.log('[UIScene] statsUI 생성 완료:', this.statsUI);
     
     // 융합 스킬 UI 생성 (융합술사 전용)
-    this.fusionSkillUI = new FusionSkillUI(this, player);
+    this.fusionSkillUI = player.characterClass==='fusionist'?new FusionSkillUI(this, player):null;
     console.log('[UIScene] fusionSkillUI 생성 완료:', this.fusionSkillUI);
     
     // 융합 UI 생성 (융합술사 전용)
@@ -181,6 +194,7 @@ export class UIScene extends Phaser.Scene {
   }
   
   update() {
+    if(!this.uiReady)return;
     if (this.player && this.skillSlots) {
       for (const slot of this.skillSlots) {
         const skill = this.player.skills?.[slot.key];

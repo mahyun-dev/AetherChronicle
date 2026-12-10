@@ -70,6 +70,6 @@ export class CharacterSelectScene extends Phaser.Scene{
  startGame(){
   if(!this.selectedClass||this.starting)return;this.starting=true;
   this.registry.set('selectedClass',this.selectedClass.key);
-  this.scene.start('GameScene');this.scene.launch('UIScene');
+  this.scene.start('GameScene');
  }
 }

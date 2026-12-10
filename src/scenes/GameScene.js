@@ -30,6 +30,22 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    this.entryReady=false;
+    this.entryStage='world';
+    try {
+      this.initializeWorld();
+      this.entryReady=true;
+      this.registry.remove('entryError');
+      this.scene.launch('UIScene');
+    } catch (error) {
+      console.error('[Game entry failed]',this.entryStage,error);
+      this.registry.set('entryError',this.entryStage+': '+(error?.message||String(error)));
+      this.scene.stop('UIScene');
+      this.scene.start('MainMenuScene');
+    }
+  }
+
+  initializeWorld() {
     console.log('[GameScene] 게임 시작');
 
     // Spawn position belongs to the map, not the browser size.
@@ -40,10 +56,12 @@ export class GameScene extends Phaser.Scene {
     this.registry.remove('resumeSave');
     this.loadTilemap(resume?.currentMap || 'town');
 
+    this.entryStage='player';
     // 플레이어 생성 (선택된 클래스 사용)
     const selectedClass = this.registry.get('selectedClass') || 'warrior';
     this.player = new Player(this, 1024, this.currentMap==='town'?832:320, selectedClass, Boolean(resume && resume.version === 2));
     if(GameConfig.TEST_MODE)resizeTestInventory(this.player.inventory);
+    this.entryStage='save';
     if (resume) SaveManager.restore(this, resume);
     if(GameConfig.TEST_MODE){
       const missing=applyTestPack(this.player,this.dataManager,Item,Equipment);
@@ -51,23 +69,13 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('player:mp_changed',this.player.stats.mp,this.player.stats.maxMp);
       this.events.emit('player:gold_changed',this.player.gold);
     }
+    this.entryStage='world services';
     this.relocatePlayerIfBlocked();
 
     // 카메라가 플레이어를 따라가도록 설정
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
     this.preferences=readPreferences();
     applyPreferences(this,this.preferences);
-
-    // UIScene에 플레이어 전달
-    console.log('[GameScene] player:ready 이벤트 발생, player:', this.player);
-    this.events.emit('player:ready', this.player);
-
-    // UIScene을 직접 가져와서 setPlayer 호출 (이벤트가 안될 경우 대비)
-    const uiScene = this.scene.get('UIScene');
-    if (uiScene && this.scene.isActive('UIScene') && uiScene.setPlayer) {
-      console.log('[GameScene] UIScene.setPlayer 직접 호출');
-      uiScene.setPlayer(this.player);
-    }
 
     // 몬스터 그룹 생성
     this.monsters = this.add.group();
@@ -95,6 +103,7 @@ export class GameScene extends Phaser.Scene {
     this.createTownServices();
     this.time.addEvent({ delay: GameConfig.AUTO_SAVE_INTERVAL, loop: true, callback: () => this.saveGame(true) });
 
+    if(this.player.characterClass!=='fusionist')return;
     // FusionUI 초기화 (융합술사 전용) - Player 초기화 완료 후
     this.time.delayedCall(1000, () => {
       if (this.player && this.player.characterClass && this.player.skills) {
@@ -239,7 +248,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (!this.player) return;
+    if (!this.entryReady || !this.player) return;
 
     // 플레이어 업데이트
     this.player.update(time, delta);

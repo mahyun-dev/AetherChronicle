@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 import {panelSkin,skinRect} from './ChronicleTheme.js';
 /**
  * QuestUI - 퀘스트 목록 UI
