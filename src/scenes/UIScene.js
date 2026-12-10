@@ -202,6 +202,8 @@ export class UIScene extends Phaser.Scene {
       fill: '#FFD700'
     });
 
+    if(hudWidth>=240)this.add.image(hudWidth-12,25,'royal_portrait').setDisplaySize(30,23);
+
     // HP 바
     this.createBar(20,40,hudWidth-26,17, 0xc74552, 'HP');
     

@@ -26,7 +26,7 @@ export class EquipmentPreview{
   if(!this.root.scene)return;
   const sources=previewSources(this.player).filter(({key,frame})=>this.scene.textures.exists(key)&&this.scene.textures.get(key).has(frame));
   const signature=sources.map(({slot,key,frame})=>slot+':'+key+':'+frame).join('|');
-  if(signature===this.signature)return;
+  if(signature===this.signature&&sources.every(({slot,key})=>this.images.get(slot)?.texture===this.scene.textures.get(key)))return;
   this.signature=signature;
   this.root.removeAll(true);this.images.clear();
   for(const {slot,key,frame} of sources){
