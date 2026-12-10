@@ -29,7 +29,7 @@ export class MainMenuScene extends Phaser.Scene {
     const label=save?'저장 기록 · Lv.'+(save.player.level||1)+' · '+(save.currentMap==='town'?'마을':'필드'):'저장된 기록 없음';
     this.add.text(center,top+step*2.86,label,{font:'13px Arial',color:'#d2c6ae'}).setOrigin(.5);
     const report=this.registry.get('artReport')||{};
-    this.add.text(center,h-24,`v${GameConfig.VERSION} · ${typeof __BUILD_SHA__==='string'?__BUILD_SHA__:'local'} · VFX ${report.vfx||0}/16 · ICON ${report.icons||0}/16`,{font:'12px Arial',color:'#b2becf'}).setOrigin(.5);
+    this.add.text(center,h-24,`v${GameConfig.VERSION} · ${typeof __BUILD_SHA__==='string'?__BUILD_SHA__:'local'} · CLASS ${report.classes||0}/4 · MOB ${report.monsters||0}/7 · VFX ${report.vfx||0}/16 · NEW ICON ${report.newIcons||0}/16`,{font:Math.max(9,Math.min(12,w/58))+'px Arial',color:'#b2becf'}).setOrigin(.5);
   }
 
   startNewGame() {

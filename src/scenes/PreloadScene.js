@@ -1,3 +1,4 @@
+import {assetURL} from '../config/AssetURL.js';
 import Phaser from 'phaser';
 import { DataManager } from '../managers/DataManager.js';
 import { ILLUSTRATED_VFX,hasIllustratedVFX } from '../render/FrameVFX.js';
@@ -16,6 +17,7 @@ export class PreloadScene extends Phaser.Scene {
 
   preload() {
     this.loadingStage=0;
+    this.load.on('loaderror',file=>console.error('[Asset load failed]',file.key,file.url));
     this.createLoadingScreen();
     this.loadAssets();
     this.loadGameData();
@@ -42,7 +44,11 @@ export class PreloadScene extends Phaser.Scene {
     this.game.events.emit('icons:loaded');
     const icons=this.dataManager.getAllSkills().filter(s=>BASIC_CLASSES.some(k=>s.id.startsWith(k+'_'))&&this.textures.exists(s.id)).length;
     const illustrated=Object.keys(ILLUSTRATED_VFX).filter(id=>hasIllustratedVFX(this,id)).length;
-    this.registry.set('artReport',{vfx:illustrated,icons,illustrated,revision:6});
+    const classes=BASIC_CLASSES.filter(k=>this.textures.exists('class_'+k)&&this.textures.get('class_'+k).has(127)).length;
+    const monsters=['slime','wolf','goblin','goblin_warrior','harpy','ogre','golden_gryphon'].filter(k=>this.textures.exists(k)&&this.textures.get(k).has(9)).length;
+    const newIcons=this.dataManager.getAllSkills().filter(s=>this.cache.json.get(ART_CONFIG_KEY)?.icons?.includes(s.id)&&this.textures.exists(s.id)).length;
+    this.registry.set('artReport',{vfx:illustrated,icons,illustrated,revision:6,classes,monsters,newIcons});
+    console.info('[Art assets]',this.registry.get('artReport'));
 
     // MainMenuScene으로 전환
     this.scene.start('MainMenuScene');
@@ -80,26 +86,26 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   loadAssets() {
-    for(const key of ["button","button_selected","close","close_hover","corner","crystal","divider","edge","hotbar","inset","keycap","menu_button","pedestal","plaque","portrait","slot","slot_hover","surface"])this.load.image('royal_'+key,'assets/images/ui/royal/illustrated/'+key+'.webp');
-    this.load.image('royal_crest','assets/images/ui/royal/crest.webp');
-    this.load.svg('royal_minimap_ring','assets/images/ui/royal/minimap_ring.svg');
-    for(const key of ["inventory_frame","equipment_frame","equipment_stage","quest_frame","quest_row","quest_row_selected","stats_emblem","forge_anvil","forge_panel","dialogue_frame","map_ring","inventory_slot","inventory_slot_hover"])this.load.image('royal_'+key,'assets/images/ui/royal/v38/'+key+'.webp');
-    for(const key of ['forge_link','bar_track','bar_hp','bar_mp','bar_exp'])this.load.svg('royal_'+key,'assets/images/ui/royal/'+key+'.svg');
-    for(const key of ['inventory','equipment','skills','quests','stats','enhance'])this.load.image('royal_icon_'+key,'assets/images/ui/royal/icons/'+key+'.webp');
-    this.load.svg('pause_control','assets/images/ui/pause_control.svg');
-    for(const key of ['panel','slot',0,1,2,3,4,5])this.load.svg('chronicle_'+key,'assets/images/ui/chronicle_'+key+'.svg');
+    for(const key of ["button","button_selected","close","close_hover","corner","crystal","divider","edge","hotbar","inset","keycap","menu_button","pedestal","plaque","portrait","slot","slot_hover","surface"])this.load.image('royal_'+key,assetURL('assets/images/ui/royal/illustrated/'+key+'.webp'));
+    this.load.image('royal_crest',assetURL('assets/images/ui/royal/crest.webp'));
+    this.load.svg('royal_minimap_ring',assetURL('assets/images/ui/royal/minimap_ring.svg'));
+    for(const key of ["inventory_frame","equipment_frame","equipment_stage","quest_frame","quest_row","quest_row_selected","stats_emblem","forge_anvil","forge_panel","dialogue_frame","map_ring","inventory_slot","inventory_slot_hover"])this.load.image('royal_'+key,assetURL('assets/images/ui/royal/v38/'+key+'.webp'));
+    for(const key of ['forge_link','bar_track','bar_hp','bar_mp','bar_exp'])this.load.svg('royal_'+key,assetURL('assets/images/ui/royal/'+key+'.svg'));
+    for(const key of ['inventory','equipment','skills','quests','stats','enhance'])this.load.image('royal_icon_'+key,assetURL('assets/images/ui/royal/icons/'+key+'.webp'));
+    this.load.svg('pause_control',assetURL('assets/images/ui/pause_control.svg'));
+    for(const key of ['panel','slot',0,1,2,3,4,5])this.load.svg('chronicle_'+key,assetURL('assets/images/ui/chronicle_'+key+'.svg'));
     // 타일맵 및 타일셋 로드
-    this.load.image('grassland_tileset', 'assets/tilesets/grassland_tileset.png');
-    this.load.svg('world_tileset_v2','assets/tilesets/world_v2.svg');
-    for(const key of PROP_KEYS)this.load.svg('world_'+key,'assets/images/environment/'+key+'.svg');
-    this.load.tilemapTiledJSON('town', 'assets/tilemaps/town.json');
-    this.load.tilemapTiledJSON('field', 'assets/tilemaps/field.json');
+    this.load.image('grassland_tileset', assetURL('assets/tilesets/grassland_tileset.png'));
+    this.load.svg('world_tileset_v2',assetURL('assets/tilesets/world_v2.svg'));
+    for(const key of PROP_KEYS)this.load.svg('world_'+key,assetURL('assets/images/environment/'+key+'.svg'));
+    this.load.tilemapTiledJSON('town', assetURL('assets/tilemaps/town.json'));
+    this.load.tilemapTiledJSON('field', assetURL('assets/tilemaps/field.json'));
 
     // 화살 이미지 로드
-    this.load.spritesheet('art4_basic','assets/images/vfx/art_v4/basic_slash.png',{frameWidth:192,frameHeight:192,endFrame:7});
+    this.load.spritesheet('art4_basic',assetURL('assets/images/vfx/art_v4/basic_slash.png'),{frameWidth:192,frameHeight:192,endFrame:7});
 
     // Actual temporal frames, independently rendered into sprite sheets.
-    for(const [id,p] of Object.entries(ILLUSTRATED_VFX))this.load.spritesheet('vfx6_'+id,p.path,{frameWidth:p.frameSize,frameHeight:p.frameSize,endFrame:p.frameCount-1});
+    for(const [id,p] of Object.entries(ILLUSTRATED_VFX))this.load.spritesheet('vfx6_'+id,assetURL(p.path),{frameWidth:p.frameSize,frameHeight:p.frameSize,endFrame:p.frameCount-1});
     // 캐릭터 스프라이트 로드
     this.loadCharacterSprites();
 
@@ -122,7 +128,7 @@ export class PreloadScene extends Phaser.Scene {
     items.forEach(item => {
       if (item.icon) {
         console.log(`[PreloadScene] 아이템 아이콘 로드: ${item.icon}`);
-        this.load.image(item.icon, `assets/images/items/${item.icon}.png`);
+        this.load.image(item.icon, assetURL(`assets/images/items/${item.icon}.png`));
       }
     });
 
@@ -130,14 +136,14 @@ export class PreloadScene extends Phaser.Scene {
     equipments.forEach(equipment => {
       if (equipment.icon) {
         console.log(`[PreloadScene] 장비 아이콘 로드: ${equipment.icon}`);
-        this.load.image(equipment.icon, `assets/images/items/${equipment.icon}.png`);
+        this.load.image(equipment.icon, assetURL(`assets/images/items/${equipment.icon}.png`));
       }
       // Optional authored per-class overlay atlases (same 96-frame layout as the base).
       for (const [visualClass, path] of Object.entries(equipment.appearanceAtlases || {})) {
         if (!['warrior','archer','mage','rogue'].includes(visualClass)) continue;
         if (typeof path !== 'string' || !path.startsWith('assets/images/equipment/')) continue;
-        this.load.spritesheet(`equipment_visual_${visualClass}_${equipment.id}`, path, {
-          frameWidth: 96, frameHeight: 80, endFrame: 95
+        this.load.spritesheet(`equipment_visual_${visualClass}_${equipment.id}`, assetURL(path), {
+          frameWidth: 96, frameHeight: 80, endFrame: this.textures.get('class_'+visualClass).has(127)?127:95
         });
       }
     });
@@ -158,7 +164,7 @@ export class PreloadScene extends Phaser.Scene {
       const iconKey = skill.id;
       console.log(`[PreloadScene] 스킬 아이콘 로드: ${iconKey}`);
       const newArt=assetMode(this)&&this.cache.json.get(ART_CONFIG_KEY)?.icons?.includes(iconKey);
-      this.load.image(iconKey,newArt?`assets/images/ui/art_v3/skills/${iconKey}.png`:`assets/images/skills/${iconKey}.png`);
+      this.load.image(iconKey,assetURL(newArt?`assets/images/ui/art_v3/skills/${iconKey}.png`:`assets/images/skills/${iconKey}.png`));
     });
 
     console.log('[PreloadScene] 스킬 아이콘 로드 완료');
@@ -170,13 +176,13 @@ export class PreloadScene extends Phaser.Scene {
   loadCharacterSprites() {
     // One atlas per playable class. Hidden classes may reuse a base-class atlas.
     const revision=assetMode(this);
-    for(const key of BASIC_CLASSES)this.load.spritesheet('class_'+key,`assets/images/characters/${revision?'classes_v3':'classes'}/${key}.png`,{frameWidth:96,frameHeight:80,endFrame:revision?127:95});
+    for(const key of BASIC_CLASSES)this.load.spritesheet('class_'+key,assetURL(`assets/images/characters/${revision?'classes_v3':'classes'}/${key}.png`),{frameWidth:96,frameHeight:80,endFrame:revision?127:95});
 
     // Original concept-derived monster atlas strips, 10 frames each.
     const monsters = { slime: 32, wolf: 32, goblin: 32, goblin_warrior: 32, harpy: 48, ogre: 48, golden_gryphon: 48 };
     Object.entries(monsters).forEach(([key, size]) => {
       const file = key === 'golden_gryphon' ? 'golden_griffon' : key;
-      this.load.spritesheet(key, `assets/images/characters/monsters/${file}.png`, {
+      this.load.spritesheet(key, assetURL(`assets/images/characters/monsters/${file}.png`), {
         frameWidth: size, frameHeight: size, endFrame: 9
       });
     });

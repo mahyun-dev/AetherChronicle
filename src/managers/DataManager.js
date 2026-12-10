@@ -1,3 +1,4 @@
+import {assetURL} from '../config/AssetURL.js';
 /**
  * DataManager - 게임 데이터 관리 싱글톤
  * JSON 파일로부터 게임 데이터를 로드하고 관리
@@ -56,7 +57,7 @@ export class DataManager {
    */
   async loadMonsterData() {
     try {
-      const response = await fetch('assets/data/monsters.json');
+      const response = await fetch(assetURL('assets/data/monsters.json'));
       const data = await response.json();
       
       Object.entries(data).forEach(([id, monsterData]) => {
@@ -75,7 +76,7 @@ export class DataManager {
    */
   async loadItemData() {
     try {
-      const response = await fetch('assets/data/items.json');
+      const response = await fetch(assetURL('assets/data/items.json'));
       const data = await response.json();
       
       Object.entries(data).forEach(([id, itemData]) => {
@@ -94,7 +95,7 @@ export class DataManager {
    */
   async loadSkillData() {
     try {
-      const response = await fetch('assets/data/skills.json');
+      const response = await fetch(assetURL('assets/data/skills.json'));
       if (!response.ok) {
         console.log('[DataManager] 스킬 데이터 없음 - Phase 1에서는 필요 없음');
         return;
@@ -116,7 +117,7 @@ export class DataManager {
    */
   async loadEquipmentData() {
     try {
-      const response = await fetch('assets/data/equipments.json');
+      const response = await fetch(assetURL('assets/data/equipments.json'));
       const data = await response.json();
       
       Object.entries(data).forEach(([id, equipmentData]) => {
@@ -134,7 +135,7 @@ export class DataManager {
    */
   async loadQuestData() {
     try {
-      const response = await fetch('assets/data/quests.json');
+      const response = await fetch(assetURL('assets/data/quests.json'));
       const data = await response.json();
       
       Object.entries(data).forEach(([id, questData]) => {
@@ -152,7 +153,7 @@ export class DataManager {
    */
   async loadFusionRecipes() {
     try {
-      const response = await fetch('assets/data/fusion_recipes.json');
+      const response = await fetch(assetURL('assets/data/fusion_recipes.json'));
       const data = await response.json();
       
       this.fusionRecipes = data.recipes || [];
