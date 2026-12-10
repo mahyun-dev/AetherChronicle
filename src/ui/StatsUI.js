@@ -17,8 +17,8 @@ export class StatsUI {
     this.y = y || screenHeight * 0.1;
 
     // 화면 크기의 20~25% 범위로 동적 조정
-    this.width=420;
-    this.height=535;
+    this.width=480;
+    this.height=565;
 
     // UI 컨테이너
     this.container = scene.add.container(this.x, this.y);
@@ -37,6 +37,7 @@ export class StatsUI {
     const bg=panelSkin(this.scene,this.container,0,0,this.width,this.height,0);
     bg.setInteractive({useHandCursor:true});
     this.setupMenuDrag(bg);
+    this.container.add(this.scene.add.image(32,32,'royal_icon_stats').setDisplaySize(42,42));
     // 제목
     const fontSize = Math.max(16, Math.min(22, this.width / 15));
     const title = this.scene.add.text(this.width / 2, 15, '캐릭터 스탯', {
@@ -162,8 +163,8 @@ export class StatsUI {
     let bonusY = startY + lineHeight * 4 - 50;
     [...basicStats, ...extendedStats].forEach(stat => {
       const text = this.scene.add.text(rightX, bonusY, `${stat.label}: 0`, {
-        font: '12px Arial',
-        fill: '#00FF00'
+        font: '15px Arial',
+        fill: '#91eab0'
       });
       this.container.add(text);
       stat.bonusText = text;
@@ -227,10 +228,10 @@ export class StatsUI {
           value = `+${value}`;
         }
         stat.bonusText.setText(`${stat.label}: ${value}`);
-        stat.bonusText.setColor('#00FF00');
+        stat.bonusText.setColor('#91eab0');
       } else {
         stat.bonusText.setText(`${stat.label}: 0`);
-        stat.bonusText.setColor('#666666');
+        stat.bonusText.setColor('#a1afc9');
       }
     });
   }

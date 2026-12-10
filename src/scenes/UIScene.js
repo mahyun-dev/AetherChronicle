@@ -194,7 +194,7 @@ export class UIScene extends Phaser.Scene {
     const height = this.cameras.main.height;
 
     // 좌측 상단 - 플레이어 정보
-    const playerInfoBg=this.add.image(10,8,'royal_inset').setOrigin(0).setDisplaySize(280,106);
+    this.add.image(8,8,'royal_inset').setOrigin(0).setDisplaySize(318,116);
 
     this.playerNameText = this.add.text(20, 15, '[Lv 1] 플레이어', {
       font: 'bold 16px Arial',
@@ -202,13 +202,13 @@ export class UIScene extends Phaser.Scene {
     });
 
     // HP 바
-    this.createBar(20, 40, 250, 12, 0xc74552, 'HP');
+    this.createBar(20,40,292,17, 0xc74552, 'HP');
     
     // MP 바
-    this.createBar(20, 58, 250, 12, 0x3685d5, 'MP');
+    this.createBar(20,63,292,17, 0x3685d5, 'MP');
 
     // EXP 바
-    this.createBar(20, 76, 250, 12, 0x57a982, 'EXP');
+    this.createBar(20,86,292,17, 0x57a982, 'EXP');
 
     // 우측 상단 - 원형 미니맵
     this.createMinimap(width - 100, 100);
@@ -217,25 +217,27 @@ export class UIScene extends Phaser.Scene {
     this.createQuestTracker(width - 60, 260);
 
     // 하단 중앙 - 스킬바
-    const skillBarY = height - (width<960?112:60);
-    this.add.image(width/2-10,skillBarY,'royal_inset').setDisplaySize(258,76);
+    const compact=width<1120,skillScale=Math.min(1,(width-30)/390);
+    const skillBarY=height-(compact?144:66);
+    this.add.image(width/2,skillBarY,'royal_hotbar').setDisplaySize(390*skillScale,96*skillScale);
     this.skillSlots = [];
     
     for (let i = 0; i < 4; i++) {
-      const x = width / 2 - 100 + (i * 60);
+      const x=width/2+(i-1.5)*76*skillScale;
       const skillKey = ['1', '2', '3', 'R'][i];
       
-      this.add.image(x,skillBarY,'royal_slot').setDisplaySize(60,60);
-      const skillSlot = this.add.rectangle(x, skillBarY, 54, 54, 0x182129, .96);
-      skillSlot.setStrokeStyle(2, 0x9b8a61);
+      this.add.image(x,skillBarY,'royal_slot').setDisplaySize(72*skillScale,72*skillScale);
+      const skillSlot=this.add.rectangle(x,skillBarY,62*skillScale,62*skillScale,0x182129,0);
+      skillSlot.setStrokeStyle(1,0x9b8a61);
+      this.add.image(x,skillBarY-42*skillScale,'royal_keycap').setDisplaySize(28*skillScale,21*skillScale).setDepth(11);
       
       const keyText = this.add.text(x, skillBarY, skillKey, {
         font: 'bold 16px Arial',
         fill: '#FFFFFF'
-      }).setOrigin(0.5).setPosition(x-18,skillBarY-19).setFontSize(11).setDepth(12);
+      }).setOrigin(0.5).setPosition(x,skillBarY-42*skillScale).setFontSize(13).setDepth(12);
       
       // 쿨다운 오버레이
-      const cooldownOverlay = this.add.rectangle(x, skillBarY, 50, 50, 0x000000, 0.7);
+      const cooldownOverlay = this.add.rectangle(x,skillBarY,60*skillScale,60*skillScale,0x070b17,.78);
       cooldownOverlay.setVisible(false);
       
       const cooldownText = this.add.text(x, skillBarY, '', {
@@ -258,13 +260,14 @@ export class UIScene extends Phaser.Scene {
         cooldownText: cooldownText,
         icon: skillIcon,
         lockText,
-        x: x,
-        y: skillBarY
+        size:60*skillScale,
+        x:x,
+        y:skillBarY
       });
     }
 
     // 좌측 하단 - 골드
-    this.goldText = this.add.text(20, height - 30, '💰 골드: 0', {
+    this.goldText = this.add.text(20,compact?124:height-34, '💰 골드: 0', {
       font: '16px Arial',
       fill: '#FFD700',
       backgroundColor: '#000000',
@@ -278,26 +281,27 @@ export class UIScene extends Phaser.Scene {
     const menuIcons = ['I', 'E', 'K', 'L', 'N', 'H'];
     const iconLabels = ['인벤토리', '장비', '스킬', '퀘스트', '스탯', '강화'];
     
-    for (let i = 0; i < menuIcons.length; i++) {
-      const x=width<960?width/2-125+i*50:width-300+i*50;
-      const y = height - 40;
+    const menuNames=['inventory','equipment','skills','quests','stats','enhance'];
+    const menuScale=Math.min(1,(width-20)/400),step=63*menuScale;
+    for(let i=0;i<menuIcons.length;i++){
+      const x=compact?width/2+(i-2.5)*step:width-38*menuScale-(5-i)*step;
+      const y=height-43*menuScale;
       
-      this.add.image(x,y,'royal_slot').setDisplaySize(44,44);
-      const icon = this.add.rectangle(x, y, 40, 40, 0x111b30,0);
-      icon.setStrokeStyle(2, 0xFFD700);
-      icon.setInteractive({ useHandCursor: true });
-      
-      this.add.image(x,y-3,'chronicle_'+i).setDisplaySize(29,29);
-      const iconText = this.add.text(x+13, y+12, menuIcons[i], {
+      const plate=this.add.image(x,y,'royal_menu_button').setDisplaySize(61*menuScale,76*menuScale);
+      const artwork=this.add.image(x,y-7*menuScale,'royal_icon_'+menuNames[i]).setDisplaySize(52*menuScale,52*menuScale);
+      this.add.image(x,y+28*menuScale,'royal_keycap').setDisplaySize(24*menuScale,18*menuScale);
+      const icon=this.add.zone(x,y,61*menuScale,76*menuScale).setInteractive({useHandCursor:true});
+      const iconText=this.add.text(x,y+28*menuScale,menuIcons[i],{
         font: 'bold 10px Arial',
         fill: '#FFFFFF',stroke:'#0b1020',strokeThickness:2
       }).setOrigin(0.5);
       
       // 호버 효과
       icon.on('pointerover', () => {
-        icon.setFillStyle(0xd9b77a,.18);
+        plate.setTint(0xffdfa2);artwork.setDisplaySize(55*menuScale,55*menuScale);
         // 툴팁 표시 (간단히)
-        const tooltip = this.add.text(x, y - 50, iconLabels[i], {
+        icon.tooltip?.destroy();
+        const tooltip = this.add.text(x,y-62*menuScale,iconLabels[i], {
           font: '14px Arial',
           fill: '#FFFFFF',
           backgroundColor: '#000000',
@@ -308,7 +312,7 @@ export class UIScene extends Phaser.Scene {
       });
       
       icon.on('pointerout', () => {
-        icon.setFillStyle(0x111b30,0);
+        plate.clearTint();artwork.setDisplaySize(52*menuScale,52*menuScale);
         if (icon.tooltip) {
           icon.tooltip.destroy();
           icon.tooltip = null;
@@ -340,21 +344,18 @@ export class UIScene extends Phaser.Scene {
 
   createBar(x, y, width, height, color, label) {
     // 바 배경
-    const barBg = this.add.rectangle(x, y, width, height, 0x0a1020);
-    barBg.setOrigin(0).setStrokeStyle(1,0x8d7955);
-
-    // 바 게이지
-    const bar = this.add.rectangle(x, y, width, height, color);
-    bar.setOrigin(0);
+    this.add.image(x,y,'royal_bar_track').setOrigin(0).setDisplaySize(width,height);
+    const bar=this.add.image(x+4,y+3,'royal_bar_'+label.toLowerCase()).setOrigin(0).setDisplaySize(width-8,height-6);bar.baseScaleX=bar.scaleX;
 
     // 텍스트
-    const text = this.add.text(x + 5, y - 1, `${label}: 100/100`, {
+    const text = this.add.text(x+width/2,y+height/2,`${label}: 0/0`, {
       font: '11px Arial',
       fill: '#FFFFFF',
       stroke: '#000000',
       strokeThickness: 2
     });
 
+    text.setOrigin(.5).setFontSize(13);
     // 나중에 업데이트할 수 있도록 저장
     if (label === 'HP') {
       this.hpBar = bar;
@@ -551,7 +552,7 @@ export class UIScene extends Phaser.Scene {
   updateHP(current, max) {
     if (this.hpBar && this.hpText) {
       const percent=safeRatio(current,max);
-      this.hpBar.scaleX = percent;
+      this.hpBar.scaleX=this.hpBar.baseScaleX*percent;
       this.hpText.setText(`HP: ${current}/${max}`);
     }
   }
@@ -559,7 +560,7 @@ export class UIScene extends Phaser.Scene {
   updateMP(current, max) {
     if (this.mpBar && this.mpText) {
       const percent=safeRatio(current,max);
-      this.mpBar.scaleX = percent;
+      this.mpBar.scaleX=this.mpBar.baseScaleX*percent;
       this.mpText.setText(`MP: ${current}/${max}`);
     }
   }
@@ -567,7 +568,7 @@ export class UIScene extends Phaser.Scene {
   updateEXP(current, max) {
     if (this.expBar && this.expText) {
       const percent=safeRatio(current,max);
-      this.expBar.scaleX = percent;
+      this.expBar.scaleX=this.expBar.baseScaleX*percent;
       this.expText.setText(`EXP: ${current}/${max}`);
     }
   }
@@ -1106,8 +1107,8 @@ export class UIScene extends Phaser.Scene {
     slotUI.renderedSkillId=state.id+':'+state.locked+':'+state.ready;
     slotUI.icon?.destroy();
     slotUI.icon=state.id&&this.textures.exists(state.id)
-      ?this.add.image(slotUI.x,slotUI.y,state.id).setDisplaySize(48,48)
-      :this.add.rectangle(slotUI.x,slotUI.y,48,48,0x28323d);
+      ?this.add.image(slotUI.x,slotUI.y,state.id).setDisplaySize(slotUI.size,slotUI.size)
+      :this.add.rectangle(slotUI.x,slotUI.y,slotUI.size,slotUI.size,0x28323d);
     slotUI.icon.setDepth(2).setAlpha(state.ready?1:.4).setVisible(!!state.id);
     slotUI.keyText.setDepth(12);
     slotUI.slot.setStrokeStyle(2,state.ready?0xcbb279:0x555e64);

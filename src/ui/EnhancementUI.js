@@ -72,6 +72,8 @@ export class EnhancementUI {
     }, 30, 30);
     this.container.add(closeBtn);
 
+    this.container.add(this.scene.add.image(0,-height/2+120,'royal_forge_link').setDisplaySize(85,39));
+    this.container.add(this.scene.add.image(-width/2+34,-height/2+34,'royal_icon_enhance').setDisplaySize(45,45));
     // 장비 슬롯 생성
     this.createEquipmentSlot(-width / 4, -height / 2 + 120);
 
@@ -149,7 +151,7 @@ export class EnhancementUI {
 
     // 슬롯 배경
     const slotBg = skinRect(this.scene,this.container,x,y,slotSize,slotSize);
-    slotBg.setStrokeStyle(3, 0x00FF00);
+    slotBg.setStrokeStyle(1,0xc6ab76);
     slotBg.setInteractive({ useHandCursor: true });
     slotBg.setDepth(120); // 더 높은 깊이로 설정
     this.container.add(slotBg);
@@ -162,7 +164,7 @@ export class EnhancementUI {
     // 슬롯 라벨
     const label = this.scene.add.text(x, y - slotSize/2 - 20, '강화석', {
       font: 'bold 14px Arial',
-      fill: '#00FF00'
+      fill: '#9ce5ad'
     });
     label.setOrigin(0.5);
     this.container.add(label);
@@ -198,7 +200,7 @@ export class EnhancementUI {
 
   createInfoPanel(x, uiHeight) {
     const panelWidth = this.uiWidth - 60;
-    const panelHeight = 160;
+    const panelHeight=210;
 
     // 정보 패널 배경
     const infoBg = skinRect(this.scene,this.container,0,-uiHeight/2+320,panelWidth,panelHeight,'inset');
@@ -206,7 +208,7 @@ export class EnhancementUI {
     this.container.add(infoBg);
 
     // 정보 텍스트
-    this.infoText = this.scene.add.text(0, -uiHeight / 2 + 260, '', {
+    this.infoText = this.scene.add.text(0,-uiHeight/2+225,'', {
       font: '14px Arial',
       fill: '#FFFFFF',
       align: 'center',
@@ -314,7 +316,7 @@ export class EnhancementUI {
   displayItemList(type, selectorWidth, selectorHeight,page) {
     const result=pageItems(this.getAvailableItems(type),page);const items=result.items;
     for(const [dir,label] of [[-1,'◀'],[1,'▶']]){const n=result.index+dir;if(n<0||n>=result.pages)continue;this.itemSelector.add(this.createButton(dir*100,selectorHeight/2-25,label,()=>this.showItemSelector(type,n),55,32));}
-    this.itemSelector.add(this.scene.add.text(0,selectorHeight/2-25,(result.index+1)+' / '+result.pages,{font:'bold 14px Arial',color:'#efd5a0'}).setOrigin(.5));
+    this.itemSelector.add(this.scene.add.text(0,selectorHeight/2-33,(result.index+1)+' / '+result.pages,{font:'bold 14px Arial',color:'#efd5a0'}).setOrigin(.5));
     const itemHeight = 50;
     const startY = -selectorHeight/2 + 80;
 
@@ -327,8 +329,9 @@ export class EnhancementUI {
       itemBg.setInteractive({ useHandCursor: true });
       this.itemSelector.add(itemBg);
 
+      if(item.icon&&this.scene.textures.exists(item.icon))this.itemSelector.add(this.scene.add.image(-selectorWidth/2+43,y,item.icon).setDisplaySize(34,34));
       // 아이템 이름
-      const nameText = this.scene.add.text(-selectorWidth/2 + 60, y, item.name, {
+      const nameText=this.scene.add.text(-selectorWidth/2+68,y,item.name, {
         font: '14px Arial',
         fill: type === 'equipment' ? item.getRarityColor() : '#FFFFFF'
       });
@@ -350,7 +353,7 @@ export class EnhancementUI {
         const count = this.player.inventory.getItemCount(item.id);
         const countText = this.scene.add.text(selectorWidth/2 - 40, y, `x${count}`, {
           font: '14px Arial',
-          fill: '#00FF00'
+          fill: '#9ce5ad'
         });
         countText.setOrigin(1, 0.5);
         this.itemSelector.add(countText);
@@ -492,7 +495,7 @@ export class EnhancementUI {
       stone.name,
       {
         font: 'bold 12px Arial',
-        fill: '#00FF00'
+        fill: '#9ce5ad'
       }
     );
     nameText.setOrigin(0.5);
@@ -593,7 +596,7 @@ export class EnhancementUI {
 
     let text = `🔧 ${equipment.name} +${equipment.enhanceLevel}\n\n`;
 
-    text += `💰 비용: ${cost} 골드\n`;
+    text += `💰 비용: ${cost.toLocaleString('ko-KR')} 골드\n`;
 
     const material = equipment.getEnhanceMaterialCost();
     const count = this.player.inventory.getItemCount(material.materialId);

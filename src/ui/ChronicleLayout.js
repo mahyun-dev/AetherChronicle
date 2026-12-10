@@ -1,7 +1,7 @@
 export const clamp=(n,lo,hi)=>Math.min(Math.max(lo,hi),Math.max(lo,n));
 export function inventoryLayout(w,h){
  const columns=w<480?6:8,rows=h<480?4:6,gap=5;
- const slot=Math.max(18,Math.min(50,Math.floor((w*.94-36)/columns-gap),Math.floor((h*.94-154)/rows-gap)));
+ const slot=Math.max(18,Math.min(58,Math.floor((w*.94-36)/columns-gap),Math.floor((h*.94-154)/rows-gap)));
  return {columns,rows,slot,width:columns*(slot+gap)+36,height:rows*(slot+gap)+154};
 }
 export function fitPanel(w,h,pw,ph,x,y,centered=false){

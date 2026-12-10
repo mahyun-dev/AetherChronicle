@@ -53,6 +53,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
       fill: '#FFD700'
     });
     this.titleText.setOrigin(0.5);
+    this.add(this.scene.add.image(centerX-uiWidth/2+34,centerY-uiHeight/2+32,'royal_icon_quests').setDisplaySize(42,42));
     this.add(this.titleText);
     
     // 탭 (진행 중 / 완료 가능 / 가능 / 완료)
@@ -179,7 +180,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     this.tabButtons.forEach(tab => {
       if (tab.key === this.currentTab) {
         tab.bg.setFillStyle(0xe8bc72,.22);
-        tab.text.setColor('#000000');
+        tab.text.setColor('#ffe9b4');
       } else {
         tab.bg.setFillStyle(0x111a30,0);
         tab.text.setColor('#FFFFFF');
@@ -422,7 +423,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
    */
   updateQuestDetail() {
     if (!this.selectedQuest) {
-      this.questDetailText.setText('선택된 퀘스트가 없습니다.');
+      this.questDetailText.setText('선택된 퀘스트가 없습니다.\n\n다른 탭에서 퀘스트를 확인하세요.');
       this.acceptButton.setVisible(false);
       this.completeButton.setVisible(false);
       this.abandonButton.setVisible(false);

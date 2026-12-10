@@ -82,6 +82,8 @@ export class PreloadScene extends Phaser.Scene {
   loadAssets() {
     for(const key of ['corner','edge','surface','button','slot','plaque','close','inset','divider','crystal'])this.load.svg('royal_'+key,'assets/images/ui/royal/'+key+'.svg');
     this.load.image('royal_crest','assets/images/ui/royal/crest.webp');
+    for(const key of ['hotbar','keycap','menu_button','pedestal','forge_link','bar_track','bar_hp','bar_mp','bar_exp'])this.load.svg('royal_'+key,'assets/images/ui/royal/'+key+'.svg');
+    for(const key of ['inventory','equipment','skills','quests','stats','enhance'])this.load.image('royal_icon_'+key,'assets/images/ui/royal/icons/'+key+'.webp');
     this.load.svg('pause_control','assets/images/ui/pause_control.svg');
     for(const key of ['panel','slot',0,1,2,3,4,5])this.load.svg('chronicle_'+key,'assets/images/ui/chronicle_'+key+'.svg');
     // 타일맵 및 타일셋 로드

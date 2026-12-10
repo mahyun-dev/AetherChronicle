@@ -118,6 +118,7 @@ export class InventoryUI {
     // 드래그 기능 추가
     this.setupMenuDrag(panel);
 
+    this.container.add(this.scene.add.image(panelX-panelWidth/2+31,panelY-panelHeight/2+31,'royal_icon_inventory').setDisplaySize(40,40));
     // 제목
     const title = this.scene.add.text(panelX, panelY - panelHeight / 2 + 30, '인벤토리', {
       font: 'bold 24px Arial',
@@ -159,7 +160,8 @@ export class InventoryUI {
     }
 
     // 퀵슬롯 UI 추가
-    this.createQuickSlots(panelX, panelY + panelHeight / 2 - 45);
+    part(this.scene,this.container,'divider',panelX,panelY+panelHeight/2-79,panelWidth-40,10);
+    this.createQuickSlots(panelX,panelY+panelHeight/2-43);
 
     // 정보 텍스트
     const infoText = this.scene.add.text(panelX, panelY + panelHeight / 2 - 15, '우클릭: 사용 | Shift+클릭: 강화 | 드래그: 퀵슬롯 설정', {
@@ -176,7 +178,7 @@ export class InventoryUI {
   createSlot(x, y, slotIndex, displaySlotSize = this.slotSize) {
     // 슬롯 배경
     const slotBg = skinRect(this.scene,this.container,x,y,displaySlotSize,displaySlotSize);
-    slotBg.setStrokeStyle(2, 0x65738d);
+    slotBg.setStrokeStyle(1, 0x65738d);
     slotBg.setInteractive({ 
       useHandCursor: true,
       draggable: true 
@@ -201,7 +203,7 @@ export class InventoryUI {
     });
 
     slotBg.on('pointerout', () => {
-      slotBg.setStrokeStyle(2, 0x65738d);
+      slotBg.setStrokeStyle(1, 0x65738d);
       this.hideTooltip();
     });
 
@@ -263,7 +265,7 @@ export class InventoryUI {
     });
 
     slotBg.on('dragend', (pointer) => {
-      slotBg.setStrokeStyle(2, 0x65738d);
+      slotBg.setStrokeStyle(1, 0x65738d);
       
       // 드래그 아이콘 제거
       if (this.dragIcon) {
@@ -333,7 +335,7 @@ export class InventoryUI {
     // 아이콘이 실제로 로드되어 있고 소스 이미지가 존재하는지 확인
     if (item.icon && this.scene.textures.exists(item.icon) && this.scene.textures.get(item.icon).getSourceImage()) {
       slotData.icon = this.scene.add.image(slotData.bg.x, slotData.bg.y, item.icon);
-      slotData.icon.setDisplaySize(32, 32);
+      slotData.icon.setDisplaySize(Math.max(12,slotData.bg.width-10),Math.max(12,slotData.bg.height-10));
       slotData.icon.setOrigin(0.5, 0.5);
       console.log(`[InventoryUI] 아이콘 이미지 성공: ${item.icon}`);
     } else {
@@ -347,11 +349,11 @@ export class InventoryUI {
     // 수량 표시
     if (item.quantity > 1) {
       slotData.text = this.scene.add.text(
-        slotData.bg.x + 25,
-        slotData.bg.y - 10,
+        slotData.bg.x+slotData.bg.width/2-3,
+        slotData.bg.y+slotData.bg.height/2-2,
         item.quantity.toString(),
         {
-          font: 'bold 10px Arial',
+          font: 'bold 12px Arial',
           fill: '#FFFFFF',
           stroke: '#000000',
           strokeThickness: 2
@@ -401,12 +403,12 @@ export class InventoryUI {
     this.hideTooltip();
 
     // 툴팁 배경
-    const tooltipWidth = 200;
-    const tooltipHeight = 80;
+    const tooltipWidth=240;
+    const tooltipHeight=110;
     this.tooltip = this.scene.add.container(x + this.slotSize / 2 + 10, y + 65);
     this.tooltip.setDepth(1001);
 
-    const bg = this.scene.add.rectangle(0, 0, tooltipWidth, tooltipHeight, 0x111b30, 0.95);
+    const bg=skinRect(this.scene,this.tooltip,0,0,tooltipWidth,tooltipHeight,'inset');
     bg.setStrokeStyle(2, 0xd9b77a);
     this.tooltip.add(bg);
 

@@ -19,8 +19,8 @@ export class EquipmentUI {
     this.y = y || screenHeight * 0.1;
     
     // 화면 크기의 25~30% 범위로 동적 조정 (최소 280, 최대 350)
-    this.width=420;
-    this.height=490;
+    this.width=540;
+    this.height=590;
     
     // UI 컨테이너
     this.container = scene.add.container(this.x, this.y);
@@ -32,7 +32,7 @@ export class EquipmentUI {
       ['gloves','장갑'],['boots','신발'],['belt','벨트'],
       ['necklace','목걸이'],['ring_1','반지1'],['ring_2','반지2']];
     this.slotPositions = Object.fromEntries(keys.map(([key,label],i)=>[key,{
-      x: this.width * (1 + 2*(i%3))/6, y: 80 + Math.floor(i/3)*76, label
+      x:i===8?270:i<4?82:458,y:i===8?350:105+(i%4)*82,label
     }]));
 
     this.slotGraphics = {};
@@ -60,13 +60,18 @@ export class EquipmentUI {
     title.setOrigin(0.5, 0);
     this.container.add(title);
     
-    const divider = this.scene.add.rectangle(this.width/2, 305, this.width-24, 1, 0x78668e);
+    part(this.scene,this.container,'pedestal',270,280,205,97);
+    if(this.player.texture?.key&&this.scene.textures.exists(this.player.texture.key)){
+      this.preview=this.scene.add.image(270,222,this.player.texture.key,this.player.frame?.name).setDisplaySize(202,168);this.container.add(this.preview);
+    }
+    const label=this.scene.add.text(270,77,this.player.getClassName(),{font:'bold 20px Arial',color:'#f5dba5'}).setOrigin(.5);this.container.add(label);
+    const divider=this.scene.add.rectangle(this.width/2,422,this.width-24,1,0x78668e);
     this.container.add(divider);
     this.setText = this.scene.add.text(12, 313, '', {font:'12px Arial', fill:'#ded2f3', lineSpacing:3, wordWrap:{width:this.width-24}});
     this.container.add(this.setText);
     
-    part(this.scene,this.container,'inset',this.width/2,390,this.width-36,120);
-    this.setText.setPosition(20,340);this.container.bringToTop(this.setText);
+    part(this.scene,this.container,'inset',this.width/2,500,this.width-36,124);
+    this.setText.setPosition(24,449).setFontSize(16);this.container.bringToTop(this.setText);
     // 장비 슬롯 생성
     Object.entries(this.slotPositions).forEach(([slotKey, pos]) => {
       this.createSlot(slotKey, pos);
@@ -95,15 +100,15 @@ export class EquipmentUI {
    */
   createSlot(slotKey, pos) {
     // 슬롯 배경
-    const slot = skinRect(this.scene,this.container,pos.x,pos.y,54,54);
+    const slot = skinRect(this.scene,this.container,pos.x,pos.y,66,66);
     slot.setStrokeStyle(2, 0x586681);
     slot.setInteractive({ useHandCursor: true });
     this.container.add(slot);
     
     // 슬롯 라벨
-    const label = this.scene.add.text(pos.x, pos.y + 35, pos.label, {
-      font: '10px Arial',
-      fill: '#999999'
+    const label = this.scene.add.text(pos.x, pos.y + 39, pos.label, {
+      font: '13px Arial',
+      fill: '#d6c6a7'
     });
     label.setOrigin(0.5);
     this.container.add(label);
@@ -175,6 +180,7 @@ export class EquipmentUI {
    * 슬롯 업데이트
    */
   updateSlots() {
+    if(this.preview&&this.player.texture?.key&&this.scene.textures.exists(this.player.texture.key))this.preview.setTexture(this.player.texture.key,this.player.frame?.name).setDisplaySize(202,168);
     Object.keys(this.slotPositions).forEach(slotKey => {
       const equipment = this.player.equipment.getEquipment(slotKey);
       const text = this.slotTexts[slotKey];
@@ -192,7 +198,7 @@ export class EquipmentUI {
         if (equipment.icon && this.scene.textures.exists(equipment.icon)) {
           // 실제 아이콘 이미지 사용
           const newIcon = this.scene.add.image(pos.x, pos.y, equipment.icon);
-          newIcon.setDisplaySize(32, 32);
+          newIcon.setDisplaySize(49,49);
           this.container.add(newIcon);
           this.slotIcons[slotKey] = newIcon;
         }
