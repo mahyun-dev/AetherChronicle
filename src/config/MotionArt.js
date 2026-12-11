@@ -3,17 +3,23 @@ export const MOTION_KEYS=['warrior_female','archer_female','mage_female','rogue_
 const dir='assets/images/characters/motion_v53/';
 export function motionEntries(manifest){
  if(manifest?.version!==1)return [];
- return MOTION_KEYS.filter(k=>manifest.sprites?.[k]?.file===k+'.webp'&&manifest.sprites[k].frames===128&&manifest.sprites[k].width===768&&manifest.sprites[k].height===1280&&manifest.portraits?.[k]?.file==='portrait_'+k+'.webp');
+ return MOTION_KEYS.filter(k=>manifest.sprites?.[k]?.file===k+'.webp'&&manifest.sprites[k].frames===128&&manifest.sprites[k].width===768&&manifest.sprites[k].height===1280&&(!manifest.portraits?.[k]||manifest.portraits[k].file==='portrait_'+k+'.webp'));
 }
 export async function loadMotionArt(scene){
- const keys=motionEntries(scene.cache.json.get('motion_v53_manifest'));
+ const manifest=scene.cache.json.get('motion_v53_manifest'),keys=motionEntries(manifest);
  if(!keys.length)return [];
  for(const key of keys){
    scene.load.spritesheet('class_'+key,assetURL(dir+key+'.webp'),{frameWidth:96,frameHeight:80,endFrame:127});
-   scene.load.image('royal_hero_'+key,assetURL(dir+'portrait_'+key+'.webp'));
+   if(manifest.portraits?.[key])scene.load.image('royal_hero_'+key,assetURL(dir+'portrait_'+key+'.webp'));
  }
  await new Promise(resolve=>{scene.load.once('complete',resolve);scene.load.start();});
- return keys.filter(key=>scene.textures.exists('class_'+key)&&scene.textures.get('class_'+key).has(127)&&scene.textures.exists('royal_hero_'+key));
+ return keys.filter(key=>{
+   const name='class_'+key,tm=scene.textures,t=tm.exists(name)?tm.get(name):null;
+   const ok=t&&t.getSourceImage().width===768&&t.getSourceImage().height===1280&&Array.from({length:128},(_,i)=>i).every(i=>t.has(i));
+   if(!ok&&t)tm.remove(name);
+   if(!ok)console.warn('[Motion atlas invalid; fallback used]',key);
+   return !!ok&&(!manifest.portraits?.[key]||tm.exists('royal_hero_'+key));
+ });
 }
 // A single precomputed circle per portrait. No mask object or canvas allocation in the game loop.
 // Keep the original texture keys so saved data and all existing UI components stay compatible.

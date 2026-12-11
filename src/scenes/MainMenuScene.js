@@ -31,7 +31,7 @@ export class MainMenuScene extends Phaser.Scene {
     const error=this.registry.get('entryError');
     if(error)this.add.text(center,Math.max(26,h*.08),'게임 진입 오류: '+error,{font:'14px Arial',color:'#ffb9a8',backgroundColor:'#281a20',padding:{x:8,y:5},wordWrap:{width:w*.88}}).setOrigin(.5).setDepth(100);
     const report=this.registry.get('artReport')||{};
-    this.add.text(center,h-24,`v${GameConfig.VERSION} · ${typeof __BUILD_SHA__==='string'?__BUILD_SHA__:'local'} · CLASS ${report.classes||0}/4 · MOB ${report.monsters||0}/7 · VFX ${report.vfx||0}/16 · NEW ICON ${report.newIcons||0}/16`,{font:Math.max(9,Math.min(12,w/58))+'px Arial',color:'#b2becf'}).setOrigin(.5);
+    this.add.text(center,h-24,`v${GameConfig.VERSION} · ${typeof __BUILD_SHA__==='string'?__BUILD_SHA__:'local'} · CLASS ${report.classes||0}/4 · MOB ${report.monsters||0}/7 · VFX ${report.vfx||0}/16 · MOTION ${(this.registry.get('authoredMotionClasses')||[]).length}/6 · NEW ICON ${report.newIcons||0}/16`,{font:Math.max(9,Math.min(12,w/58))+'px Arial',color:'#b2becf'}).setOrigin(.5);
   }
 
   startNewGame(){
