@@ -86,4 +86,15 @@ try {
    await page.screenshot({path:'ui-screenshots/portrait-male-'+cls+'.png'});
  }
  console.log('All four male and all four female class visual mappings passed');
+ await page.evaluate(()=>{
+   const g=window.game,tex=g.textures;
+   for(const key of ['warrior','archer','mage','rogue','warrior_female','archer_female','mage_female','rogue_female','archer_male','mage_male']){
+     const source=tex.get('royal_hero_'+key).getSourceImage();if(source.width!==256||source.height!==256)throw Error('Portrait normalization missing '+key);
+     const pixels=source.getContext('2d').getImageData(0,0,1,1).data;if(pixels[3]!==0)throw Error('Portrait leaks outside circle '+key);
+   }
+   const expected=g.cache.json.get('motion_v53_manifest'),installed=g.registry.get('authoredMotionClasses');
+   if(Object.keys(expected.sprites).length!==installed.length)throw Error('Motion sheet failed to load');
+   for(const k of installed){const t=tex.get('class_'+k);for(let i=0;i<128;i++)if(!t.has(i))throw Error('Missing motion frame '+k+':'+i);}
+ });
+
 } catch(e){console.error(e);process.exitCode=1;}finally{await browser?.close();server.close();}

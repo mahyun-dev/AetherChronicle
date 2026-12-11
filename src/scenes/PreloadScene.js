@@ -1,3 +1,4 @@
+import {loadMotionArt,normalizePortraits} from '../config/MotionArt.js';
 import {buildFemaleArt,buildMaleArt} from '../config/GenderArt.js';
 import {assetURL} from '../config/AssetURL.js';
 import Phaser from 'phaser';
@@ -27,7 +28,9 @@ export class PreloadScene extends Phaser.Scene {
   async create() {
     console.log('[PreloadScene] 에셋 로딩 완료');
 
-    buildFemaleArt(this);buildMaleArt(this);
+    const authored=await loadMotionArt(this);
+    buildFemaleArt(this);buildMaleArt(this);normalizePortraits(this);
+    this.registry.set('authoredMotionClasses',authored);
     // 게임 데이터 로딩 대기
     this.loadingStage=1;
     this.loadingStatus?.setText('게임 데이터 불러오는 중…');
@@ -88,6 +91,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   loadAssets() {
+    this.load.json('motion_v53_manifest',assetURL('assets/images/characters/motion_v53/manifest.json'));
     this.load.image('male_replacement_source',assetURL('assets/images/characters/male/archer_mage.webp'));
     this.load.image('female_direction_source',assetURL('assets/images/characters/female/directions.webp'));
     this.load.image('female_portrait_source',assetURL('assets/images/characters/female/portraits.webp'));

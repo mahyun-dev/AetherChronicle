@@ -26,9 +26,9 @@ export function portraitSpec(scene,player){
 }
 export function portraitArt(scene,parent,x,y,size,player){
  const plate=scene.add.image(x,y,'royal_hero_ring').setDisplaySize(size,size*1.10);
- const p=portraitSpec(scene,player),portrait=scene.add.image(x,y,p.key,p.frame).setDisplaySize(size*.75,size*.83);
+ const p=portraitSpec(scene,player),portrait=scene.add.image(x,y,p.key,p.frame).setDisplaySize(size*.72,size*.72);
  parent.add([plate,portrait]);parent.bringToTop(plate);
  // The ring has an opaque center, so keep portrait above it with inset geometry.
  parent.bringToTop(portrait);
- return {portrait,plate,setPlayer(next){const p=portraitSpec(scene,next);portrait.setTexture(p.key,p.frame).setDisplaySize(size*.75,size*.83);}};
+ return {portrait,plate,setPlayer(next){const p=portraitSpec(scene,next);portrait.setTexture(p.key,p.frame).setDisplaySize(size*.72,size*.72);}};
 }
