@@ -1,3 +1,4 @@
+import {readRoster,storeCharacter} from './CharacterRoster.js';
 import { GameConfig } from '../config/GameConfig.js';
 import { Item } from '../entities/Item.js';
 import { Equipment } from '../entities/Equipment.js';
@@ -33,12 +34,15 @@ export class SaveManager {
     } catch (_) { return null; }
   }
 
-  static read(storage = localStorage) {
-    try {
-      const key=currentKey();
-      return this.parse(storage.getItem(key))||this.parse(storage.getItem(key+'_backup'))||(!GameConfig.TEST_MODE?this.parse(storage.getItem(LEGACY_KEY)):null);
-    } catch (_) { return null; }
+  static roster(storage=localStorage,baseKey=currentKey()){
+    const legacy=this.parse(storage.getItem(baseKey))||this.parse(storage.getItem(baseKey+'_backup'))||(!baseKey.endsWith('_test30')?this.parse(storage.getItem(LEGACY_KEY)):null);
+    return readRoster(storage,baseKey+'_characters_v1',raw=>this.parse(raw),legacy);
   }
+  static list(storage=localStorage){try{return this.roster(storage).entries;}catch{return [];}}
+  static read(storage=localStorage,id=null,baseKey=currentKey()){
+    try{const roster=this.roster(storage,baseKey);return (roster.entries.find(e=>e.id===(id??roster.activeId))||(!id?roster.entries[0]:null))?.save||null;}catch{return null;}
+  }
+  static scope(){return currentKey();}
 
   static write(scene, storage = localStorage) {
     const p = scene.player;
@@ -53,6 +57,7 @@ export class SaveManager {
       version: 2, timestamp: Date.now(), currentMap: scene.currentMap,
       player: {
         x: p.x, y: p.y, characterClass: p.characterClass, level: p.level, exp: p.exp,
+        nickname:p.nickname||'모험가',gender:p.gender||'male',
         gold: p.gold, statPoints: p.statPoints, stats: { ...p.stats },
         appliedSetStats: { ...p.equipment.appliedSetStats },
         lastMoveDirection: p.lastMoveDirection,
@@ -66,10 +71,9 @@ export class SaveManager {
     try {
       const raw = JSON.stringify(snapshot);
       if (!this.parse(raw)) return false;
-      const key=currentKey(),previous=storage.getItem(key);
-      if(this.parse(previous))storage.setItem(key+'_backup',previous);
-      storage.setItem(key,raw);
-      return true;
+      const base=scene.characterSaveScope||currentKey(),roster=this.roster(storage,base);
+      const id=scene.characterId;
+      return storeCharacter(storage,base+'_characters_v1',roster,id,snapshot,v=>this.parse(v));
     } catch (_) { return false; }
   }
 

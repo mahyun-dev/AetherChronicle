@@ -107,16 +107,16 @@ export class PauseMenuScene extends Phaser.Scene{
  }
  saveNow(){this.notice=this.gameScene.saveGame(true)?'저장 완료':'저장 실패 · 캐릭터 상태 또는 저장 공간을 확인하세요.';this.draw();}
  saveDetails(save){return save?'Lv. '+(save.player.level||1)+' · '+(save.currentMap==='town'?'마을':'필드')+' · '+(GameConfig.TEST_MODE?'테스트 모드':'일반 모드'):'저장된 기록 없음';}
- drawSave(){this.heading('게임 저장','현재 진행 상황을 저장합니다.');this.text(this.content,715,400,this.notice||'저장 준비 완료',29,'#f3dca8');this.text(this.content,715,465,this.saveDetails(SaveManager.read()),23);this.button(this.content,715,575,270,65,'다시 저장',()=>this.saveNow());}
+ drawSave(){this.heading('게임 저장','현재 진행 상황을 저장합니다.');this.text(this.content,715,400,this.notice||'저장 준비 완료',29,'#f3dca8');this.text(this.content,715,465,this.saveDetails(SaveManager.read(localStorage,this.gameScene.characterId,this.gameScene.characterSaveScope)),23);this.button(this.content,715,575,270,65,'다시 저장',()=>this.saveNow());}
  drawLoad(){
-  const save=SaveManager.read();this.heading('게임 불러오기','현재 저장되지 않은 진행 상황은 사라집니다.');
+  const save=SaveManager.read(localStorage,this.gameScene.characterId,this.gameScene.characterSaveScope);this.heading('게임 불러오기','현재 저장되지 않은 진행 상황은 사라집니다.');
   this.text(this.content,715,403,this.saveDetails(save),26);
   this.text(this.content,715,459,save?'마지막 저장부터 다시 시작할까요?':'불러올 수 있는 저장 기록이 없습니다.',22,'#c6cee1');
   this.button(this.content,575,585,230,64,'취소',()=>this.select('settings'));
-  this.button(this.content,855,585,230,64,'불러오기',()=>{const latest=SaveManager.read();if(latest)this.leave(latest);else this.draw();},25,!!save);
+  this.button(this.content,855,585,230,64,'불러오기',()=>{const latest=SaveManager.read(localStorage,this.gameScene.characterId,this.gameScene.characterSaveScope);if(latest)this.leave(latest);else this.draw();},25,!!save);
  }
  drawQuit(){
-  this.heading('게임 종료','메인 메뉴로 돌아갑니다.');
+  this.heading('게임 종료','캐릭터 선택 화면으로 돌아갑니다.');
   this.text(this.content,715,398,this.notice||'현재 게임을 저장하고 종료할까요?',25,'#f1ddba');
   this.button(this.content,575,570,220,64,'취소',()=>this.select('settings'));
   this.button(this.content,855,570,240,64,this.notice?'저장 없이 종료':'저장 후 종료',()=>{
@@ -133,7 +133,7 @@ export class PauseMenuScene extends Phaser.Scene{
  leave(save=null){
   if(this.leaving||this.closed)return;this.leaving=true;
   this.scene.stop('UIScene');this.scene.stop('GameScene');
-  if(save){this.registry.set('resumeSave',save);this.registry.set('selectedClass',save.player.characterClass);this.scene.start('GameScene');this.scene.launch('UIScene');}
-  else{this.registry.remove('resumeSave');this.scene.start('MainMenuScene');}
+  if(save){this.registry.set('resumeSave',save);this.registry.set('selectedClass',save.player.characterClass);this.scene.start('GameScene');}
+  else{this.registry.remove('resumeSave');this.scene.start('CharacterRosterScene');}
  }
 }

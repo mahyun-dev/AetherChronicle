@@ -88,7 +88,8 @@ export class UIScene extends Phaser.Scene {
     });
 
     listen('player:level_up', (level) => {
-      this.playerNameText.setText(`Lv. ${level}  ${this.player.getClassName()}`);
+      this.playerNameText.setText(`Lv. ${level} ${this.player.nickname||'모험가'} · ${this.player.getClassName()}`);
+      this.playerNameText.setFontSize(16);while(this.playerNameText.width>264&&this.playerNameText.style.fontSize!=='10px')this.playerNameText.setFontSize(Math.max(10,parseInt(this.playerNameText.style.fontSize)-1));
     });
 
     listen('player:gold_changed', (gold) => {
@@ -136,7 +137,8 @@ export class UIScene extends Phaser.Scene {
     
     // 플레이어 레벨과 스탯 초기화 (UI가 생성된 경우에만)
     if (this.playerNameText) {
-      this.playerNameText.setText(`Lv. ${player.level}  ${player.getClassName()}`);
+      this.playerNameText.setText(`Lv. ${player.level} ${player.nickname||'모험가'} · ${player.getClassName()}`);
+      this.playerNameText.setFontSize(16);while(this.playerNameText.width>264&&this.playerNameText.style.fontSize!=='10px')this.playerNameText.setFontSize(Math.max(10,parseInt(this.playerNameText.style.fontSize)-1));
     }
     if (this.updateHP) {
       this.updateHP(player.stats.hp, player.stats.maxHp);
@@ -223,7 +225,7 @@ export class UIScene extends Phaser.Scene {
     hud.add(this.add.image(292,83,'royal_status_panel').setDisplaySize(426,148));
     this.heroPortrait=portraitArt(this,hud,78,82,146,this.player);
     hud.add(this.add.image(284,29,'royal_dark_button').setDisplaySize(286,40));
-    this.playerNameText=this.add.text(284,29,'Lv. 1 플레이어',{font:'bold 21px Arial',color:'#ffe4a1',stroke:'#110e19',strokeThickness:3}).setOrigin(.5);
+    this.playerNameText=this.add.text(284,29,'Lv. 1 플레이어',{font:'bold 16px Arial',color:'#ffe4a1',stroke:'#110e19',strokeThickness:3}).setOrigin(.5);
     hud.add(this.playerNameText);
     for(const [i,label] of ['HP','MP','EXP'].entries()){
       const yy=49+i*31;
@@ -1038,7 +1040,8 @@ export class UIScene extends Phaser.Scene {
       }
       
       // UI 업데이트
-      this.playerNameText.setText(`[Lv ${this.player.level}] ${this.player.getClassName()}`);
+      this.playerNameText.setText(`Lv. ${this.player.level} ${this.player.nickname||'모험가'} · ${this.player.getClassName()}`);
+      this.playerNameText.setFontSize(16);while(this.playerNameText.width>264&&this.playerNameText.style.fontSize!=='10px')this.playerNameText.setFontSize(Math.max(10,parseInt(this.playerNameText.style.fontSize)-1));
       
       console.log('[UIScene] 융합술사로 전직 완료');
     }

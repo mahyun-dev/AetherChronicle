@@ -1,3 +1,5 @@
+import {SaveManager} from '../managers/SaveManager.js';
+import {MAX_CHARACTERS,validateIdentity,normalizeNickname} from '../managers/CharacterRoster.js';
 import Phaser from 'phaser';
 import {GameConfig} from '../config/GameConfig.js';
 import {validV3} from '../config/ArtRevision.js';
@@ -17,14 +19,14 @@ export class CharacterSelectScene extends Phaser.Scene{
  create(){
   const {width:w,height:h}=this.cameras.main,l=frontLayout(w,h);
   makeFrontBackdrop(this,'art3_title',{hero:false});bindFrontResize(this);
-  this.cards=[];this.starting=false;
+  this.cards=[];this.starting=false;this.events.once('shutdown',()=>this.closeIdentityForm());
   this.add.text(w/2,Math.max(22,h*.065),'모험가의 길을 선택하세요',{font:'bold '+Math.min(31,w*.055)+'px Georgia',color:'#f2d9a8',stroke:'#111823',strokeThickness:3}).setOrigin(.5);
   CLASSES.forEach((c,i)=>this.createCard(c,l.startX+l.cardW/2+(i%l.cols)*(l.cardW+l.gap),l.top+l.cardH/2+Math.floor(i/l.cols)*(l.cardH+l.gap),l));
   const bottom=l.top+l.rows*l.cardH+(l.rows-1)*l.gap;
   this.details=this.add.text(w/2,bottom+Math.min(19,(h-bottom)*.19),'',{font:'13px Arial',color:'#d8c7a4',align:'center',wordWrap:{width:w*.9}}).setOrigin(.5);
   const y=Math.min(h-36,bottom+75),bw=Math.min(220,(w-38)*.47);
-  frontButton(this,w/2-bw/2-8,y,bw,40,'뒤로가기',()=>this.scene.start('MainMenuScene'));
-  frontButton(this,w/2+bw/2+8,y,bw,40,GameConfig.TEST_MODE?'Lv.30 모험 시작':'모험 시작',()=>this.startGame(),true,true);
+  frontButton(this,w/2-bw/2-8,y,bw,40,'뒤로가기',()=>this.scene.start('CharacterRosterScene'));
+  frontButton(this,w/2+bw/2+8,y,bw,40,'다음 · 캐릭터 설정',()=>this.startGame(),true,true);
   this.selectClass(CLASSES.find(c=>c.key===this.registry.get('draftClass'))||CLASSES[0]);
  }
  createCard(c,x,y,l){
@@ -67,9 +69,34 @@ export class CharacterSelectScene extends Phaser.Scene{
   const names=SUFFIXES.map(s=>dm.getSkill(c.key+'_'+s)?.name).filter(Boolean);
   this.details.setText(c.desc+(names.length?'  ·  '+names.join(' / '):''));
  }
+ closeIdentityForm(){
+  if(this.identityForm){this.identityForm.remove();this.identityForm=null;}
+  if(this.input?.keyboard)this.input.keyboard.enabled=true;
+ }
  startGame(){
-  if(!this.selectedClass||this.starting)return;this.starting=true;
-  this.registry.set('selectedClass',this.selectedClass.key);
-  this.scene.start('GameScene');
+  if(!this.selectedClass||this.starting||this.identityForm)return;
+  if(SaveManager.list().length>=MAX_CHARACTERS){this.scene.start('CharacterRosterScene');return;}
+  const shade=document.createElement('div');this.identityForm=shade;
+  shade.style.cssText='position:fixed;inset:0;z-index:1000;background:#050a13cc;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+  const form=document.createElement('form');form.style.cssText='width:min(440px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;background:linear-gradient(#182b48,#0c1629);border:2px solid #c9a15a;border-radius:16px;padding:24px;color:#f7dfb5;font:16px Arial,sans-serif;box-shadow:0 0 0 4px #30271c,0 12px 50px #000a;';
+  form.innerHTML='<h2 style="text-align:center;margin:0 0 18px;font-size:24px">캐릭터 생성</h2><div id="class-title" style="text-align:center;margin-bottom:16px"></div><label for="character-nickname">닉네임</label><input id="character-nickname" name="nickname" maxlength="12" autocomplete="off" placeholder="한글·영문·숫자 2~12자" required style="width:100%;box-sizing:border-box;margin:8px 0 18px;padding:12px;border:1px solid #ac915f;border-radius:6px;background:#080f1e;color:white;font-size:16px"><fieldset style="border:1px solid #796847;border-radius:8px;padding:12px;margin:0 0 12px"><legend>성별</legend><div style="display:flex;gap:20px;justify-content:center"><label><input type="radio" name="gender" value="male" checked> 남성</label><label><input type="radio" name="gender" value="female"> 여성</label></div></fieldset><p role="alert" style="min-height:18px;color:#ffb4a5;font-size:13px;margin:10px 0"></p><div style="display:flex;gap:10px"><button type="button" data-cancel style="flex:1;padding:12px;background:#16253d;color:#e8d2a8;border:1px solid #ae905d;border-radius:6px;font-size:16px">취소</button><button type="submit" style="flex:1;padding:12px;background:#20579b;color:#fff0c9;border:1px solid #e5bb6b;border-radius:6px;font-weight:bold;font-size:16px">캐릭터 생성</button></div>';
+  form.querySelector('#class-title').textContent=this.selectedClass.name+' · '+(GameConfig.TEST_MODE?'Lv.30 테스트':'Lv.1');
+  shade.append(form);document.body.append(shade);
+  this.input.keyboard.enabled=false;
+  form.querySelector('[data-cancel]').onclick=()=>this.closeIdentityForm();
+  form.addEventListener('submit',e=>{e.preventDefault();const data=new FormData(form),error=this.submitCharacter(data.get('nickname'),data.get('gender'));if(error)form.querySelector('[role=alert]').textContent=error;});
+  form.querySelector('input[name=nickname]').focus();
+ }
+ submitCharacter(nickname,gender){
+  if(this.starting||!this.selectedClass)return '직업을 선택해주세요.';
+  const entries=SaveManager.list();if(entries.length>=MAX_CHARACTERS)return '캐릭터 슬롯이 가득 찼습니다.';
+  const error=validateIdentity(nickname,gender,entries);if(error)return error;
+  this.starting=true;this.closeIdentityForm();
+  const id=globalThis.crypto?.randomUUID?.()||('char-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+  this.registry.remove('resumeSave');
+  this.registry.set('activeCharacterId',id);this.registry.set('characterSaveScope',SaveManager.scope());
+  this.registry.set('characterIdentity',{nickname:normalizeNickname(nickname),gender});
+  this.registry.set('selectedClass',this.selectedClass.key);this.registry.set('rosterSelection',id);
+  this.scene.start('GameScene');return '';
  }
 }

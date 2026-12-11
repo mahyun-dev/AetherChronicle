@@ -98,7 +98,7 @@ export class StatsUI {
   updateStats(){
     const p=this.player;if(!p)return;
     const max=p.getRequiredExp(),ratio=safeRatio(p.exp,max);
-    this.profileText.setText('Lv. '+p.level+'   '+p.getClassName());
+    this.profileText.setText('Lv. '+p.level+'  '+(p.nickname||'모험가')+' · '+p.getClassName()+' · '+(p.gender==='female'?'여성':'남성')).setFontSize(19);
     this.statPointText.setText('스탯 포인트  '+(p.statPoints||0));
     this.expLabel.setText('EXP  '+p.exp.toLocaleString()+' / '+max.toLocaleString()+'  ('+(ratio*100).toFixed(1)+'%)');
     this.profileBar.scaleX=this.profileBar.baseScaleX*ratio;

@@ -53,6 +53,10 @@ export class GameScene extends Phaser.Scene {
     this.dataManager = DataManager.getInstance();
 
     const resume = this.registry.get('resumeSave');
+    this.characterId=this.registry.get('activeCharacterId');
+    this.characterSaveScope=this.registry.get('characterSaveScope')||SaveManager.scope();
+    const identity=this.registry.get('characterIdentity')||{};
+    if(!this.characterId)throw Error('캐릭터를 먼저 선택해주세요.');
     this.registry.remove('resumeSave');
     this.loadTilemap(resume?.currentMap || 'town');
 
@@ -60,6 +64,8 @@ export class GameScene extends Phaser.Scene {
     // 플레이어 생성 (선택된 클래스 사용)
     const selectedClass = this.registry.get('selectedClass') || 'warrior';
     this.player = new Player(this, 1024, this.currentMap==='town'?832:320, selectedClass, Boolean(resume && resume.version === 2));
+    this.player.nickname=resume?.player.nickname||identity.nickname||'모험가';
+    this.player.gender=resume?.player.gender||identity.gender||'male';
     if(GameConfig.TEST_MODE)resizeTestInventory(this.player.inventory);
     this.entryStage='save';
     if (resume) SaveManager.restore(this, resume);
@@ -101,6 +107,7 @@ export class GameScene extends Phaser.Scene {
     // 입력 설정 (ESC만, 나머지는 Player 클래스에서 처리)
     this.setupInput();
     this.createTownServices();
+    if(!resume&&!this.saveGame(true))throw Error('캐릭터 저장 실패: 저장 공간 또는 닉네임을 확인해주세요.');
     this.time.addEvent({ delay: GameConfig.AUTO_SAVE_INTERVAL, loop: true, callback: () => this.saveGame(true) });
 
     if(this.player.characterClass!=='fusionist')return;

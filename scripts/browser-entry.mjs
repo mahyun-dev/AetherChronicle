@@ -16,6 +16,7 @@ try {
  await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').startNewGame());
  await page.waitForFunction(()=>window.game.scene.isActive('CharacterSelectScene'));
  await page.evaluate(()=>window.game.scene.getScene('CharacterSelectScene').startGame());
+ await page.locator('#character-nickname').fill('테스트전사');await page.locator('input[value=male]').check();await page.locator('button[type=submit]').click();
  await ready();
  await mkdir('ui-screenshots',{recursive:true});
  await page.screenshot({path:'ui-screenshots/00-hud.png'});
@@ -47,14 +48,14 @@ try {
  await page.waitForTimeout(500);if(errors.length)throw Error(errors.join('; '));
  await page.evaluate(()=>{const g=window.game.scene.getScene('GameScene');if(!g.saveGame(true))throw Error('save failed');});
  await page.reload();await menu();
- await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').continueGame());await ready();
+ await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').continueGame());await page.waitForFunction(()=>window.game.scene.isActive('CharacterRosterScene'));await page.screenshot({path:'ui-screenshots/character-roster.png'});await page.evaluate(()=>{const s=window.game.scene.getScene('CharacterRosterScene');s.enter(s.entries[0].id);});await ready();
  console.log('New game and continue passed');
  for(const cls of ['warrior','mage','archer','rogue']){
-   await page.evaluate(()=>localStorage.clear());
+   // Preserve existing characters to exercise independent slots.
    await page.reload();await menu();
    await page.evaluate(cls=>{window.game.registry.set('draftClass',cls);window.game.scene.getScene('MainMenuScene').startNewGame();},cls);
    await page.waitForFunction(()=>window.game.scene.isActive('CharacterSelectScene'));
-   await page.evaluate(cls=>{const s=window.game.scene.getScene('CharacterSelectScene');const card=s.cards.find(c=>c.c.key===cls);if(!card)throw Error('missing class '+cls);s.selectClass(card.c);s.startGame();},cls);
+   await page.evaluate(cls=>{const s=window.game.scene.getScene('CharacterSelectScene');const card=s.cards.find(c=>c.c.key===cls);if(!card)throw Error('missing class '+cls);s.selectClass(card.c);const error=s.submitCharacter('Hero'+cls,cls==='mage'?'female':'male');if(error)throw Error(error);},cls);
    await ready();
    await page.evaluate(cls=>{const u=window.game.scene.getScene('UIScene'),key='royal_hero_'+cls;if(u.player.characterClass!==cls||u.heroPortrait.portrait.texture.key!==key||u.statsUI.hero.portrait.texture.key!==key)throw Error('incorrect portrait: '+cls);},cls);
    await page.screenshot({path:'ui-screenshots/portrait-'+cls+'.png'});
@@ -63,4 +64,8 @@ try {
    await page.evaluate(()=>window.game.scene.getScene('UIScene').statsUI.hide());
  }
  console.log('All four class portraits passed');
+ await page.reload();await menu();await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').continueGame());await page.waitForFunction(()=>window.game.scene.isActive('CharacterRosterScene'));
+ await page.evaluate(()=>{const s=window.game.scene.getScene('CharacterRosterScene');if(s.entries.length!==5||new Set(s.entries.map(e=>e.id)).size!==5)throw Error('character slots are not independent');const mage=s.entries.find(e=>e.save.player.nickname==='Heromage');if(!mage||mage.save.player.gender!=='female')throw Error('gender save failed');s.enter(mage.id);});await ready();
+ await page.evaluate(()=>{const p=window.game.scene.getScene('GameScene').player;if(p.nickname!=='Heromage'||p.gender!=='female'||p.characterClass!=='mage')throw Error('wrong character resumed');});
+ console.log('Multiple character slots and identity restore passed');
 } catch(e){console.error(e);process.exitCode=1;}finally{await browser?.close();server.close();}
