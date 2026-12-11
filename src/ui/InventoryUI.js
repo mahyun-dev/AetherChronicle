@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
-import {inventoryLayout} from './ChronicleLayout.js';
+import {inventoryLayout,frameTitleY,inventoryIndices} from './ChronicleLayout.js';
 
 /**
  * InventoryUI - 인벤토리 UI 창
@@ -24,7 +24,7 @@ export class InventoryUI {
     this.slotPadding = 5;
     this.columns = 8;
     this.rows = 6;
-    this.page=0;
+    this.page=0;this.category='all';
   }
 
   /**
@@ -97,9 +97,10 @@ export class InventoryUI {
     this.container.setDepth(1000);
     this.container.setScrollFactor(0);
 
-    const l=inventoryLayout(width,height);this.columns=l.columns;this.rows=l.rows;
+    const l=inventoryLayout(width,height);this.columns=l.columns;this.rows=l.rows;this.slotPadding=l.gap;
     const dynamicSlotSize=l.slot,panelWidth=l.width,panelHeight=l.height;
-    const pages=Math.max(1,Math.ceil(this.inventory.maxSlots/(this.rows*this.columns)));
+    const indices=inventoryIndices(this.inventory.slots,this.category);
+    const pages=Math.max(1,Math.ceil(indices.length/(this.rows*this.columns)));
     this.page=Math.min(pages-1,Math.max(0,this.page));
     const panelX = width / 2;
     const panelY = height / 2;
@@ -118,56 +119,65 @@ export class InventoryUI {
     // 드래그 기능 추가
     this.setupMenuDrag(panel);
 
-    this.container.add(this.scene.add.image(panelX-panelWidth/2+31,panelY-panelHeight/2+31,'royal_icon_inventory').setDisplaySize(40,40));
+    const top=panelY-panelHeight/2,bottom=panelY+panelHeight/2;
+    const compact=width<760||height<420;
     // 제목
-    const title = this.scene.add.text(panelX, panelY - panelHeight / 2 + 30, '인벤토리', {
-      font: 'bold 24px Arial',
+    const title = this.scene.add.text(panelX, frameTitleY(top,panelHeight,'inventory_frame'), '인벤토리', {
+      font: `bold ${compact?18:28}px Arial`,
       fill: '#FFD700'
     });
     title.setOrigin(0.5);
     this.container.add(title);
 
     // 닫기 버튼
-    const closeBtn=closeSkin(this.scene,this.container,panelX+panelWidth/2-30,panelY-panelHeight/2+30,32);
+    const closeBtn=closeSkin(this.scene,this.container,panelX+panelWidth/2-27,top+panelHeight*.105,compact?28:36);
     closeBtn.setInteractive({useHandCursor:true});
     closeBtn.on('pointerover',()=>closeBtn.setTint(0xffdfaa));
     closeBtn.on('pointerout',()=>closeBtn.clearTint());
     closeBtn.on('pointerup',()=>this.close());
 
 
-    if(pages>1){
-      const pageY=panelY-panelHeight/2+54;
-      const label=this.scene.add.text(panelX,pageY,(this.page+1)+' / '+pages,{font:'12px Arial',color:'#e6d9b9'}).setOrigin(.5);this.container.add(label);
-      for(const [dir,mark] of [[-1,'◀'],[1,'▶']]){
-        const next=this.page+dir,enabled=next>=0&&next<pages;
-        const btn=this.scene.add.text(panelX+dir*58,pageY,mark,{font:'bold 16px Arial',color:enabled?'#ffe3a0':'#60636c'}).setOrigin(.5);this.container.add(btn);
-        if(enabled)btn.setInteractive({useHandCursor:true}).on('pointerup',()=>{this.close();this.page=next;this.open();});
-      }
+    const tabs=[['all','전체'],['gear','장비'],['consumable','소비'],['material','재료'],['other','기타'],['quest','퀘스트']];
+    const tabW=(panelWidth-44)/tabs.length;
+    tabs.forEach(([id,label],i)=>{
+      const x=panelX-panelWidth/2+22+tabW*(i+.5),y=top+l.header-54;
+      const btn=skinRect(this.scene,this.container,x,y,tabW-5,compact?25:34,'button');
+      btn.setRoyalState(this.category===id);btn.setInteractive({useHandCursor:true}).on('pointerup',()=>{if(this.category===id)return;this.close();this.category=id;this.page=0;this.open();});
+      this.container.add(this.scene.add.text(x,y,label,{font:`bold ${compact?11:16}px Arial`,color:'#f4e2b9'}).setOrigin(.5));
+    });
+    const pageY=top+l.header-16;
+    const label=this.scene.add.text(panelX,pageY,(this.page+1)+' / '+pages,{font:`bold ${compact?12:17}px Arial`,color:'#ffe4a1'}).setOrigin(.5);this.container.add(label);
+    for(const [dir,mark] of [[-1,'‹'],[1,'›']]){
+      const next=this.page+dir,enabled=next>=0&&next<pages;
+      const x=panelX+dir*52,btn=skinRect(this.scene,this.container,x,pageY,30,24,'button');
+      btn.royalArt.setAlpha(enabled?1:.4);
+      this.container.add(this.scene.add.text(x,pageY,mark,{font:'bold 20px Arial',color:enabled?'#ffe3a0':'#888888'}).setOrigin(.5));
+      if(enabled)btn.setInteractive({useHandCursor:true}).on('pointerup',()=>{this.close();this.page=next;this.open();});
     }
     const used=this.inventory.slots.filter(Boolean).length;
-    const capacity=this.capacityText=this.scene.add.text(panelX-panelWidth/2+24,panelY-panelHeight/2+54,used+' / '+this.inventory.maxSlots+' 칸',{font:'13px Arial',color:'#d5c39c'}).setOrigin(0,.5);this.container.add(capacity);
+    this.capacityText=this.scene.add.text(panelX-panelWidth/2+28,bottom-49,used+' / '+this.inventory.maxSlots+' 칸',{font:`bold ${compact?11:15}px Arial`,color:'#e7d4a8'}).setOrigin(0,.5);this.container.add(this.capacityText);
     // 인벤토리 슬롯 생성
-    const startX = panelX - (this.columns * (displaySlotSize + this.slotPadding)) / 2 + displaySlotSize / 2;
-    const startY = panelY - panelHeight / 2 + 76 + displaySlotSize/2;
+    const startX = panelX - (this.columns-1)*(displaySlotSize+this.slotPadding)/2;
+    const startY = top+l.header+displaySlotSize/2;
 
     for (let row = 0; row < this.rows; row++) {
       for (let col = 0; col < this.columns; col++) {
-        const slotIndex = this.page*this.rows*this.columns+row * this.columns + col;
-        if(slotIndex>=this.inventory.maxSlots)continue;
+        const slotIndex = indices[this.page*this.rows*this.columns+row*this.columns+col];
         const x = startX + col * (displaySlotSize + this.slotPadding);
         const y = startY + row * (displaySlotSize + this.slotPadding);
 
-        this.createSlot(x, y, slotIndex, displaySlotSize);
+        if(slotIndex!==undefined)this.createSlot(x,y,slotIndex,displaySlotSize);
+        else part(this.scene,this.container,'inventory_slot',x,y,displaySlotSize,displaySlotSize);
       }
     }
 
     // 퀵슬롯 UI 추가
-    part(this.scene,this.container,'divider',panelX,panelY+panelHeight/2-79,panelWidth-40,10);
-    this.createQuickSlots(panelX,panelY+panelHeight/2-43);
+    part(this.scene,this.container,'divider',panelX,bottom-l.footer+8,panelWidth-56,10);
+    this.createQuickSlots(panelX+ (compact?18:0),bottom-49);
 
     // 정보 텍스트
-    const infoText = this.scene.add.text(panelX, panelY + panelHeight / 2 - 26, '우클릭: 사용 | Shift+클릭: 강화 | 드래그: 퀵슬롯 설정', {
-      font: '13px Arial',
+    const infoText = this.scene.add.text(panelX, bottom-15, '우클릭: 사용 | Shift+클릭: 강화 | 드래그: 퀵슬롯 설정', {
+      font: `${compact?10:13}px Arial`,
       fill: '#e0cfae'
     });
     infoText.setOrigin(0.5);
@@ -495,7 +505,7 @@ export class InventoryUI {
   createQuickSlots(centerX, y) {
     const quickSlotSize = 40;
     const quickSlotPadding = 10;
-    const startX = centerX - (3 * (quickSlotSize + quickSlotPadding)) / 2 + quickSlotSize / 2;
+    const startX = centerX - (quickSlotSize+quickSlotPadding);
 
     // 퀵슬롯 3개 생성
     for (let i = 0; i < 3; i++) {

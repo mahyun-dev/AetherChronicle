@@ -1,6 +1,9 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
-const src=await readFile(new URL('../src/ui/ChronicleLayout.js',import.meta.url),'utf8');const {inventoryLayout,fitPanel,pageItems,safeRatio}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
-test('inventory grid and footer fit supported screens',()=>{for(const [w,h] of [[1280,720],[800,450],[360,640],[640,360]]){const l=inventoryLayout(w,h);assert.ok(l.width<=w&&l.height<=h);assert.ok(l.rows*(l.slot+5)+154===l.height);}});
+const src=await readFile(new URL('../src/ui/ChronicleLayout.js',import.meta.url),'utf8');const {inventoryLayout,fitPanel,pageItems,safeRatio,frameTitleY,inventoryIndices}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+test('inventory grid and footer fit supported screens',()=>{for(const [w,h] of [[1280,720],[800,450],[360,640],[640,360]]){const l=inventoryLayout(w,h);assert.ok(l.width<=w&&l.height<=h);assert.ok(l.rows*(l.slot+l.gap)+l.header+l.footer===l.height);}});
 test('panel fit keeps entire frame onscreen',()=>{for(const [w,h] of [[1280,720],[360,450],[800,450]])for(const centered of [true,false]){const l=fitPanel(w,h,420,535,9999,-400,centered);const x=l.x-(centered?210*l.scale:0),y=l.y-(centered?267.5*l.scale:0);assert.ok(x>=0&&y>=0&&x+420*l.scale<=w+.001&&y+535*l.scale<=h+.001);}});
 test('all 31 enhancement items can be reached across pages',()=>{const a=Array.from({length:31},(_,i)=>i);assert.deepEqual(Array.from({length:8},(_,i)=>pageItems(a,i).items).flat(),a);assert.equal(pageItems(a,99).index,7);});
 test('invalid or oversized HUD ratios are clamped',()=>{assert.equal(safeRatio(4,0),0);assert.equal(safeRatio(-1,4),0);assert.equal(safeRatio(20,4),1);assert.equal(safeRatio(1,4),.25);});
+
+test('title anchors match the extracted art plaque centers',()=>{assert.equal(frameTitleY(0,460,'inventory_frame'),44);assert.equal(frameTitleY(0,337,'quest_frame'),50);assert.equal(frameTitleY(0,476,'equipment_frame'),50);});
+test('inventory filters preserve actual slot indices',()=>{const slots=[null,{type:'weapon'},{type:'consumable'},{type:'material'},{type:'quest'}];assert.deepEqual(inventoryIndices(slots,'all'),[0,1,2,3,4]);assert.deepEqual(inventoryIndices(slots,'gear'),[1]);assert.deepEqual(inventoryIndices(slots,'quest'),[4]);});

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
-import {pageItems,fitPanel} from './ChronicleLayout.js';
+import {pageItems,fitPanel,frameTitleY} from './ChronicleLayout.js';
 import { enhancementCheck, enhanceOwnedEquipment, findOwnedEquipment } from '../managers/EnhancementTransaction.js';
 
 /**
@@ -36,8 +36,8 @@ export class EnhancementUI {
     this.itemSelector = null;
 
     // 화면 크기의 40~45% 범위로 동적 조정 (최소 450, 최대 600)
-    this.uiWidth = Math.max(450, Math.min(600, screenWidth * 0.42));
-    this.uiHeight = Math.max(550, Math.min(700, screenHeight * 0.85));
+    this.uiWidth=760;
+    this.uiHeight=640;
 
     this.createUI();
   }
@@ -52,14 +52,14 @@ export class EnhancementUI {
     this.container.setDepth(1100);
 
     // 메인 배경
-    const bg=panelSkin(this.scene,this.container,0,0,width,height);
+    const bg=panelSkin(this.scene,this.container,0,0,width,height,.5,true,'equipment_frame');
     bg.setInteractive({useHandCursor:true});
 
     // 드래그 기능 추가
     this.setupMenuDrag(bg);
 
     // 제목
-    const title = this.scene.add.text(0, -height / 2 + 30, '장비 강화', {
+    const title = this.scene.add.text(0, frameTitleY(-height/2,height,'equipment_frame'), '장비 강화', {
       font: 'bold 24px Arial',
       fill: '#efd5a0'
     });
@@ -67,28 +67,26 @@ export class EnhancementUI {
     this.container.add(title);
 
     // 닫기 버튼
-    const closeBtn = this.createButton(width / 2 - 25, -height / 2 + 25, '✕', () => {
-      this.close();
-    }, 30, 30);
+    const closeBtn=closeSkin(this.scene,this.container,width/2-37,-height/2+66,40).setInteractive({useHandCursor:true}).on('pointerup',()=>this.close());
     this.container.add(closeBtn);
 
-    this.container.add(this.scene.add.image(0,-height/2+120,'royal_forge_anvil').setDisplaySize(120,74));
-    this.container.add(this.scene.add.image(-width/2+34,-height/2+34,'royal_icon_enhance').setDisplaySize(45,45));
+    this.container.add(this.scene.add.image(0,-height/2+182,'royal_forge_anvil').setDisplaySize(205,100));
+
     // 장비 슬롯 생성
-    this.createEquipmentSlot(-width / 4, -height / 2 + 120);
+    this.createEquipmentSlot(-width / 4, -height / 2 + 182);
 
     // 강화석 슬롯 생성
-    this.createStoneSlot(width / 4, -height / 2 + 120);
+    this.createStoneSlot(width / 4, -height / 2 + 182);
 
     // 강화 정보 영역
     this.createInfoPanel(0, height);
 
-    part(this.scene,this.container,'divider',0,height/2-130,width-70,14);
-    this.container.add(this.scene.add.text(0,height/2-94,'장비와 강화석을 선택한 뒤 강화 시도',{font:'15px Arial',color:'#c7b58e'}).setOrigin(.5));
+    part(this.scene,this.container,'divider',0,height/2-139,width-94,10);
+    this.container.add(this.scene.add.text(0,height/2-111,'장비와 강화석을 선택한 뒤 강화 시도',{font:'15px Arial',color:'#c7b58e'}).setOrigin(.5));
     // 강화 버튼
-    this.enhanceButton = this.createButton(0, height / 2 - 40, '🔨 강화 시도', () => {
+    this.enhanceButton = this.createButton(0, height / 2 - 65, '강화 시도', () => {
       this.attemptEnhance();
-    }, 200, 50);
+    }, 300, 56);
     this.enhanceButton.setAlpha(0.5);
     this.container.add(this.enhanceButton);
 
@@ -149,7 +147,7 @@ export class EnhancementUI {
   }
 
   createStoneSlot(x, y) {
-    const slotSize = 80;
+    const slotSize=94;
 
     // 슬롯 배경
     const slotBg = skinRect(this.scene,this.container,x,y,slotSize,slotSize);
@@ -201,17 +199,17 @@ export class EnhancementUI {
   }
 
   createInfoPanel(x, uiHeight) {
-    const panelWidth = this.uiWidth - 60;
-    const panelHeight=210;
+    const panelWidth=this.uiWidth-94;
+    const panelHeight=202;
 
     // 정보 패널 배경
-    const infoBg = skinRect(this.scene,this.container,0,-uiHeight/2+320,panelWidth,panelHeight,'forge_panel');
+    const infoBg = skinRect(this.scene,this.container,0,-uiHeight/2+365,panelWidth,panelHeight,'forge_panel');
     infoBg.setStrokeStyle(2, 0x273753);
     this.container.add(infoBg);
 
     // 정보 텍스트
-    this.infoText = this.scene.add.text(0,-uiHeight/2+243,'', {
-      font: '18px Arial',
+    this.infoText = this.scene.add.text(0,-uiHeight/2+283,'', {
+      font: '17px Arial',
       fill: '#f0e4ce',
       align: 'center',
       wordWrap: { width: panelWidth - 40 }
@@ -588,7 +586,7 @@ export class EnhancementUI {
 
   updateInfoPanel() {
     if (!this.selectedEquipment) {
-      this.infoText.setText('장비와 강화석을 선택해주세요.');
+      this.infoText.setText('강화할 장비와 강화석을 선택해주세요.\n\n장비 슬롯을 클릭하면 보유 장비를 확인할 수 있습니다.\n성공 확률과 필요한 재료는 선택한 장비에 따라 달라집니다.');
       return;
     }
 

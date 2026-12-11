@@ -225,7 +225,7 @@ export class UIScene extends Phaser.Scene {
       fill: '#FFD700'
     });
 
-    if(hudWidth>=240)this.add.image(hudWidth-12,25,'royal_portrait').setDisplaySize(30,23);
+    if(hudWidth>=240)this.add.image(hudWidth-12,25,'royal_crest').setDisplaySize(26,26);
 
     // HP 바
     this.createBar(20,40,hudWidth-26,17, 0xc74552, 'HP');
@@ -293,11 +293,11 @@ export class UIScene extends Phaser.Scene {
     }
 
     // 좌측 하단 - 골드
-    this.goldText = this.add.text(20,compact?124:height-34, '💰 골드: 0', {
+    this.add.image(12,compact?127:height-42,'royal_button').setOrigin(0).setDisplaySize(Math.min(218,width-24),33);
+    this.goldText = this.add.text(22,compact?134:height-35, '💰 골드: 0', {
       font: '16px Arial',
       fill: '#FFD700',
-      backgroundColor: '#000000',
-      padding: { x: 8, y: 4 }
+      stroke:'#14121b',strokeThickness:2
     });
 
     // 중앙 상단 - 콤보 UI
@@ -311,17 +311,18 @@ export class UIScene extends Phaser.Scene {
     const menuScale=Math.min(1,(width-20)/400),step=63*menuScale;
     for(let i=0;i<menuIcons.length;i++){
       const x=compact?width/2+(i-2.5)*step:width-38*menuScale-(5-i)*step;
-      const y=height-43*menuScale;
+      const y=height-51*menuScale;
       
       const plate=this.add.image(x,y,'royal_menu_button').setDisplaySize(61*menuScale,76*menuScale);
       const artwork=this.add.image(x,y-7*menuScale,'royal_icon_'+menuNames[i]).setDisplaySize(52*menuScale,52*menuScale);
-      this.add.image(x,y+28*menuScale,'royal_keycap').setDisplaySize(24*menuScale,18*menuScale);
+      this.add.image(x,y+24*menuScale,'royal_keycap').setDisplaySize(24*menuScale,15*menuScale);
       const icon=this.add.zone(x,y,61*menuScale,76*menuScale).setInteractive({useHandCursor:true});
-      const iconText=this.add.text(x,y+28*menuScale,menuIcons[i],{
+      const iconText=this.add.text(x,y+24*menuScale,menuIcons[i],{
         font: 'bold 10px Arial',
         fill: '#FFFFFF',stroke:'#0b1020',strokeThickness:2
       }).setOrigin(0.5);
       
+      this.add.text(x,y+44*menuScale,iconLabels[i],{font:`bold ${Math.max(9,Math.round(12*menuScale))}px Arial`,color:'#f5e3ba',stroke:'#121625',strokeThickness:3}).setOrigin(.5);
       // 호버 효과
       icon.on('pointerover', () => {
         plate.setTint(0xffdfa2);artwork.setDisplaySize(55*menuScale,55*menuScale);

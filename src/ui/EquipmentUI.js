@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
 import { EquipmentSlot } from '../entities/Equipment.js';
+import {frameTitleY} from './ChronicleLayout.js';
 import {EquipmentPreview} from './EquipmentPreview.js';
 
 /**
@@ -20,8 +21,8 @@ export class EquipmentUI {
     this.y = y || screenHeight * 0.1;
     
     // 화면 크기의 25~30% 범위로 동적 조정 (최소 280, 최대 350)
-    this.width=540;
-    this.height=590;
+    this.width=790;
+    this.height=640;
     
     // UI 컨테이너
     this.container = scene.add.container(this.x, this.y);
@@ -33,7 +34,7 @@ export class EquipmentUI {
       ['gloves','장갑'],['boots','신발'],['belt','벨트'],
       ['necklace','목걸이'],['ring_1','반지1'],['ring_2','반지2']];
     this.slotPositions = Object.fromEntries(keys.map(([key,label],i)=>[key,{
-      x:i===8?270:i<4?82:458,y:i===8?350:105+(i%4)*82,label
+      x:i<4?105:685,y:151+(i<4?i:i-4)*68,label
     }]));
 
     this.slotGraphics = {};
@@ -54,30 +55,32 @@ export class EquipmentUI {
     this.setupMenuDrag(bg);
     // 제목 - 폰트 크기 동적 조정
     const fontSize = Math.max(16, Math.min(22, this.width / 15));
-    const title = this.scene.add.text(this.width / 2, 15, '장비', {
+    const title = this.scene.add.text(this.width / 2, frameTitleY(0,this.height,'equipment_frame'), '장비', {
       font: `bold ${fontSize}px Arial`,
       fill: '#efd5a0'
     });
-    title.setOrigin(0.5, 0);
+    title.setOrigin(0.5);
     this.container.add(title);
     
-    part(this.scene,this.container,'equipment_stage',270,216,240,290);
-    this.preview=new EquipmentPreview(this.scene,this.container,this.player,270,222);
-    const label=this.scene.add.text(270,77,this.player.getClassName(),{font:'bold 20px Arial',color:'#f5dba5'}).setOrigin(.5);this.container.add(label);
-    const divider=this.scene.add.rectangle(this.width/2,422,this.width-24,1,0x78668e);
+    part(this.scene,this.container,'equipment_stage',395,278,342,335);
+    this.preview=new EquipmentPreview(this.scene,this.container,this.player,395,282);
+    const label=this.scene.add.text(395,115,this.player.getClassName(),{font:'bold 20px Arial',color:'#f5dba5'}).setOrigin(.5);this.container.add(label);
+    const divider=this.scene.add.rectangle(this.width/2,462,this.width-80,1,0x78668e);
     this.container.add(divider);
     this.setText = this.scene.add.text(12, 313, '', {font:'12px Arial', fill:'#ded2f3', lineSpacing:3, wordWrap:{width:this.width-24}});
     this.container.add(this.setText);
     
-    part(this.scene,this.container,'inset',this.width/2,500,this.width-36,124);
-    this.setText.setPosition(24,449).setFontSize(16);this.container.bringToTop(this.setText);
+    part(this.scene,this.container,'inset',217,542,354,130);
+    part(this.scene,this.container,'inset',578,542,338,130);
+    this.setText.setPosition(55,490).setFontSize(15).setWordWrapWidth(320);this.container.bringToTop(this.setText);
+    this.summaryText=this.scene.add.text(430,490,'',{font:'15px Arial',color:'#f5e5c4',lineSpacing:4});this.container.add(this.summaryText);
     // 장비 슬롯 생성
     Object.entries(this.slotPositions).forEach(([slotKey, pos]) => {
       this.createSlot(slotKey, pos);
     });
     
     // 닫기 버튼
-    const closeBtn=closeSkin(this.scene,this.container,this.width-30,24,32);
+    const closeBtn=closeSkin(this.scene,this.container,this.width-37,66,40);
     closeBtn.setInteractive({useHandCursor:true});
     closeBtn.on('pointerover',()=>closeBtn.setTint(0xffdfaa));
     closeBtn.on('pointerout',()=>closeBtn.clearTint());
@@ -105,7 +108,7 @@ export class EquipmentUI {
     this.container.add(slot);
     
     // 슬롯 라벨
-    const label = this.scene.add.text(pos.x, pos.y + 39, pos.label, {
+    const label = this.scene.add.text(pos.x+(pos.x<395?75:-75), pos.y, pos.label, {
       font: '13px Arial',
       fill: '#d6c6a7'
     });
@@ -216,7 +219,8 @@ export class EquipmentUI {
     });
     
     const lines = (this.player.equipment.setProgress || []).map(set => `${set.name}  ${set.count}/${set.max}  ${set.active.length ? '◆ '+set.active.length+'단계' : '◇'}`);
-    this.setText.setText(['세트 효과', ...lines]);
+    this.setText.setText(['세트 효과',...(lines.length?lines:['장착된 세트 효과 없음'])].join('\n'));
+    const st=this.player.stats;this.summaryText.setText(['장비 요약','공격력  '+st.attack+'   ·   방어력  '+st.defense,'최대 HP  '+st.maxHp+'   ·   최대 MP  '+st.maxMp,'치명타  '+st.critRate+'%   ·   피해  '+st.critDamage+'%'].join('\n'));
   }
   
   /**

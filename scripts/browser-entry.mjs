@@ -17,6 +17,17 @@ try {
  await page.waitForFunction(()=>window.game.scene.isActive('CharacterSelectScene'));
  await page.evaluate(()=>window.game.scene.getScene('CharacterSelectScene').startGame());
  await ready();
+ await page.evaluate(()=>{
+   const ui=window.game.scene.getScene('UIScene');
+   for(const [key,open,close] of [['inventoryUI','open','close'],['equipmentUI','show','hide'],['questUI','open','close'],['statsUI','show','hide'],['enhancementUI','open','close']]){
+     const panel=ui[key];if(!panel)throw Error('missing '+key);
+     panel[open]();if(key==='questUI')panel.switchTab('available');
+     const root=panel.container||panel;
+     if(!root.visible)throw Error('panel did not open: '+key);
+     panel[close]();
+   }
+ });
+ await page.waitForTimeout(500);if(errors.length)throw Error(errors.join('; '));
  await page.evaluate(()=>{const g=window.game.scene.getScene('GameScene');if(!g.saveGame(true))throw Error('save failed');});
  await page.reload();await menu();
  await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').continueGame());await ready();

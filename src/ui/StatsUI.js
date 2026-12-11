@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
+import {frameTitleY} from './ChronicleLayout.js';
 
 /**
  * StatsUI - 플레이어 스탯 창 UI
@@ -17,8 +18,8 @@ export class StatsUI {
     this.y = y || screenHeight * 0.1;
 
     // 화면 크기의 20~25% 범위로 동적 조정
-    this.width=560;
-    this.height=600;
+    this.width=760;
+    this.height=640;
 
     // UI 컨테이너
     this.container = scene.add.container(this.x, this.y);
@@ -34,30 +35,31 @@ export class StatsUI {
    */
   createUI() {
     // 배경
-    const bg=panelSkin(this.scene,this.container,0,0,this.width,this.height,0);
+    const bg=panelSkin(this.scene,this.container,0,0,this.width,this.height,0,true,'equipment_frame');
     bg.setInteractive({useHandCursor:true});
     this.setupMenuDrag(bg);
-    this.container.add(this.scene.add.image(32,32,'royal_icon_stats').setDisplaySize(42,42));
+
     // 제목
     const fontSize = Math.max(16, Math.min(22, this.width / 15));
-    const title = this.scene.add.text(this.width / 2, 15, '캐릭터 스탯', {
+    const title = this.scene.add.text(this.width / 2, frameTitleY(0,this.height,'equipment_frame'), '캐릭터 스탯', {
       font: `bold ${fontSize}px Arial`,
       fill: '#efd5a0'
     });
-    title.setOrigin(0.5, 0);
+    title.setOrigin(0.5);
     this.container.add(title);
 
     // 닫기 버튼
-    const closeBtn=closeSkin(this.scene,this.container,this.width-30,24,32);
+    const closeBtn=closeSkin(this.scene,this.container,this.width-37,66,40);
     closeBtn.setInteractive({useHandCursor:true});
     closeBtn.on('pointerover',()=>closeBtn.setTint(0xffdfaa));
     closeBtn.on('pointerout',()=>closeBtn.clearTint());
     closeBtn.on('pointerup',()=>this.hide());
 
 
-    part(this.scene,this.container,'inset',this.width/4,326,this.width/2-28,488);
-    part(this.scene,this.container,'inset',this.width*3/4,326,this.width/2-28,488);
-    part(this.scene,this.container,'stats_emblem',38,32,52,52);
+    part(this.scene,this.container,'inset',this.width/4,375,this.width/2-44,444);
+    part(this.scene,this.container,'inset',this.width*3/4,375,this.width/2-44,444);
+    part(this.scene,this.container,'stats_emblem',84,119,46,46);
+    this.profileText=this.scene.add.text(125,119,'',{font:'bold 19px Arial',color:'#ffe3a5'}).setOrigin(0,.5);this.container.add(this.profileText);
     // 스탯 표시 영역
     this.createStatsDisplay();
   }
@@ -66,10 +68,11 @@ export class StatsUI {
    * 스탯 표시 생성
    */
   createStatsDisplay() {
-    const startY=78;
-    const lineHeight = 25;
-    const leftX=30;
-    const rightX=this.width/2+30;
+    const startY=174;
+    const lineHeight=23;
+    const leftX=42;
+    const rightX=this.width/2+42;
+    this.container.add(this.scene.add.text(this.width/4,171,'기본 능력치',{font:'bold 19px Arial',color:'#ffe3a5'}).setOrigin(.5));
 
     // 기본 스탯
     const basicStats = [
@@ -96,7 +99,7 @@ export class StatsUI {
     ];
 
     // 스탯 포인트
-    const statPointY = startY + 10;
+    const statPointY = startY + 23;
     this.statPointText = this.scene.add.text(leftX, statPointY, '⭐ 스탯 포인트: 0', {
       font: '16px Arial',
       fill: '#f7d892'
@@ -133,11 +136,12 @@ export class StatsUI {
         stat.text = text;
         
         // 증가 버튼
-        const plus=skinRect(this.scene,this.container,leftX+174,y+10,32,24,'button');this.container.add(plus);plus.setInteractive({useHandCursor:true}).on('pointerup',()=>this.increaseStat(stat.key));
-        const button = this.scene.add.text(leftX + 168, y-1, '+', {
+        const plus=skinRect(this.scene,this.container,leftX+264,y+10,32,24,'button');this.container.add(plus);plus.setInteractive({useHandCursor:true}).on('pointerup',()=>this.increaseStat(stat.key));
+        const button = this.scene.add.text(leftX+264,y+10,'+', {
           font: 'bold 14px Arial',
           fill: '#00FF00'
         });
+        button.setOrigin(.5);
         // The button image owns the hit area.
         button.on('pointerover', () => button.setColor('#FFFF00'));
         button.on('pointerout', () => button.setColor('#00FF00'));
@@ -149,21 +153,21 @@ export class StatsUI {
     });
 
     // 구분선
-    part(this.scene,this.container,'divider',this.width/2,54,this.width-34,12);
-    const separatorY = startY + lineHeight * 2 + 200;
-    const separator = this.scene.add.rectangle(this.width / 2, separatorY, 2, this.height - 100, 0x586681);
+    part(this.scene,this.container,'divider',this.width/2,146,this.width-90,9);
+    const separatorY = 375;
+    const separator = this.scene.add.rectangle(this.width / 2, separatorY, 2, 420, 0x586681);
     this.container.add(separator);
 
     // 장비 보너스 제목
-    const bonusTitleY = startY + lineHeight * 2 - 40;
-    const bonusTitle = this.scene.add.text(rightX, bonusTitleY, '장비 보너스', {
+    const bonusTitleY = 160;
+    const bonusTitle = this.scene.add.text(this.width*3/4, bonusTitleY, '장비 보너스', {
       font: 'bold 16px Arial',
       fill: '#efd5a0'
     });
-    this.container.add(bonusTitle);
+    bonusTitle.setOrigin(.5,0);this.container.add(bonusTitle);
 
     // 장비 보너스 스탯
-    let bonusY = startY + lineHeight * 4 - 50;
+    let bonusY=196;
     [...basicStats, ...extendedStats].forEach(stat => {
       const text = this.scene.add.text(rightX, bonusY, `${stat.label}: 0`, {
         font: '16px Arial',
@@ -197,7 +201,8 @@ export class StatsUI {
     if (!this.player) return;
 
     // 스탯 포인트
-    this.statPointText.setText(`⭐ 스탯 포인트: ${this.player.statPoints || 0}`);
+    this.statPointText.setText(`스탯 포인트: ${this.player.statPoints || 0}`);
+    this.profileText.setText('Lv. '+this.player.level+'  '+this.player.getClassName()+'   ·   EXP '+this.player.exp.toLocaleString()+' / '+this.player.getRequiredExp().toLocaleString());
 
     // 기본 스탯
     this.basicStats.forEach(stat => {
