@@ -1,7 +1,8 @@
-// Approved warrior illustration, other classes retain their actual sprite identity.
+// Approved illustrations for the four base classes; sprite fallback for other classes.
 export function portraitSpec(scene,player){
  const cls=player?.characterClass;
- if(cls==='warrior'&&scene.textures.exists('royal_hero_warrior'))return {key:'royal_hero_warrior',frame:undefined,illustrated:true};
+ const artKey='royal_hero_'+cls;
+ if(['warrior','mage','archer','rogue'].includes(cls)&&scene.textures.exists(artKey))return {key:artKey,frame:undefined,illustrated:true};
  const key=player?.sprite?.texture?.key||('class_'+(cls||'warrior'));
  if(!scene.textures.exists(key))return {key:'royal_crest',frame:undefined,illustrated:false};
  // Crop the actual class's idle sprite to a head-and-shoulders portrait once.

@@ -49,4 +49,18 @@ try {
  await page.reload();await menu();
  await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').continueGame());await ready();
  console.log('New game and continue passed');
+ for(const cls of ['warrior','mage','archer','rogue']){
+   await page.evaluate(()=>localStorage.clear());
+   await page.reload();await menu();
+   await page.evaluate(cls=>{window.game.registry.set('draftClass',cls);window.game.scene.getScene('MainMenuScene').startNewGame();},cls);
+   await page.waitForFunction(()=>window.game.scene.isActive('CharacterSelectScene'));
+   await page.evaluate(cls=>{const s=window.game.scene.getScene('CharacterSelectScene');const card=s.cards.find(c=>c.c.key===cls);if(!card)throw Error('missing class '+cls);s.selectClass(card.c);s.startGame();},cls);
+   await ready();
+   await page.evaluate(cls=>{const u=window.game.scene.getScene('UIScene'),key='royal_hero_'+cls;if(u.player.characterClass!==cls||u.heroPortrait.portrait.texture.key!==key||u.statsUI.hero.portrait.texture.key!==key)throw Error('incorrect portrait: '+cls);},cls);
+   await page.screenshot({path:'ui-screenshots/portrait-'+cls+'.png'});
+   await page.evaluate(()=>window.game.scene.getScene('UIScene').statsUI.show());
+   await page.screenshot({path:'ui-screenshots/portrait-stats-'+cls+'.png'});
+   await page.evaluate(()=>window.game.scene.getScene('UIScene').statsUI.hide());
+ }
+ console.log('All four class portraits passed');
 } catch(e){console.error(e);process.exitCode=1;}finally{await browser?.close();server.close();}
