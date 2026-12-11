@@ -1,3 +1,4 @@
+import {genderTextureKey} from '../config/GenderArt.js';
 import Phaser from 'phaser';
 import { EquipmentAppearance } from '../render/EquipmentAppearance.js';
 import { advanceRegeneration } from '../render/AppearanceMaterials.js';
@@ -23,7 +24,7 @@ export class Player extends Entity {
      * @type {'down'|'up'|'left'|'right'}
      */
     lastMoveDirection = 'down';
-  constructor(scene, x, y, characterClass = 'warrior', restoring = false) {
+  constructor(scene, x, y, characterClass = 'warrior', restoring = false, gender = 'male') {
     super(scene, x, y, {
       maxHp: 100,
       maxMp: GameConfig.DEBUG_STARTER_PACK ? 1000 : GameConfig.PLAYER.BASE_MP,
@@ -34,6 +35,7 @@ export class Player extends Entity {
     });
 
     this.characterClass = characterClass;
+    this.gender=gender==='female'?'female':'male';
     this.hasFusionistClassChange = false; // 퓨전리스트 전직 확인 플래그
     const starter=startingStats(!restoring&&GameConfig.TEST_MODE?GameConfig.TEST_START_LEVEL:1);
     this.level=starter.level;
@@ -57,7 +59,7 @@ export class Player extends Entity {
     };
 
     // 플레이어 스프라이트 생성 (씬에 직접 추가하여 애니메이션 문제 해결)
-    this.sprite = this.scene.add.sprite(0, 0, `class_${this.getVisualClass()}`, 0);
+    this.sprite = this.scene.add.sprite(0, 0, this.getVisualTextureKey(), 0);
     this.sprite.setScale(CHARACTER_VISUAL_SCALE).setOrigin(.5,artOrigin(scene,this.sprite.texture.key));
     this.groundShadow=scene.add.ellipse(x,y,32,12,0x17231a,.32);
     // Container에 추가하지 않고 씬에 직접 추가
@@ -1037,13 +1039,16 @@ export class Player extends Entity {
       ['warrior', 'archer', 'mage', 'rogue'].includes(this.characterClass) ? this.characterClass : 'warrior';
   }
 
+  getVisualTextureKey(){return genderTextureKey(this.getVisualClass(),this.gender);}
+
   visualAnimationKey(action, direction) {
-    return `class_${this.getVisualClass()}_${action}_${direction}`;
+    return this.getVisualTextureKey()+'_'+action+'_'+direction;
   }
 
   createAnimations(scene){
-    for(const key of BASIC_CLASSES){
-      const texture='class_'+key,layout=animationLayout(validV3(scene.textures.get(texture)));
+    for(const key of BASIC_CLASSES.flatMap(cls=>[cls,cls+'_female'])){
+      const texture='class_'+key;if(!scene.textures.exists(texture))continue;
+      const layout=animationLayout(validV3(scene.textures.get(texture)));
       for(let a=0;a<layout.length;a++)for(let d=0;d<DIRECTIONS.length;d++){
         const [action,count,rate]=layout[a],name=texture+'_'+action+'_'+DIRECTIONS[d];
         if(scene.anims.exists(name))continue;

@@ -63,7 +63,7 @@ export class GameScene extends Phaser.Scene {
     this.entryStage='player';
     // 플레이어 생성 (선택된 클래스 사용)
     const selectedClass = this.registry.get('selectedClass') || 'warrior';
-    this.player = new Player(this, 1024, this.currentMap==='town'?832:320, selectedClass, Boolean(resume && resume.version === 2));
+    this.player = new Player(this, 1024, this.currentMap==='town'?832:320, selectedClass, Boolean(resume && resume.version === 2), resume?.player.gender||identity.gender||'male');
     this.player.nickname=resume?.player.nickname||identity.nickname||'모험가';
     this.player.gender=resume?.player.gender||identity.gender||'male';
     if(GameConfig.TEST_MODE)resizeTestInventory(this.player.inventory);

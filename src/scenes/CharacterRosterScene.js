@@ -1,3 +1,4 @@
+import {genderPortraitKey,genderTextureKey} from '../config/GenderArt.js';
 import Phaser from 'phaser';
 import {SaveManager} from '../managers/SaveManager.js';
 import {MAX_CHARACTERS} from '../managers/CharacterRoster.js';
@@ -18,8 +19,8 @@ export class CharacterRosterScene extends Phaser.Scene{
    const e=entries[i],x=left+cw/2+(i%cols)*(cw+gap),y=top+ch/2+Math.floor(i/cols)*(ch+gap),selected=e&&e.id===this.selectedId;
    this.add.image(x,y,selected?'royal_sapphire_button':'royal_inset').setDisplaySize(cw,ch).setAlpha(selected?.93:.84);
    if(e){
-    const p=e.save.player,key='royal_hero_'+p.characterClass,size=Math.max(20,Math.min(cw*.52,ch*.51));
-    this.add.image(x,y-ch*.13,this.textures.exists(key)?key:'class_'+(p.characterClass==='fusionist'?'mage':p.characterClass),this.textures.exists(key)?undefined:0).setDisplaySize(size,size);
+    const p=e.save.player,key=genderPortraitKey(p.characterClass,p.gender),size=Math.max(20,Math.min(cw*.52,ch*.51));
+    this.add.image(x,y-ch*.13,this.textures.exists(key)?key:genderTextureKey(p.characterClass,p.gender),this.textures.exists(key)?undefined:0).setDisplaySize(size,size);
     this.add.text(x,y+ch*.20,p.nickname||'모험가',{font:'bold '+Math.max(11,Math.min(20,cw*.075,ch*.13))+'px Arial',color:'#ffebbd'}).setOrigin(.5);
     this.add.text(x,y+ch*.35,'Lv.'+(p.level||1)+' '+(classNames[p.characterClass]||p.characterClass)+' · '+(p.gender==='female'?'여성':'남성'),{font:Math.max(9,Math.min(13,ch*.09))+'px Arial',color:'#d8e5f7'}).setOrigin(.5);
    }else this.add.text(x,y,'＋\n캐릭터 생성',{font:'bold '+Math.max(12,Math.min(20,ch*.16))+'px Arial',color:'#e3c68c',align:'center'}).setOrigin(.5);

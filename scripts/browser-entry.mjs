@@ -16,7 +16,7 @@ try {
  await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').startNewGame());
  await page.waitForFunction(()=>window.game.scene.isActive('CharacterSelectScene'));
  await page.evaluate(()=>window.game.scene.getScene('CharacterSelectScene').startGame());
- await page.locator('#character-nickname').fill('테스트전사');await page.locator('input[value=male]').check();await page.locator('button[type=submit]').click();
+ await page.locator('#character-nickname').fill('테스트전사');await page.locator('input[value=female]').check();await page.locator('input[value=male]').check();await page.locator('button[type=submit]').click();
  await ready();
  await mkdir('ui-screenshots',{recursive:true});
  await page.screenshot({path:'ui-screenshots/00-hud.png'});
@@ -55,9 +55,9 @@ try {
    await page.reload();await menu();
    await page.evaluate(cls=>{window.game.registry.set('draftClass',cls);window.game.scene.getScene('MainMenuScene').startNewGame();},cls);
    await page.waitForFunction(()=>window.game.scene.isActive('CharacterSelectScene'));
-   await page.evaluate(cls=>{const s=window.game.scene.getScene('CharacterSelectScene');const card=s.cards.find(c=>c.c.key===cls);if(!card)throw Error('missing class '+cls);s.selectClass(card.c);const error=s.submitCharacter('Hero'+cls,cls==='mage'?'female':'male');if(error)throw Error(error);},cls);
+   await page.evaluate(cls=>{const s=window.game.scene.getScene('CharacterSelectScene');const card=s.cards.find(c=>c.c.key===cls);if(!card)throw Error('missing class '+cls);s.selectClass(card.c);const error=s.submitCharacter('Hero'+cls,'female');if(error)throw Error(error);},cls);
    await ready();
-   await page.evaluate(cls=>{const u=window.game.scene.getScene('UIScene'),key='royal_hero_'+cls;if(u.player.characterClass!==cls||u.heroPortrait.portrait.texture.key!==key||u.statsUI.hero.portrait.texture.key!==key)throw Error('incorrect portrait: '+cls);},cls);
+   await page.evaluate(cls=>{const u=window.game.scene.getScene('UIScene'),key='royal_hero_'+cls+'_female';if(u.player.characterClass!==cls||u.player.gender!=='female'||u.player.sprite.texture.key!=='class_'+cls+'_female'||u.heroPortrait.portrait.texture.key!==key||u.statsUI.hero.portrait.texture.key!==key||!u.player.sprite.texture.has(127))throw Error('incorrect portrait: '+cls);},cls);
    await page.screenshot({path:'ui-screenshots/portrait-'+cls+'.png'});
    await page.evaluate(()=>window.game.scene.getScene('UIScene').statsUI.show());
    await page.screenshot({path:'ui-screenshots/portrait-stats-'+cls+'.png'});
@@ -66,6 +66,6 @@ try {
  console.log('All four class portraits passed');
  await page.reload();await menu();await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').continueGame());await page.waitForFunction(()=>window.game.scene.isActive('CharacterRosterScene'));
  await page.evaluate(()=>{const s=window.game.scene.getScene('CharacterRosterScene');if(s.entries.length!==5||new Set(s.entries.map(e=>e.id)).size!==5)throw Error('character slots are not independent');const mage=s.entries.find(e=>e.save.player.nickname==='Heromage');if(!mage||mage.save.player.gender!=='female')throw Error('gender save failed');s.enter(mage.id);});await ready();
- await page.evaluate(()=>{const p=window.game.scene.getScene('GameScene').player;if(p.nickname!=='Heromage'||p.gender!=='female'||p.characterClass!=='mage')throw Error('wrong character resumed');});
+ await page.evaluate(()=>{const p=window.game.scene.getScene('GameScene').player;if(p.nickname!=='Heromage'||p.gender!=='female'||p.characterClass!=='mage'||p.sprite.texture.key!=='class_mage_female')throw Error('wrong character resumed');});
  console.log('Multiple character slots and identity restore passed');
 } catch(e){console.error(e);process.exitCode=1;}finally{await browser?.close();server.close();}

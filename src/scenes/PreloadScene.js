@@ -1,3 +1,4 @@
+import {buildFemaleArt} from '../config/GenderArt.js';
 import {assetURL} from '../config/AssetURL.js';
 import Phaser from 'phaser';
 import { DataManager } from '../managers/DataManager.js';
@@ -26,6 +27,7 @@ export class PreloadScene extends Phaser.Scene {
   async create() {
     console.log('[PreloadScene] 에셋 로딩 완료');
 
+    buildFemaleArt(this);
     // 게임 데이터 로딩 대기
     this.loadingStage=1;
     this.loadingStatus?.setText('게임 데이터 불러오는 중…');
@@ -86,6 +88,8 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   loadAssets() {
+    this.load.image('female_direction_source',assetURL('assets/images/characters/female/directions.webp'));
+    this.load.image('female_portrait_source',assetURL('assets/images/characters/female/portraits.webp'));
     for(const key of ['hero_warrior','hero_mage','hero_archer','hero_rogue','forge_glow'])this.load.image('royal_'+key,assetURL('assets/images/ui/royal/v40/'+key+'.webp'));
     for(const key of ['hero_ring','sapphire_button','dark_button','status_panel'])this.load.svg('royal_'+key,assetURL('assets/images/ui/royal/v40/'+key+'.svg'));
     for(const key of ["button","button_selected","close","close_hover","corner","crystal","divider","edge","hotbar","inset","keycap","menu_button","pedestal","plaque","portrait","slot","slot_hover","surface"])this.load.image('royal_'+key,assetURL('assets/images/ui/royal/illustrated/'+key+'.webp'));
