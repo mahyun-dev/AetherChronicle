@@ -6,11 +6,11 @@ export default class DialogueUI extends Phaser.GameObjects.Container{
  constructor(scene){
   super(scene,0,0);scene.add.existing(this);this.setDepth(2500).setVisible(false);
   this.isOpen=false;this.mode=null;this.game=scene.scene.get('GameScene');this.pausedByUs=false;
-  this.next=()=>{if(this.isOpen&&this.mode==='dialogue')this.nextDialogue();};
-  this.escape=e=>{if(this.isOpen&&!e.repeat){e.stopPropagation?.();this.closeDialogue();}};
-  this.resize=()=>{if(this.isOpen)this.render();};
-  scene.input.keyboard.on('keydown-ENTER',this.next);scene.input.keyboard.on('keydown-SPACE',this.next);scene.input.keyboard.on('keydown-ESC',this.escape);
-  scene.scale.on('resize',this.resize);
+  this.onAdvanceDialogue=()=>{if(this.isOpen&&this.mode==='dialogue')this.nextDialogue();};
+  this.onDialogueEscape=e=>{if(this.isOpen&&!e.repeat){e.stopPropagation?.();this.closeDialogue();}};
+  this.onDialogueResize=()=>{if(this.isOpen)this.render();};
+  scene.input.keyboard.on('keydown-ENTER',this.onAdvanceDialogue);scene.input.keyboard.on('keydown-SPACE',this.onAdvanceDialogue);scene.input.keyboard.on('keydown-ESC',this.onDialogueEscape);
+  scene.scale.on('resize',this.onDialogueResize);
  }
  begin(mode){if(!this.isOpen){this.pausedByUs=this.scene.scene.isActive('GameScene');if(this.pausedByUs)this.scene.scene.pause('GameScene');}
   this.mode=mode;this.isOpen=true;this.setVisible(true);this.render();}
@@ -59,5 +59,5 @@ export default class DialogueUI extends Phaser.GameObjects.Container{
   this.render();
  }
  closeDialogue(){if(!this.isOpen)return;this.isOpen=false;this.mode=null;this.setVisible(false);this.removeAll(true);if(this.pausedByUs&&this.scene.scene.isPaused('GameScene'))this.scene.scene.resume('GameScene');this.pausedByUs=false;}
- destroy(fromScene){if(!this.scene)return;const s=this.scene;s.input.keyboard.off('keydown-ENTER',this.next);s.input.keyboard.off('keydown-SPACE',this.next);s.input.keyboard.off('keydown-ESC',this.escape);s.scale.off('resize',this.resize);super.destroy(fromScene);}
+ destroy(fromScene){if(!this.scene)return;const s=this.scene;s.input.keyboard.off('keydown-ENTER',this.onAdvanceDialogue);s.input.keyboard.off('keydown-SPACE',this.onAdvanceDialogue);s.input.keyboard.off('keydown-ESC',this.onDialogueEscape);s.scale.off('resize',this.onDialogueResize);super.destroy(fromScene);}
 }
