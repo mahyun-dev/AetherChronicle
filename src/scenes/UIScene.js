@@ -2,6 +2,7 @@ import DialogueUI from '../ui/DialogueUI.js';
 import {NoticeUI} from '../ui/NoticeUI.js';
 import {ClassSkillUI} from '../ui/ClassSkillUI.js';
 import Phaser from 'phaser';
+import {portraitArt} from '../ui/PortraitArt.js';
 import {safeRatio} from '../ui/ChronicleLayout.js';
 import { BossHUD } from '../ui/BossHUD.js';
 import { skillSlotState } from '../config/Presentation.js';
@@ -87,7 +88,7 @@ export class UIScene extends Phaser.Scene {
     });
 
     listen('player:level_up', (level) => {
-      this.playerNameText.setText(`[Lv ${level}] ${this.player.getClassName()}`);
+      this.playerNameText.setText(`Lv. ${level}  ${this.player.getClassName()}`);
     });
 
     listen('player:gold_changed', (gold) => {
@@ -131,10 +132,11 @@ export class UIScene extends Phaser.Scene {
     this.renderedPortalMap = null;
     console.log('[UIScene] setPlayer 호출됨, player:', player);
     this.player = player;
+    this.heroPortrait?.setPlayer(player);
     
     // 플레이어 레벨과 스탯 초기화 (UI가 생성된 경우에만)
     if (this.playerNameText) {
-      this.playerNameText.setText(`[Lv ${player.level}] ${player.getClassName()}`);
+      this.playerNameText.setText(`Lv. ${player.level}  ${player.getClassName()}`);
     }
     if (this.updateHP) {
       this.updateHP(player.stats.hp, player.stats.maxHp);
@@ -216,26 +218,20 @@ export class UIScene extends Phaser.Scene {
     const width = this.cameras.main.width;
     const height = this.cameras.main.height;
 
-    // 좌측 상단 - 플레이어 정보
-    const hudWidth=Math.min(318,Math.max(150,width-206));
-    this.add.image(8,8,'royal_inset').setOrigin(0).setDisplaySize(hudWidth,116);
-
-    this.playerNameText = this.add.text(20, 15, '[Lv 1] 플레이어', {
-      font: 'bold 16px Arial',
-      fill: '#FFD700'
-    });
-
-    if(hudWidth>=240)this.add.image(hudWidth-12,25,'royal_crest').setDisplaySize(26,26);
-
-    // HP 바
-    this.createBar(20,40,hudWidth-26,17, 0xc74552, 'HP');
-    
-    // MP 바
-    this.createBar(20,63,hudWidth-26,17, 0x3685d5, 'MP');
-
-    // EXP 바
-    this.createBar(20,86,hudWidth-26,17, 0x57a982, 'EXP');
-
+    // Dynamic status HUD: portrait and all numbers are independent from artwork.
+    const hud=this.statusHUD=this.add.container(8,8);
+    hud.add(this.add.image(292,83,'royal_status_panel').setDisplaySize(426,148));
+    this.heroPortrait=portraitArt(this,hud,78,82,146,this.player);
+    hud.add(this.add.image(284,29,'royal_dark_button').setDisplaySize(286,40));
+    this.playerNameText=this.add.text(284,29,'Lv. 1 플레이어',{font:'bold 21px Arial',color:'#ffe4a1',stroke:'#110e19',strokeThickness:3}).setOrigin(.5);
+    hud.add(this.playerNameText);
+    for(const [i,label] of ['HP','MP','EXP'].entries()){
+      const yy=49+i*31;
+      hud.add(this.add.text(156,yy+10,label,{font:'bold 15px Arial',color:['#ffb1b5','#7adfff','#ffe1a0'][i],stroke:'#10121e',strokeThickness:2}).setOrigin(0,.5));
+      this.createBar(197,yy,274,22,0,label,hud);
+    }
+    const fit=()=>hud.setScale(Math.min(1,Math.max(.32,(this.cameras.main.width-210)/510)));
+    fit();this.scale.on('resize',fit);this.events.once('shutdown',()=>this.scale.off('resize',fit));
     // 우측 상단 - 원형 미니맵
     this.createMinimap(width - 100, 100);
     
@@ -293,7 +289,7 @@ export class UIScene extends Phaser.Scene {
     }
 
     // 좌측 하단 - 골드
-    this.add.image(12,compact?127:height-42,'royal_button').setOrigin(0).setDisplaySize(Math.min(218,width-24),33);
+    this.add.image(12,compact?127:height-42,'royal_dark_button').setOrigin(0).setDisplaySize(Math.min(252,width-24),36);
     this.goldText = this.add.text(22,compact?134:height-35, '💰 골드: 0', {
       font: '16px Arial',
       fill: '#FFD700',
@@ -311,7 +307,7 @@ export class UIScene extends Phaser.Scene {
     const menuScale=Math.min(1,(width-20)/400),step=63*menuScale;
     for(let i=0;i<menuIcons.length;i++){
       const x=compact?width/2+(i-2.5)*step:width-38*menuScale-(5-i)*step;
-      const y=height-51*menuScale;
+      const y=height-60*menuScale;
       
       const plate=this.add.image(x,y,'royal_menu_button').setDisplaySize(61*menuScale,76*menuScale);
       const artwork=this.add.image(x,y-7*menuScale,'royal_icon_'+menuNames[i]).setDisplaySize(52*menuScale,52*menuScale);
@@ -369,9 +365,9 @@ export class UIScene extends Phaser.Scene {
     }
   }
 
-  createBar(x, y, width, height, color, label) {
+  createBar(x, y, width, height, color, label, parent=null) {
     // 바 배경
-    this.add.image(x,y,'royal_bar_track').setOrigin(0).setDisplaySize(width,height);
+    const track=this.add.image(x,y,'royal_bar_track').setOrigin(0).setDisplaySize(width,height);
     const bar=this.add.image(x+4,y+3,'royal_bar_'+label.toLowerCase()).setOrigin(0).setDisplaySize(width-8,height-6);bar.baseScaleX=bar.scaleX;
 
     // 텍스트
@@ -382,7 +378,7 @@ export class UIScene extends Phaser.Scene {
       strokeThickness: 2
     });
 
-    text.setOrigin(.5).setFontSize(13);
+    text.setOrigin(.5).setFontSize(15);if(parent)parent.add([track,bar,text]);
     // 나중에 업데이트할 수 있도록 저장
     if (label === 'HP') {
       this.hpBar = bar;
@@ -588,7 +584,7 @@ export class UIScene extends Phaser.Scene {
     if (this.hpBar && this.hpText) {
       const percent=safeRatio(current,max);
       this.hpBar.scaleX=this.hpBar.baseScaleX*percent;
-      this.hpText.setText(`HP: ${current}/${max}`);
+      this.hpText.setText(`${Number(current).toLocaleString('ko-KR')} / ${Number(max).toLocaleString('ko-KR')}`);
     }
   }
 
@@ -596,7 +592,7 @@ export class UIScene extends Phaser.Scene {
     if (this.mpBar && this.mpText) {
       const percent=safeRatio(current,max);
       this.mpBar.scaleX=this.mpBar.baseScaleX*percent;
-      this.mpText.setText(`MP: ${current}/${max}`);
+      this.mpText.setText(`${Number(current).toLocaleString('ko-KR')} / ${Number(max).toLocaleString('ko-KR')}`);
     }
   }
 
@@ -604,7 +600,7 @@ export class UIScene extends Phaser.Scene {
     if (this.expBar && this.expText) {
       const percent=safeRatio(current,max);
       this.expBar.scaleX=this.expBar.baseScaleX*percent;
-      this.expText.setText(`EXP: ${current}/${max}`);
+      this.expText.setText(`${Number(current).toLocaleString('ko-KR')} / ${Number(max).toLocaleString('ko-KR')} (${(percent*100).toFixed(1)}%)`);
     }
   }
 

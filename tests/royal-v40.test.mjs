@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';
+const read=p=>readFile(new URL('../'+p,import.meta.url));
+test('approved illustration crops match source bytes',async()=>{for(const [key,hash] of [['hero_warrior','362c89945df43324f03182ec97852ae7d0c71497'],['forge_glow','67dbdcd9d8de35709b07a568b2e1c4a205e85c50']]){const b=await read('assets/images/ui/royal/v40/'+key+'.webp');assert.equal(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),hash);}});
+test('HUD and stats use runtime portraits and numbers',async()=>{const s=(await read('src/scenes/UIScene.js')).toString();assert.match(s,/portraitArt\(/);assert.match(s,/heroPortrait\?\.setPlayer\(player\)/);assert.match(s,/baseScaleX\*percent/);const st=(await read('src/ui/StatsUI.js')).toString();assert.match(st,/p\.stats\[row\.key\]/);assert.match(st,/getTotalStatBonus/);});

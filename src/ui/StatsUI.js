@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {panelSkin,panelDrag,skinRect,closeSkin,part} from './ChronicleTheme.js';
-import {frameTitleY} from './ChronicleLayout.js';
+import {portraitArt} from './PortraitArt.js';
+import {frameTitleY,safeRatio} from './ChronicleLayout.js';
 
 /**
  * StatsUI - 플레이어 스탯 창 UI
@@ -14,12 +15,12 @@ export class StatsUI {
     const screenWidth = scene.cameras.main.width;
     const screenHeight = scene.cameras.main.height;
 
-    this.x = x || screenWidth * 0.7;
-    this.y = y || screenHeight * 0.1;
+    this.x=Math.max(8,(screenWidth-1040)/2);
+    this.y=Math.max(8,(screenHeight-650)/2);
 
     // 화면 크기의 20~25% 범위로 동적 조정
-    this.width=760;
-    this.height=640;
+    this.width=1040;
+    this.height=650;
 
     // UI 컨테이너
     this.container = scene.add.container(this.x, this.y);
@@ -56,192 +57,60 @@ export class StatsUI {
     closeBtn.on('pointerup',()=>this.hide());
 
 
-    part(this.scene,this.container,'inset',this.width/4,375,this.width/2-44,444);
-    part(this.scene,this.container,'inset',this.width*3/4,375,this.width/2-44,444);
-    part(this.scene,this.container,'stats_emblem',84,119,46,46);
-    this.profileText=this.scene.add.text(125,119,'',{font:'bold 19px Arial',color:'#ffe3a5'}).setOrigin(0,.5);this.container.add(this.profileText);
-    // 스탯 표시 영역
-    this.createStatsDisplay();
-  }
-
-  /**
-   * 스탯 표시 생성
-   */
-  createStatsDisplay() {
-    const startY=174;
-    const lineHeight=23;
-    const leftX=42;
-    const rightX=this.width/2+42;
-    this.container.add(this.scene.add.text(this.width/4,171,'기본 능력치',{font:'bold 19px Arial',color:'#ffe3a5'}).setOrigin(.5));
-
-    // 기본 스탯
-    const basicStats = [
-      { label: '레벨', key: 'level' },
-      { label: '경험치', key: 'exp' },
-      { label: 'HP', key: 'hp', maxKey: 'maxHp' },
-      { label: 'MP', key: 'mp', maxKey: 'maxMp' },
-      { label: '공격력', key: 'attack' },
-      { label: '방어력', key: 'defense' },
-      { label: '이동속도', key: 'speed' },
-      { label: '치명타 확률', key: 'critRate', suffix: '%' },
-      { label: '치명타 피해', key: 'critDamage', suffix: '%' },
-      { label: '회피율', key: 'evasion', suffix: '%' }
+    part(this.scene,this.container,'inset',520,151,930,110);
+    this.hero=portraitArt(this.scene,this.container,124,153,100,this.player);
+    part(this.scene,this.container,'stats_emblem',206,128,32,32);
+    this.profileText=this.scene.add.text(235,124,'',{font:'bold 22px Arial',color:'#ffe3a5'}).setOrigin(0,.5);this.container.add(this.profileText);
+    part(this.scene,this.container,'bar_track',625,173,650,24);
+    this.profileBar=this.scene.add.image(305,164,'royal_bar_exp').setOrigin(0).setDisplaySize(640,18);
+    this.profileBar.baseScaleX=this.profileBar.scaleX;this.container.add(this.profileBar);
+    this.expLabel=this.scene.add.text(625,173,'',{font:'bold 15px Arial',color:'#fff',stroke:'#080d19',strokeThickness:3}).setOrigin(.5);this.container.add(this.expLabel);
+    this.statPointText=this.scene.add.text(950,124,'',{font:'bold 18px Arial',color:'#fbe1a1'}).setOrigin(1,.5);this.container.add(this.statPointText);
+    this.rows=[];
+    const groups=[
+      ['기본 능력치',[['레벨','level'],['경험치','exp'],['HP','hp','maxHp'],['MP','mp','maxMp'],['STR','str',null,true],['DEX','dex',null,true],['INT','int',null,true],['VIT','vit',null,true]]],
+      ['전투 능력치',[['공격력','attack'],['방어력','defense'],['이동속도','speed'],['치명타 확률','critRate','%'],['치명타 피해','critDamage','%'],['회피율','evasion','%'],['공격속도','attackSpeed'],['이동속도 보너스','moveSpeed']]],
+      ['장비 보너스',[['최대 HP','maxHp'],['최대 MP','maxMp'],['공격력','attack'],['방어력','defense'],['STR','str'],['DEX','dex'],['INT','int'],['VIT','vit'],['이동속도','moveSpeed']]]
     ];
-
-    // 확장 스탯
-    const extendedStats = [
-      { label: 'STR', key: 'str' },
-      { label: 'DEX', key: 'dex' },
-      { label: 'INT', key: 'int' },
-      { label: 'VIT', key: 'vit' },
-      { label: '공격속도', key: 'attackSpeed' },
-      { label: '이동속도 보너스', key: 'moveSpeed' }
-    ];
-
-    // 스탯 포인트
-    const statPointY = startY + 23;
-    this.statPointText = this.scene.add.text(leftX, statPointY, '⭐ 스탯 포인트: 0', {
-      font: '16px Arial',
-      fill: '#f7d892'
-    });
-    this.container.add(this.statPointText);
-
-    // 기본 스탯
-    let y = statPointY + lineHeight;
-    // 기본 스탯 간격 추가
-    y += 10;
-    basicStats.forEach(stat => {
-      const text = this.scene.add.text(leftX, y, `${stat.label}: 0`, {
-        font: '17px Arial',
-        fill: '#FFFFFF'
-      });
-      this.container.add(text);
-      stat.text = text;
-      y += lineHeight;
-    });
-
-    // 확장 스탯 간격 추가
-    y += 10;
-
-    // 확장 스탯 (STR, DEX, INT, VIT)
-    const extendedKeys = ['str', 'dex', 'int', 'vit'];
-    extendedKeys.forEach(key => {
-      const stat = extendedStats.find(s => s.key === key);
-      if (stat) {
-        const text = this.scene.add.text(leftX, y, `${stat.label}: 0`, {
-          font: '17px Arial',
-          fill: '#FFFFFF'
-        });
-        this.container.add(text);
-        stat.text = text;
-        
-        // 증가 버튼
-        const plus=skinRect(this.scene,this.container,leftX+264,y+10,32,24,'button');this.container.add(plus);plus.setInteractive({useHandCursor:true}).on('pointerup',()=>this.increaseStat(stat.key));
-        const button = this.scene.add.text(leftX+264,y+10,'+', {
-          font: 'bold 14px Arial',
-          fill: '#00FF00'
-        });
-        button.setOrigin(.5);
-        // The button image owns the hit area.
-        button.on('pointerover', () => button.setColor('#FFFF00'));
-        button.on('pointerout', () => button.setColor('#00FF00'));
-        this.container.add(button);
-        stat.button = button;
-        
-        y += lineHeight;
+    for(const [i,[heading,rows]] of groups.entries()){
+      const cx=210+i*310,left=cx-144,right=cx+144;
+      part(this.scene,this.container,'inset',cx,416,300,362);
+      part(this.scene,this.container,i===0?'sapphire_button':'dark_button',cx,248,292,42);
+      this.container.add(this.scene.add.text(cx,248,heading,{font:'bold 21px Arial',color:'#ffe3a5'}).setOrigin(.5));
+      for(const [j,[label,key,extra,spend]] of rows.entries()){
+        const y=286+j*35;
+        this.container.add(this.scene.add.rectangle(cx,y+18,270,1,0x56719a,.45));
+        this.container.add(this.scene.add.text(left+11,y,label,{font:'18px Arial',color:'#e9edf8'}).setOrigin(0,.5));
+        const value=this.scene.add.text(right-(spend?49:11),y,'—',{font:'bold 18px Arial',color:'#fff'}).setOrigin(1,.5);this.container.add(value);
+        this.rows.push({key,extra,bonus:i===2,value});
+        if(spend){
+          const plus=skinRect(this.scene,this.container,right-23,y,34,27,'dark_button');this.container.add(plus);
+          plus.setInteractive({useHandCursor:true}).on('pointerup',()=>this.increaseStat(key));
+          this.container.add(this.scene.add.text(right-23,y,'+',{font:'bold 20px Arial',color:'#92ffa5'}).setOrigin(.5));
+        }
       }
-    });
-
-    // 구분선
-    part(this.scene,this.container,'divider',this.width/2,146,this.width-90,9);
-    const separatorY = 375;
-    const separator = this.scene.add.rectangle(this.width / 2, separatorY, 2, 420, 0x586681);
-    this.container.add(separator);
-
-    // 장비 보너스 제목
-    const bonusTitleY = 160;
-    const bonusTitle = this.scene.add.text(this.width*3/4, bonusTitleY, '장비 보너스', {
-      font: 'bold 16px Arial',
-      fill: '#efd5a0'
-    });
-    bonusTitle.setOrigin(.5,0);this.container.add(bonusTitle);
-
-    // 장비 보너스 스탯
-    let bonusY=196;
-    [...basicStats, ...extendedStats].forEach(stat => {
-      const text = this.scene.add.text(rightX, bonusY, `${stat.label}: 0`, {
-        font: '16px Arial',
-        fill: '#91eab0'
-      });
-      this.container.add(text);
-      stat.bonusText = text;
-      bonusY += lineHeight;
-    });
-
-    this.basicStats = basicStats;
-    this.extendedStats = extendedStats;
-
-    // 초기 업데이트
+    }
     this.updateStats();
   }
 
-  /**
-   * 스탯 증가
-   */
-  increaseStat(statKey) {
-    if (this.player.spendStatPoint(statKey, 1)) {
-      this.updateStats();
+  increaseStat(key){if(this.player.spendStatPoint(key,1))this.updateStats();}
+
+  updateStats(){
+    const p=this.player;if(!p)return;
+    const max=p.getRequiredExp(),ratio=safeRatio(p.exp,max);
+    this.profileText.setText('Lv. '+p.level+'   '+p.getClassName());
+    this.statPointText.setText('스탯 포인트  '+(p.statPoints||0));
+    this.expLabel.setText('EXP  '+p.exp.toLocaleString()+' / '+max.toLocaleString()+'  ('+(ratio*100).toFixed(1)+'%)');
+    this.profileBar.scaleX=this.profileBar.baseScaleX*ratio;
+    const bonus=p.equipment?.getTotalStatBonus()||{};
+    for(const row of this.rows){
+      let v=row.bonus?(bonus[row.key]??0):row.key==='level'?p.level:row.key==='exp'?p.exp:p.stats[row.key];
+      let text=Number.isFinite(v)?v.toLocaleString('ko-KR'):'—';
+      if(row.bonus&&v>0)text='+'+text;
+      if(row.extra==='%'&&Number.isFinite(v))text+='%';
+      else if(row.extra&&Number.isFinite(p.stats[row.extra]))text+=' / '+p.stats[row.extra].toLocaleString('ko-KR');
+      row.value.setText(text).setColor(row.bonus&&v>0?'#94f6a9':row.bonus?'#a8b8d0':'#ffffff');
     }
-  }
-
-  /**
-   * 스탯 업데이트
-   */
-  updateStats() {
-    if (!this.player) return;
-
-    // 스탯 포인트
-    this.statPointText.setText(`스탯 포인트: ${this.player.statPoints || 0}`);
-    this.profileText.setText('Lv. '+this.player.level+'  '+this.player.getClassName()+'   ·   EXP '+this.player.exp.toLocaleString()+' / '+this.player.getRequiredExp().toLocaleString());
-
-    // 기본 스탯
-    this.basicStats.forEach(stat => {
-      let value = stat.key==='level'?this.player.level:stat.key==='exp'?this.player.exp:(this.player.stats[stat.key]||0);
-      if (stat.maxKey) {
-        const maxValue = this.player.stats[stat.maxKey] || 0;
-        value = `${value} / ${maxValue}`;
-      } else if (stat.suffix) {
-        value = `${value}${stat.suffix}`;
-      }
-      stat.text.setText(`${stat.label}: ${value}`);
-    });
-
-    // 확장 스탯 (STR, DEX, INT, VIT)
-    this.extendedStats.forEach(stat => {
-      if (stat.text) {
-        const value = this.player.stats[stat.key] || 0;
-        stat.text.setText(`${stat.label}: ${value}`);
-      }
-    });
-
-    // 장비 보너스
-    const bonus = this.player.equipment ? this.player.equipment.getTotalStatBonus() : {};
-
-    [...this.basicStats, ...this.extendedStats].forEach(stat => {
-      let value = bonus[stat.key] || 0;
-      if (value > 0) {
-        if (stat.suffix) {
-          value = `+${value}${stat.suffix}`;
-        } else {
-          value = `+${value}`;
-        }
-        stat.bonusText.setText(`${stat.label}: ${value}`);
-        stat.bonusText.setColor('#91eab0');
-      } else {
-        stat.bonusText.setText(`${stat.label}: 0`);
-        stat.bonusText.setColor('#a1afc9');
-      }
-    });
   }
 
   /**
@@ -254,6 +123,7 @@ export class StatsUI {
     this.statEmitter.on('player:hp_changed',this.statListener);
     this.statEmitter.on('player:mp_changed',this.statListener);
     this.statEmitter.on('player:level_up',this.statListener);
+    this.statEmitter.on('player:exp_changed',this.statListener);
     this.statEmitter.on('player:gold_changed',this.statListener);
     this.statEmitter.on('equipment:changed',this.statListener);
     this.statEmitter.on('player:stats_changed',this.statListener);
@@ -300,6 +170,7 @@ export class StatsUI {
     this.statEmitter?.off('player:hp_changed',this.statListener);
     this.statEmitter?.off('player:mp_changed',this.statListener);
     this.statEmitter?.off('player:level_up',this.statListener);
+    this.statEmitter?.off('player:exp_changed',this.statListener);
     this.statEmitter?.off('player:gold_changed',this.statListener);
     this.statEmitter?.off('equipment:changed',this.statListener);
     this.statEmitter?.off('player:stats_changed',this.statListener);

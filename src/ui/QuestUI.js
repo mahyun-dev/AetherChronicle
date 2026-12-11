@@ -75,6 +75,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     
     // 퀘스트 리스트 항목들
     this.questItems = [];
+    this.listHeading=this.scene.add.text(listX,listY-listHeight/2+25,'퀘스트 목록',{font:'bold 19px Arial',color:'#f6d99a'}).setOrigin(.5);this.add(this.listHeading);
     this.createQuestList(listX, centerY, uiWidth, uiHeight);
     
     // 퀘스트 상세 텍스트
@@ -89,7 +90,10 @@ export class QuestUI extends Phaser.GameObjects.Container {
     });
     this.questDetailText.setOrigin(0, 0);
     this.add(this.questDetailText);
-    this.detailMaxHeight=listHeight-128;
+    this.detailMaxHeight=82;
+    const section=(heading,y,h)=>{part(this.scene,this,'inset',detailX,y+h/2,detailWidth-52,h);const title=this.scene.add.text(detailX-detailWidth/2+38,y+10,heading,{font:'bold 18px Arial',color:'#ffe0a0'});this.add(title);const body=this.scene.add.text(detailX-detailWidth/2+38,y+35,'',{font:'16px Arial',color:'#f4f5ff',wordWrap:{width:detailWidth-80},lineSpacing:2});this.add(body);return body;};
+    this.objectiveText=section('목표',listY-listHeight/2+153,79);
+    this.rewardText=section('보상',listY-listHeight/2+240,125);
     
     // 버튼 영역
     const buttonSpacing = detailWidth / 3;
@@ -116,12 +120,13 @@ export class QuestUI extends Phaser.GameObjects.Container {
    * 탭 생성
    */
   createTabs(centerX, centerY, uiWidth, uiHeight) {
-    const tabSpacing = uiWidth * 0.22; // 4개 탭을 균등하게 배치
+    const tabSpacing=uiWidth*.18; // 4개 탭을 균등하게 배치
     const tabs = [
-      { key: 'active', label: '진행 중', x: -tabSpacing * 1.5 },
-      { key: 'completable', label: '완료 가능', x: -tabSpacing * 0.5 },
-      { key: 'available', label: '수락 가능', x: tabSpacing * 0.5 },
-      { key: 'completed', label: '완료', x: tabSpacing * 1.5 }
+      {key:'all',label:'전체',x:-tabSpacing*2},
+      { key: 'active', label: '진행 중', x: -tabSpacing },
+      { key: 'completable', label: '완료 가능', x: 0 },
+      { key: 'available', label: '수락 가능', x: tabSpacing },
+      { key: 'completed', label: '완료', x: tabSpacing*2 }
     ];
     
     this.tabButtons = [];
@@ -130,9 +135,9 @@ export class QuestUI extends Phaser.GameObjects.Container {
       const x = centerX + tab.x + 5;
       const y = centerY - uiHeight / 2 + 146; // 탭 좌표 동적 조정
       
-      const tabWidth = uiWidth * 0.20;
+      const tabWidth = uiWidth * 0.165;
       const tabHeight = 40;
-      const bg = skinRect(this.scene,this,x,y,tabWidth,tabHeight,'button');
+      const bg = skinRect(this.scene,this,x,y,tabWidth,tabHeight,'dark_button');
       bg.setInteractive({ useHandCursor: true });
       
       const tabFontSize = Math.max(12, Math.min(16, tabWidth / 10));
@@ -197,9 +202,9 @@ export class QuestUI extends Phaser.GameObjects.Container {
    */
   createQuestList(listX, centerY, uiWidth, uiHeight) {
     const listHeight = uiHeight * 0.64; // 실제 배경 높이와 맞춤
-    const startY = centerY+65-listHeight/2+30; // 리스트 시작 위치
+    const startY = centerY+65-listHeight/2+65; // 리스트 시작 위치
     const itemHeight = 62; // 항목 높이 증가
-    const maxItems = Math.max(1,Math.floor((listHeight-52)/itemHeight));
+    const maxItems = Math.max(1,Math.floor((listHeight-78)/itemHeight));
     
     for (let i = 0; i < maxItems; i++) {
       const itemY = startY + i * itemHeight;
@@ -352,6 +357,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     let quests = [];
     
     switch (this.currentTab) {
+      case 'all': quests=[...this.player.questManager.getActiveQuests(),...this.player.questManager.getAvailableQuests(),...this.player.questManager.completedQuests];break;
       case 'active':
         quests = this.player.questManager.getActiveQuests().filter(q => !q.isAllObjectivesComplete());
         break;
@@ -366,6 +372,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
         break;
     }
     
+    this.listHeading.setText('퀘스트 목록  ('+quests.length+')');
     // 리스트 항목 업데이트
     this.questItems.forEach((item, index) => {
       if (index < quests.length) {
@@ -428,7 +435,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
   updateQuestDetail() {
     if (!this.selectedQuest) {
       this.detailTitle.setText('퀘스트 정보');
-      this.questDetailText.setFontSize(18).setText('선택된 퀘스트가 없습니다.\n\n다른 탭에서 퀘스트를 확인하세요.');
+      this.questDetailText.setFontSize(18).setText('선택된 퀘스트가 없습니다.\n다른 탭에서 퀘스트를 확인하세요.');this.objectiveText.setText('—');this.rewardText.setText('—');
       this.acceptButton.setVisible(false);
       this.completeButton.setVisible(false);
       this.abandonButton.setVisible(false);
@@ -437,33 +444,12 @@ export class QuestUI extends Phaser.GameObjects.Container {
     
     const quest = this.selectedQuest;
     this.detailTitle.setText(quest.name);
-    let text = '';
-    text += `권장 레벨 ${quest.level} · ${{hunt:'사냥',collect:'수집',talk:'대화'}[quest.type]||quest.type}\n`;
-    text += `의뢰인: ${quest.giver}\n\n`;
-    text += `${quest.description}\n\n`;
-    
-    // 목표
-    text += '목표:\n';
-    quest.objectives.forEach(obj => {
-      const progress = `${obj.current}/${obj.required}`;
-      const done = obj.current >= obj.required ? '✓' : '○';
-      text += `${done} ${obj.description} (${progress})\n`;
-    });
-    
-    // 보상
-    text += `\n보상:\n`;
-    text += `- 경험치: ${quest.rewards.exp}\n`;
-    text += `- 골드: ${quest.rewards.gold}\n`;
-    if (quest.rewards.items && quest.rewards.items.length > 0) {
-      text += `- 아이템:\n`;
-      quest.rewards.items.forEach(item => {
-        text += `  • ${item.name} x${item.quantity}\n`;
-      });
-    }
-    
-    this.questDetailText.setFontSize(18).setText(text);
-    for(let size=18;size>12&&this.questDetailText.height>this.detailMaxHeight;size--)this.questDetailText.setFontSize(size-1);
-    
+    const giver=quest.giver==='village_chief'?'마을 촌장':quest.giver;
+    this.questDetailText.setFontSize(17).setText('권장 Lv. '+quest.level+'  ·  의뢰인 '+giver+'\n'+quest.description);
+    this.objectiveText.setFontSize(16).setText(quest.objectives.map(o=>(o.current>=o.required?'✓ ':'○ ')+o.description+'  ('+o.current+' / '+o.required+')').join('\n'));
+    this.rewardText.setFontSize(16).setText(['경험치  '+quest.rewards.exp,'골드  '+quest.rewards.gold,...(quest.rewards.items||[]).map(i=>i.name+' × '+i.quantity)].join('\n'));
+    for(const [t,max] of [[this.questDetailText,80],[this.objectiveText,40],[this.rewardText,84]])for(let n=17;n>12&&t.height>max;n--)t.setFontSize(n-1);
+
     // 버튼 표시 여부
     this.acceptButton.setVisible(quest.status === 'available');
     this.completeButton.setVisible(quest.status === 'active' && quest.isAllObjectivesComplete());

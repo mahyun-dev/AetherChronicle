@@ -70,7 +70,8 @@ export class EnhancementUI {
     const closeBtn=closeSkin(this.scene,this.container,width/2-37,-height/2+66,40).setInteractive({useHandCursor:true}).on('pointerup',()=>this.close());
     this.container.add(closeBtn);
 
-    this.container.add(this.scene.add.image(0,-height/2+182,'royal_forge_anvil').setDisplaySize(205,100));
+    this.container.add(this.scene.add.image(0,-height/2+182,'royal_forge_glow').setDisplaySize(240,135));
+    // Original v38 forge_anvil is retained as a fallback source asset.
 
     // 장비 슬롯 생성
     this.createEquipmentSlot(-width / 4, -height / 2 + 182);
@@ -86,8 +87,8 @@ export class EnhancementUI {
     // 강화 버튼
     this.enhanceButton = this.createButton(0, height / 2 - 65, '강화 시도', () => {
       this.attemptEnhance();
-    }, 300, 56);
-    this.enhanceButton.setAlpha(0.5);
+    }, 350, 62);
+    this.enhanceButton.setAlpha(0.65);
     this.container.add(this.enhanceButton);
 
     // 드래그 앤 드랍 이벤트 설정
@@ -95,7 +96,7 @@ export class EnhancementUI {
   }
 
   createEquipmentSlot(x, y) {
-    const slotSize=94;
+    const slotSize=106;
 
     // 슬롯 배경
     const slotBg = skinRect(this.scene,this.container,x,y,slotSize,slotSize);
@@ -147,7 +148,7 @@ export class EnhancementUI {
   }
 
   createStoneSlot(x, y) {
-    const slotSize=94;
+    const slotSize=106;
 
     // 슬롯 배경
     const slotBg = skinRect(this.scene,this.container,x,y,slotSize,slotSize);
@@ -204,7 +205,7 @@ export class EnhancementUI {
 
     // 정보 패널 배경
     const infoBg = skinRect(this.scene,this.container,0,-uiHeight/2+365,panelWidth,panelHeight,'forge_panel');
-    infoBg.setStrokeStyle(2, 0x273753);
+    // Frame artwork supplies the visible border.
     this.container.add(infoBg);
 
     // 정보 텍스트
@@ -223,8 +224,7 @@ export class EnhancementUI {
   createButton(x, y, text, callback, width = 100, height = 40) {
     const container = this.scene.add.container(x, y);
 
-    const bg = skinRect(this.scene,container,0,0,width,height,'button');
-    bg.setStrokeStyle(2, 0xd9b77a);
+    const bg = skinRect(this.scene,container,0,0,width,height,'dark_button');
     bg.setInteractive({ useHandCursor: true });
 
     const label = this.scene.add.text(0, 0, text, {

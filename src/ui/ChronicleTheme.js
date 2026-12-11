@@ -26,7 +26,7 @@ export function skinRect(scene,parent,x,y,w,h,key='slot'){
  hit.royalArt=art;hit.royalState=false;
  hit.setRoyalState=(selected=false,hover=false)=>{
   hit.royalState=selected;
-  const variant=({button:'button_selected',slot:'slot_hover',inventory_slot:'inventory_slot_hover',quest_row:'quest_row_selected'})[key];
+  const variant=({button:'button_selected',dark_button:'sapphire_button',slot:'slot_hover',inventory_slot:'inventory_slot_hover',quest_row:'quest_row_selected'})[key];
   const texture='royal_'+((selected||hover)&&variant&&scene.textures.exists('royal_'+variant)?variant:key);
   if(art.texture.key!==texture)art.setTexture(texture).setDisplaySize(w,h);
  };
