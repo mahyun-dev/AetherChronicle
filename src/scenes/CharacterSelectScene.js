@@ -80,14 +80,14 @@ export class CharacterSelectScene extends Phaser.Scene{
   const shade=document.createElement('div');this.identityForm=shade;
   shade.style.cssText='position:fixed;inset:0;z-index:1000;background:#050a13cc;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
   const form=document.createElement('form');form.style.cssText='width:min(440px,100%);max-height:90dvh;overflow:auto;box-sizing:border-box;background:linear-gradient(#182b48,#0c1629);border:2px solid #c9a15a;border-radius:16px;padding:24px;color:#f7dfb5;font:16px Arial,sans-serif;box-shadow:0 0 0 4px #30271c,0 12px 50px #000a;';
-  form.innerHTML='<h2 style="text-align:center;margin:0 0 18px;font-size:24px">캐릭터 생성</h2><div id="class-title" style="text-align:center;margin-bottom:16px"></div><label for="character-nickname">닉네임</label><input id="character-nickname" name="nickname" maxlength="12" autocomplete="off" placeholder="한글·영문·숫자 2~12자" required style="width:100%;box-sizing:border-box;margin:8px 0 18px;padding:12px;border:1px solid #ac915f;border-radius:6px;background:#080f1e;color:white;font-size:16px"><fieldset style="border:1px solid #796847;border-radius:8px;padding:12px;margin:0 0 12px"><legend>성별</legend><div style="display:flex;gap:20px;justify-content:center"><label><input type="radio" name="gender" value="male" checked> 남성</label><label><input type="radio" name="gender" value="female"> 여성</label></div></fieldset><p role="alert" style="min-height:18px;color:#ffb4a5;font-size:13px;margin:10px 0"></p><div style="display:flex;gap:10px"><button type="button" data-cancel style="flex:1;padding:12px;background:#16253d;color:#e8d2a8;border:1px solid #ae905d;border-radius:6px;font-size:16px">취소</button><button type="submit" style="flex:1;padding:12px;background:#20579b;color:#fff0c9;border:1px solid #e5bb6b;border-radius:6px;font-weight:bold;font-size:16px">캐릭터 생성</button></div>';
+  form.innerHTML='<h2 style="text-align:center;margin:0 0 18px;font-size:24px">캐릭터 생성</h2><div id="class-title" style="text-align:center;margin-bottom:16px"></div><label for="character-nickname">닉네임</label><input id="character-nickname" name="nickname" maxlength="12" autocomplete="off" placeholder="한글·영문·숫자 2~12자" required style="width:100%;box-sizing:border-box;margin:8px 0 18px;padding:12px;border:1px solid #ac915f;border-radius:6px;background:#080f1e;color:white;font-size:16px"><fieldset style="border:1px solid #796847;border-radius:8px;padding:12px;margin:0 0 12px"><legend>성별</legend><input type="hidden" name="gender" value="male"><div role="group" aria-label="성별 선택" style="display:flex;gap:12px"><button type="button" data-gender="male" aria-pressed="true" style="flex:1;padding:10px;border:1px solid #c7a76c;border-radius:6px;color:#f6dfb3;background:#255b91;font-size:16px">남성</button><button type="button" data-gender="female" aria-pressed="false" style="flex:1;padding:10px;border:1px solid #c7a76c;border-radius:6px;color:#f6dfb3;background:#152237;font-size:16px">여성</button></div></fieldset><p role="alert" style="min-height:18px;color:#ffb4a5;font-size:13px;margin:10px 0"></p><div style="display:flex;gap:10px"><button type="button" data-cancel style="flex:1;padding:12px;background:#16253d;color:#e8d2a8;border:1px solid #ae905d;border-radius:6px;font-size:16px">취소</button><button type="submit" style="flex:1;padding:12px;background:#20579b;color:#fff0c9;border:1px solid #e5bb6b;border-radius:6px;font-weight:bold;font-size:16px">캐릭터 생성</button></div>';
   form.querySelector('#class-title').textContent=this.selectedClass.name+' · '+(GameConfig.TEST_MODE?'Lv.30 테스트':'Lv.1');
   const preview=document.createElement('div');preview.style.cssText='display:flex;align-items:center;justify-content:center;gap:24px;margin:0 auto 14px;';
-  const face=document.createElement('canvas');face.width=96;face.height=96;face.style.cssText='width:108px;height:108px;border:1px solid #b99a61;border-radius:50%;background:#121c30;';
-  const sprite=document.createElement('canvas');sprite.width=96;sprite.height=80;sprite.style.cssText='width:144px;height:120px;image-rendering:pixelated;';
+  const face=document.createElement('canvas');face.dataset.preview='portrait';face.width=96;face.height=96;face.style.cssText='width:108px;height:108px;border:1px solid #b99a61;border-radius:50%;background:#121c30;';
+  const sprite=document.createElement('canvas');sprite.dataset.preview='sprite';sprite.width=96;sprite.height=80;sprite.style.cssText='width:144px;height:120px;image-rendering:pixelated;';
   preview.append(face,sprite);form.querySelector('#class-title').after(preview);
   const update=()=>{
-    const gender=form.querySelector('input[name=gender]:checked').value,cls=this.selectedClass.key;
+    const gender=form.querySelector('input[name=gender]').value,cls=this.selectedClass.key;
     const fc=face.getContext('2d'),sc=sprite.getContext('2d');
     const portrait=this.textures.get(genderPortraitKey(cls,gender)).getSourceImage();
     const frame=this.textures.get(genderTextureKey(cls,gender)).get(0);
@@ -95,7 +95,13 @@ export class CharacterSelectScene extends Phaser.Scene{
     sc.clearRect(0,0,96,80);sc.imageSmoothingEnabled=false;
     sc.drawImage(frame.source.image,frame.cutX,frame.cutY,frame.cutWidth,frame.cutHeight,0,0,96,80);
   };
-  form.querySelectorAll('input[name=gender]').forEach(el=>el.addEventListener('change',update));update();
+  const genderInput=form.querySelector('input[name=gender]'),buttons=[...form.querySelectorAll('[data-gender]')];
+  for(const button of buttons)button.addEventListener('click',()=>{
+    genderInput.value=button.dataset.gender;
+    for(const b of buttons){const active=b===button;b.setAttribute('aria-pressed',String(active));b.style.background=active?'#255b91':'#152237';}
+    update();
+  });
+  update();
   shade.append(form);document.body.append(shade);
   this.input.keyboard.enabled=false;
   form.querySelector('[data-cancel]').onclick=()=>this.closeIdentityForm();

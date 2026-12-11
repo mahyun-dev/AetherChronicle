@@ -16,7 +16,13 @@ try {
  await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').startNewGame());
  await page.waitForFunction(()=>window.game.scene.isActive('CharacterSelectScene'));
  await page.evaluate(()=>window.game.scene.getScene('CharacterSelectScene').startGame());
- await page.locator('#character-nickname').fill('테스트전사');await page.locator('input[value=female]').check();await page.locator('input[value=male]').check();await page.locator('button[type=submit]').click();
+ await page.locator('#character-nickname').fill('테스트전사');const preview=()=>page.locator('[data-preview=portrait]').evaluate(el=>el.toDataURL());
+ const male=await preview();
+ await page.locator('[data-gender=female]').click();
+ if(await page.locator('input[name=gender]').inputValue()!=='female'||await preview()===male)throw Error('female preview did not change');
+ await page.locator('[data-gender=male]').click();
+ if(await page.locator('input[name=gender]').inputValue()!=='male'||await preview()!==male)throw Error('male preview did not restore');
+ await page.locator('button[type=submit]').click();
  await ready();
  await mkdir('ui-screenshots',{recursive:true});
  await page.screenshot({path:'ui-screenshots/00-hud.png'});
