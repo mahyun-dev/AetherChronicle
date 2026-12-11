@@ -97,4 +97,24 @@ try {
    for(const k of installed){const t=tex.get('class_'+k);for(let i=0;i<128;i++)if(!t.has(i))throw Error('Missing motion frame '+k+':'+i);}
  });
 
+ // Exercise deletion on isolated test browser saves, not real user data.
+ await page.reload();await menu();
+ await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').continueGame());
+ await page.waitForFunction(()=>window.game.scene.isActive('CharacterRosterScene'));
+ const before=await page.evaluate(()=>window.game.scene.getScene('CharacterRosterScene').entries.map(e=>({id:e.id,name:e.save.player.nickname})));
+ await page.evaluate(()=>window.game.scene.getScene('CharacterRosterScene').openDeleteForm());
+ await page.locator('#delete-nickname').fill('wrong');
+ if(await page.locator('[data-delete]').isEnabled())throw Error('wrong nickname allows deletion');
+ await page.locator('[data-cancel]').click();
+ await page.evaluate(()=>window.game.scene.getScene('CharacterRosterScene').openDeleteForm());
+ await page.locator('#delete-nickname').fill(before[0].name);
+ await page.locator('[data-delete]').click();
+ await page.waitForFunction(n=>window.game.scene.getScene('CharacterRosterScene').entries.length===n,before.length-1);
+ await page.reload();await menu();
+ await page.evaluate(()=>window.game.scene.getScene('MainMenuScene').continueGame());
+ await page.waitForFunction(()=>window.game.scene.isActive('CharacterRosterScene'));
+ const after=await page.evaluate(()=>window.game.scene.getScene('CharacterRosterScene').entries.map(e=>e.id));
+ if(after.join(',')!==before.slice(1).map(e=>e.id).join(','))throw Error('delete changed other slots or resurrected character');
+ await page.screenshot({path:'ui-screenshots/roster-after-delete.png'});
+ console.log('Character deletion and persistence passed');
 } catch(e){console.error(e);process.exitCode=1;}finally{await browser?.close();server.close();}

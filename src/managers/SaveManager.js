@@ -1,4 +1,4 @@
-import {readRoster,storeCharacter} from './CharacterRoster.js';
+import {readRoster,storeCharacter,deleteCharacter} from './CharacterRoster.js';
 import { GameConfig } from '../config/GameConfig.js';
 import { Item } from '../entities/Item.js';
 import { Equipment } from '../entities/Equipment.js';
@@ -44,6 +44,13 @@ export class SaveManager {
     try{const roster=this.roster(storage,baseKey);return (roster.entries.find(e=>e.id===(id??roster.activeId))||(!id?roster.entries[0]:null))?.save||null;}catch{return null;}
   }
   static scope(){return currentKey();}
+  static delete(id,nickname,storage=localStorage,baseKey=currentKey()){
+    try{
+      // Materialize legacy migration before removing its slot.
+      this.roster(storage,baseKey);
+      return deleteCharacter(storage,baseKey+'_characters_v1',id,nickname,raw=>this.parse(raw));
+    }catch{return {ok:false,error:'저장 데이터를 읽을 수 없습니다.'};}
+  }
 
   static write(scene, storage = localStorage) {
     const p = scene.player;
