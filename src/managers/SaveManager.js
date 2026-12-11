@@ -25,6 +25,7 @@ export class SaveManager {
           !Array.isArray(data.player.inventory) || !data.player.equipment) return null;
         return data;
       }
+      if (data.version === 1) return CLASSES.includes(data.player.characterClass)?data:null;
       if (data.version == null) return {
         version: 1, currentMap: data.currentMap, timestamp: data.timestamp,
         player: { x: data.player.x, y: data.player.y, exp: data.player.exp,

@@ -89,7 +89,7 @@ export class UIScene extends Phaser.Scene {
 
     listen('player:level_up', (level) => {
       this.playerNameText.setText(`Lv. ${level} ${this.player.nickname||'모험가'} · ${this.player.getClassName()}`);
-      this.playerNameText.setFontSize(16);while(this.playerNameText.width>264&&this.playerNameText.style.fontSize!=='10px')this.playerNameText.setFontSize(Math.max(10,parseInt(this.playerNameText.style.fontSize)-1));
+      this.playerNameText.setFontSize(16);for(let size=15;size>=10&&this.playerNameText.width>264;size--)this.playerNameText.setFontSize(size);
     });
 
     listen('player:gold_changed', (gold) => {
@@ -138,7 +138,7 @@ export class UIScene extends Phaser.Scene {
     // 플레이어 레벨과 스탯 초기화 (UI가 생성된 경우에만)
     if (this.playerNameText) {
       this.playerNameText.setText(`Lv. ${player.level} ${player.nickname||'모험가'} · ${player.getClassName()}`);
-      this.playerNameText.setFontSize(16);while(this.playerNameText.width>264&&this.playerNameText.style.fontSize!=='10px')this.playerNameText.setFontSize(Math.max(10,parseInt(this.playerNameText.style.fontSize)-1));
+      this.playerNameText.setFontSize(16);for(let size=15;size>=10&&this.playerNameText.width>264;size--)this.playerNameText.setFontSize(size);
     }
     if (this.updateHP) {
       this.updateHP(player.stats.hp, player.stats.maxHp);
@@ -1041,7 +1041,7 @@ export class UIScene extends Phaser.Scene {
       
       // UI 업데이트
       this.playerNameText.setText(`Lv. ${this.player.level} ${this.player.nickname||'모험가'} · ${this.player.getClassName()}`);
-      this.playerNameText.setFontSize(16);while(this.playerNameText.width>264&&this.playerNameText.style.fontSize!=='10px')this.playerNameText.setFontSize(Math.max(10,parseInt(this.playerNameText.style.fontSize)-1));
+      this.playerNameText.setFontSize(16);for(let size=15;size>=10&&this.playerNameText.width>264;size--)this.playerNameText.setFontSize(size);
       
       console.log('[UIScene] 융합술사로 전직 완료');
     }
