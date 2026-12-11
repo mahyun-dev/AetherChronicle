@@ -1,5 +1,34 @@
 {
   "version": 1,
-  "sprites": {},
+  "sprites": {
+    "warrior_female": {
+      "file": "warrior_female.webp",
+      "frames": 128,
+      "width": 768,
+      "height": 1280,
+      "sha256": "b7d6abda1fe05b53693484da96a43965211cb6bc01dbbfb198241c63d3a530f6"
+    },
+    "archer_female": {
+      "file": "archer_female.webp",
+      "frames": 128,
+      "width": 768,
+      "height": 1280,
+      "sha256": "8b2c25e2691fcabc7ad57773ac0b5284a2f4410fc337bb6723a376ffbef1b4a3"
+    },
+    "mage_female": {
+      "file": "mage_female.webp",
+      "frames": 128,
+      "width": 768,
+      "height": 1280,
+      "sha256": "949a7a115338cc8b3a23876bd4ad34e383a4656c377dca99af41a9762babd6a2"
+    },
+    "rogue_female": {
+      "file": "rogue_female.webp",
+      "frames": 128,
+      "width": 768,
+      "height": 1280,
+      "sha256": "c7a9178c5d4361e302aefd59ffe6f3252471311043e28316ddcffb1d60d6fe23"
+    }
+  },
   "portraits": {}
 }
