@@ -20,7 +20,7 @@
       "frames": 128,
       "width": 768,
       "height": 1280,
-      "sha256": "949a7a115338cc8b3a23876bd4ad34e383a4656c377dca99af41a9762babd6a2"
+      "sha256": "1a1549491ccc153690bb4b9846197ec77a15690b9b3ae59d0d17dc4deb989f52"
     },
     "rogue_female": {
       "file": "rogue_female.webp",
@@ -28,6 +28,13 @@
       "width": 768,
       "height": 1280,
       "sha256": "c7a9178c5d4361e302aefd59ffe6f3252471311043e28316ddcffb1d60d6fe23"
+    },
+    "mage_male": {
+      "file": "mage_male.webp",
+      "frames": 128,
+      "width": 768,
+      "height": 1280,
+      "sha256": "2faef0915e7e8958a35bf927807c6e21ce14470b1579ca06f4f4c92eea4e210e"
     }
   },
   "portraits": {}

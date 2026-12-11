@@ -5,3 +5,5 @@ test('all installed motion assets match manifest hashes',async()=>{const root=ne
 test('sprite-only updates keep existing portraits and reject wrong geometry',()=>{const k='warrior_female',m={version:1,sprites:{[k]:{file:k+'.webp',frames:128,width:768,height:1280}},portraits:{}};assert.deepEqual(motionEntries(m),[k]);m.sprites[k].height=960;assert.deepEqual(motionEntries(m),[]);});
 
 test('the four shipped female motion atlases cannot silently disappear',async()=>{const m=JSON.parse(await readFile(new URL('../assets/images/characters/motion_v53/manifest.json',import.meta.url),'utf8'));for(const cls of ['warrior','archer','mage','rogue'])assert.ok(motionEntries(m).includes(cls+'_female'),cls);});
+
+test('both mage motion atlases are required and retain all 128 cells',async()=>{const m=JSON.parse(await readFile(new URL('../assets/images/characters/motion_v53/manifest.json',import.meta.url),'utf8'));for(const k of ['mage_female','mage_male'])assert.ok(motionEntries(m).includes(k),k);});
