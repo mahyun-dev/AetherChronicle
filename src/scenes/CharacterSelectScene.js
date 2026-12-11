@@ -33,11 +33,11 @@ export class CharacterSelectScene extends Phaser.Scene{
  createCard(c,x,y,l){
   const cw=l.cardW,ch=l.cardH,top=y-ch/2,left=x-cw/2;
   const g=this.add.graphics(),spriteY=top+ch*.41;
-  const key='class_'+c.key;
+  const key=genderTextureKey(c.key,'male');
   const sprite=this.add.sprite(x,spriteY,key,0).setDepth(2);
   sprite.setScale(Math.max(.6,Math.min(2.5,ch*.008,cw*.018)));
   if(this.textures.exists(key)){
-   const anim='front_idle_'+c.key;
+   const anim='front_idle_'+key;
    if(!this.anims.exists(anim))this.anims.create({key:anim,frames:this.anims.generateFrameNumbers(key,{start:0,end:validV3(this.textures.get(key))?3:7}),frameRate:4,repeat:-1});
    sprite.play(anim);
   }
@@ -72,7 +72,7 @@ export class CharacterSelectScene extends Phaser.Scene{
  }
  closeIdentityForm(){
   if(this.identityForm){this.identityForm.remove();this.identityForm=null;}
-  if(this.input?.keyboard)this.input.keyboard.enabled=true;
+  if(this.input){this.input.enabled=true;if(this.input.keyboard)this.input.keyboard.enabled=true;}
  }
  startGame(){
   if(!this.selectedClass||this.starting||this.identityForm)return;
@@ -103,7 +103,8 @@ export class CharacterSelectScene extends Phaser.Scene{
   });
   update();
   shade.append(form);document.body.append(shade);
-  this.input.keyboard.enabled=false;
+  this.input.enabled=false;this.input.keyboard.enabled=false;
+  for(const type of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','keydown','keyup'])shade.addEventListener(type,e=>e.stopPropagation());
   form.querySelector('[data-cancel]').onclick=()=>this.closeIdentityForm();
   form.addEventListener('submit',e=>{e.preventDefault();const data=new FormData(form),error=this.submitCharacter(data.get('nickname'),data.get('gender'));if(error)form.querySelector('[role=alert]').textContent=error;});
   form.querySelector('input[name=nickname]').focus();

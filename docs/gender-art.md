@@ -1,2 +1,5 @@
 # Gender artwork v0.5.1
 Male artwork remains unchanged. Female portraits and four directions per class are imported from newly generated art sheets; action frames are synthesized from those direction poses at preload (not independently authored hand-drawn action frames). Each generated texture has 128 numbered 96x80 cells in the existing action/direction order. Existing saved gender is selected before Player construction. EquipmentPreview mirrors the actual texture and equipment appearance layer system. Fusionist uses the mage art. The network presence preview still uses its existing class-only protocol. Native bespoke walk/run/attack art remains future work.
+
+## v0.5.2
+New male archer/mage source contains two 96px portraits and eight direction cells. Existing warrior/rogue male artwork stays unchanged. Selection form owns pointer input and suppresses resize-driven scene restart while open. Newly created and restored avatars share the gender-specific texture mapping. New movement is composed from direction poses, not independently authored frames.

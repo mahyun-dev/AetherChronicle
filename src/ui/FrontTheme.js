@@ -68,7 +68,7 @@ export function bindFrontResize(scene){
  let pending=null;
  const resize=()=>{
   if(pending)pending.remove(false);
-  pending=scene.time.delayedCall(100,()=>{if(scene.sys.isActive())scene.scene.restart();});
+  pending=scene.time.delayedCall(100,()=>{if(scene.sys.isActive()&&!scene.identityForm)scene.scene.restart();});
  };
  scene.scale.on('resize',resize);
  scene.events.once('shutdown',()=>{scene.scale.off('resize',resize);if(pending)pending.remove(false);});

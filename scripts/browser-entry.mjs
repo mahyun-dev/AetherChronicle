@@ -74,4 +74,16 @@ try {
  await page.evaluate(()=>{const s=window.game.scene.getScene('CharacterRosterScene');if(s.entries.length!==5||new Set(s.entries.map(e=>e.id)).size!==5)throw Error('character slots are not independent');const mage=s.entries.find(e=>e.save.player.nickname==='Heromage');if(!mage||mage.save.player.gender!=='female')throw Error('gender save failed');s.enter(mage.id);});await ready();
  await page.evaluate(()=>{const p=window.game.scene.getScene('GameScene').player;if(p.nickname!=='Heromage'||p.gender!=='female'||p.characterClass!=='mage'||p.sprite.texture.key!=='class_mage_female')throw Error('wrong character resumed');});
  console.log('Multiple character slots and identity restore passed');
+ // Only this isolated CI browser has its storage cleared; real player saves are untouched.
+ await page.evaluate(()=>localStorage.clear());
+ for(const cls of ['warrior','archer','mage','rogue']){
+   await page.reload();await menu();
+   await page.evaluate(cls=>{window.game.registry.set('draftClass',cls);window.game.scene.getScene('MainMenuScene').startNewGame();},cls);
+   await page.waitForFunction(()=>window.game.scene.isActive('CharacterSelectScene'));
+   await page.evaluate(cls=>{const s=window.game.scene.getScene('CharacterSelectScene');s.selectClass(s.cards.find(c=>c.c.key===cls).c);const error=s.submitCharacter('Male'+cls,'male');if(error)throw Error(error);},cls);
+   await ready();
+   await page.evaluate(cls=>{const u=window.game.scene.getScene('UIScene'),suffix=['archer','mage'].includes(cls)?'_male':'';if(u.player.gender!=='male'||u.player.sprite.texture.key!=='class_'+cls+suffix||u.heroPortrait.portrait.texture.key!=='royal_hero_'+cls+suffix||u.statsUI.hero.portrait.texture.key!=='royal_hero_'+cls+suffix)throw Error('Male art mismatch: '+cls);},cls);
+   await page.screenshot({path:'ui-screenshots/portrait-male-'+cls+'.png'});
+ }
+ console.log('All four male and all four female class visual mappings passed');
 } catch(e){console.error(e);process.exitCode=1;}finally{await browser?.close();server.close();}

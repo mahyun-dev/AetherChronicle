@@ -1046,7 +1046,7 @@ export class Player extends Entity {
   }
 
   createAnimations(scene){
-    for(const key of BASIC_CLASSES.flatMap(cls=>[cls,cls+'_female'])){
+    for(const key of BASIC_CLASSES.flatMap(cls=>[cls,cls+'_female',cls+'_male'])){
       const texture='class_'+key;if(!scene.textures.exists(texture))continue;
       const layout=animationLayout(validV3(scene.textures.get(texture)));
       for(let a=0;a<layout.length;a++)for(let d=0;d<DIRECTIONS.length;d++){
