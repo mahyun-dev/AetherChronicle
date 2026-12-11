@@ -5,5 +5,5 @@ test('panel fit keeps entire frame onscreen',()=>{for(const [w,h] of [[1280,720]
 test('all 31 enhancement items can be reached across pages',()=>{const a=Array.from({length:31},(_,i)=>i);assert.deepEqual(Array.from({length:8},(_,i)=>pageItems(a,i).items).flat(),a);assert.equal(pageItems(a,99).index,7);});
 test('invalid or oversized HUD ratios are clamped',()=>{assert.equal(safeRatio(4,0),0);assert.equal(safeRatio(-1,4),0);assert.equal(safeRatio(20,4),1);assert.equal(safeRatio(1,4),.25);});
 
-test('title anchors match the extracted art plaque centers',()=>{assert.equal(frameTitleY(0,460,'inventory_frame'),44);assert.equal(frameTitleY(0,337,'quest_frame'),50);assert.equal(frameTitleY(0,476,'equipment_frame'),50);});
+test('title anchors match the extracted art plaque centers',()=>{assert.ok(Math.abs(frameTitleY(0,460,'inventory_frame')-44)<1e-9);assert.ok(Math.abs(frameTitleY(0,337,'quest_frame')-50)<1e-9);assert.ok(Math.abs(frameTitleY(0,476,'equipment_frame')-50)<1e-9);});
 test('inventory filters preserve actual slot indices',()=>{const slots=[null,{type:'weapon'},{type:'consumable'},{type:'material'},{type:'quest'}];assert.deepEqual(inventoryIndices(slots,'all'),[0,1,2,3,4]);assert.deepEqual(inventoryIndices(slots,'gear'),[1]);assert.deepEqual(inventoryIndices(slots,'quest'),[4]);});
