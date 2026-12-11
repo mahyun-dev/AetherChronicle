@@ -3,7 +3,7 @@ import {NoticeUI} from '../ui/NoticeUI.js';
 import {ClassSkillUI} from '../ui/ClassSkillUI.js';
 import Phaser from 'phaser';
 import {portraitArt} from '../ui/PortraitArt.js';
-import {safeRatio} from '../ui/ChronicleLayout.js';
+import {safeRatio,hudLayout} from '../ui/ChronicleLayout.js';
 import { BossHUD } from '../ui/BossHUD.js';
 import { skillSlotState } from '../config/Presentation.js';
 import { FIELD_ZONES, projectMinimap } from '../world/FieldZones.js';
@@ -230,49 +230,39 @@ export class UIScene extends Phaser.Scene {
       hud.add(this.add.text(156,yy+10,label,{font:'bold 15px Arial',color:['#ffb1b5','#7adfff','#ffe1a0'][i],stroke:'#10121e',strokeThickness:2}).setOrigin(0,.5));
       this.createBar(197,yy,274,22,0,label,hud);
     }
-    const fit=()=>hud.setScale(Math.min(1,Math.max(.32,(this.cameras.main.width-210)/510)));
-    fit();this.scale.on('resize',fit);this.events.once('shutdown',()=>this.scale.off('resize',fit));
+    const initialLayout=hudLayout(width,height);hud.setScale(initialLayout.hudScale);
     // 우측 상단 - 원형 미니맵
-    this.createMinimap(width - 100, 100);
+    this.createMinimap(initialLayout.mapX,initialLayout.mapY,initialLayout.mapScale);
     
     // 미니맵 아래 - 퀘스트 트래커
     this.createQuestTracker(width - 60, 260);
 
     // 하단 중앙 - 스킬바
-    const compact=width<1250,skillScale=Math.min(1,(width-30)/390);
-    const skillBarY=height-(compact?144:66);
-    this.add.image(width/2,skillBarY,'royal_hotbar').setDisplaySize(390*skillScale,96*skillScale);
+    const {compact,skillScale}=initialLayout;
+    const skillBarY=initialLayout.skillY;
+    this.hotbarRoot=this.add.container(width/2,skillBarY).setDepth(10).setScale(skillScale);
+    this.hotbarRoot.add(this.add.image(0,0,'royal_hotbar').setDisplaySize(390,96));
     this.skillSlots = [];
     
     for (let i = 0; i < 4; i++) {
-      const x=width/2+(i-1.5)*76*skillScale;
+      const x=(i-1.5)*76;
       const skillKey = ['1', '2', '3', 'R'][i];
       
-      this.add.image(x,skillBarY,'royal_slot').setDisplaySize(72*skillScale,72*skillScale);
-      const skillSlot=this.add.rectangle(x,skillBarY,62*skillScale,62*skillScale,0x182129,0);
-      skillSlot.setStrokeStyle(1,0x9b8a61);
-      this.add.image(x,skillBarY-42*skillScale,'royal_keycap').setDisplaySize(28*skillScale,21*skillScale).setDepth(11);
-      
-      const keyText = this.add.text(x, skillBarY, skillKey, {
-        font: 'bold 16px Arial',
-        fill: '#FFFFFF'
-      }).setOrigin(0.5).setPosition(x,skillBarY-42*skillScale).setFontSize(13).setDepth(12);
-      
-      // 쿨다운 오버레이
-      const cooldownOverlay = this.add.rectangle(x,skillBarY,60*skillScale,60*skillScale,0x070b17,.78);
-      cooldownOverlay.setVisible(false);
-      
-      const cooldownText = this.add.text(x, skillBarY, '', {
-        font: 'bold 14px Arial',
-        fill: '#FFFFFF',
-        stroke: '#000000',
-        strokeThickness: 2
-      }).setOrigin(0.5);
-      
-      // 스킬 아이콘 (초기에는 빈 사각형)
-      const skillIcon = this.add.rectangle(x, skillBarY, 45, 45, 0x666666, 0.5);
-      skillIcon.setVisible(false);
-      const lockText=this.add.text(x,skillBarY+15,'',{font:'bold 11px Arial',color:'#f0dab4',stroke:'#13191e',strokeThickness:3}).setOrigin(.5).setDepth(11);
+      const root=this.hotbarRoot;
+      const slotArt=this.add.image(x,0,'royal_slot').setDisplaySize(72,72);
+      const skillSlot=this.add.rectangle(x,0,62,62,0x182129,0).setStrokeStyle(1,0x9b8a61);
+      const keycap=this.add.image(x,-42,'royal_keycap').setDisplaySize(28,21);
+      const keyText=this.add.text(x,-42,skillKey,{font:'bold 13px Arial',color:'#ffffff'}).setOrigin(.5);
+      const skillIcon=this.add.rectangle(x,0,60,60,0x666666,.5).setVisible(false);
+      const cooldownOverlay=this.add.rectangle(x,0,60,60,0x070b17,.78).setVisible(false);
+      const cooldownText=this.add.text(x,0,'',{font:'bold 17px Arial',color:'#fff',stroke:'#000',strokeThickness:3}).setOrigin(.5);
+      const lockText=this.add.text(x,15,'',{font:'bold 11px Arial',color:'#f0dab4',stroke:'#13191e',strokeThickness:3}).setOrigin(.5);
+      root.add([slotArt,skillSlot,skillIcon,cooldownOverlay,cooldownText,keycap,keyText,lockText]);
+      const hit=this.add.zone(x,0,72,72).setInteractive({useHandCursor:true});root.add(hit);
+      hit.on('pointerover',()=>slotArt.setTint(0xffe5ad));
+      hit.on('pointerout',()=>slotArt.clearTint());
+      hit.on('pointerdown',(_p,_x,_y,event)=>{event?.stopPropagation();});
+      hit.on('pointerup',(_p,_x,_y,event)=>{event?.stopPropagation();if(!this.dialogueUI?.isOpen&&!(skillKey==='R'&&this.player?.characterClass==='fusionist'))this.player?.useSkill(skillKey);});
       
       this.skillSlots.push({
         key: skillKey,
@@ -282,19 +272,21 @@ export class UIScene extends Phaser.Scene {
         cooldownText: cooldownText,
         icon: skillIcon,
         lockText,
-        size:60*skillScale,
+        size:60,
         x:x,
-        y:skillBarY
+        y:0,
+        hit
       });
     }
 
     // 좌측 하단 - 골드
-    this.add.image(12,compact?127:height-42,'royal_dark_button').setOrigin(0).setDisplaySize(Math.min(252,width-24),36);
-    this.goldText = this.add.text(22,compact?134:height-35, '💰 골드: 0', {
+    this.goldRoot=this.add.container(12,initialLayout.goldY).setDepth(10);
+    this.goldRoot.add(this.add.image(0,0,'royal_dark_button').setOrigin(0).setDisplaySize(252,36));
+    this.goldText = this.add.text(126,18, '💰 골드: 0', {
       font: '16px Arial',
       fill: '#FFD700',
       stroke:'#14121b',strokeThickness:2
-    });
+    }).setOrigin(.5);this.goldRoot.add(this.goldText);
 
     // 중앙 상단 - 콤보 UI
     this.createComboUI();
@@ -304,21 +296,23 @@ export class UIScene extends Phaser.Scene {
     const iconLabels = ['인벤토리', '장비', '스킬', '퀘스트', '스탯', '강화'];
     
     const menuNames=['inventory','equipment','skills','quests','stats','enhance'];
-    const menuScale=Math.min(1,(width-20)/400),step=63*menuScale;
+    const menuScale=1,step=63;
+    this.menuRoot=this.add.container(0,0).setDepth(10);
     for(let i=0;i<menuIcons.length;i++){
-      const x=compact?width/2+(i-2.5)*step:width-38*menuScale-(5-i)*step;
-      const y=height-60*menuScale;
+      const x=(i-2.5)*step;
+      const y=0;
       
       const plate=this.add.image(x,y,'royal_menu_button').setDisplaySize(61*menuScale,76*menuScale);
       const artwork=this.add.image(x,y-7*menuScale,'royal_icon_'+menuNames[i]).setDisplaySize(52*menuScale,52*menuScale);
-      this.add.image(x,y+24*menuScale,'royal_keycap').setDisplaySize(24*menuScale,15*menuScale);
+      const keycap=this.add.image(x,y+24*menuScale,'royal_keycap').setDisplaySize(24*menuScale,15*menuScale);
       const icon=this.add.zone(x,y,61*menuScale,76*menuScale).setInteractive({useHandCursor:true});
       const iconText=this.add.text(x,y+24*menuScale,menuIcons[i],{
         font: 'bold 10px Arial',
         fill: '#FFFFFF',stroke:'#0b1020',strokeThickness:2
       }).setOrigin(0.5);
       
-      this.add.text(x,y+44*menuScale,iconLabels[i],{font:`bold ${Math.max(9,Math.round(12*menuScale))}px Arial`,color:'#f5e3ba',stroke:'#121625',strokeThickness:3}).setOrigin(.5);
+      const caption=this.add.text(x,y+44*menuScale,iconLabels[i],{font:'bold 13px Arial',color:'#f5e3ba',stroke:'#121625',strokeThickness:3}).setOrigin(.5);
+      this.menuRoot.add([plate,artwork,keycap,iconText,caption,icon]);
       // 호버 효과
       icon.on('pointerover', () => {
         plate.setTint(0xffdfa2);artwork.setDisplaySize(55*menuScale,55*menuScale);
@@ -331,7 +325,7 @@ export class UIScene extends Phaser.Scene {
           padding: { x: 6, y: 3 }
         }).setOrigin(0.5);
         
-        icon.tooltip = tooltip;
+        this.menuRoot.add(tooltip);icon.tooltip = tooltip;
       });
       
       icon.on('pointerout', () => {
@@ -342,7 +336,8 @@ export class UIScene extends Phaser.Scene {
         }
       });
       
-      icon.on('pointerdown', () => {
+      icon.on('pointerdown', (_p,_x,_y,event) => {
+        event?.stopPropagation();
         if (menuIcons[i] === 'I' && this.inventoryUI) {
           this.inventoryUI.toggle();
         }else if (menuIcons[i] === 'E' && this.equipmentUI) {
@@ -363,6 +358,24 @@ export class UIScene extends Phaser.Scene {
         }
       });
     }
+    const fit=()=>this.layoutGameplayHUD();fit();this.scale.on('resize',fit);this.events.once('shutdown',()=>this.scale.off('resize',fit));
+  }
+
+  layoutGameplayHUD(){
+    const {width:w,height:h}=this.cameras.main,l=hudLayout(w,h);
+    this.statusHUD.setScale(l.hudScale);
+    this.hotbarRoot.setPosition(w/2,l.skillY).setScale(l.skillScale);
+    this.menuRoot.setPosition(l.compact?w/2:w-196*l.menuScale,l.menuY).setScale(l.menuScale);
+    this.goldRoot.setPosition(12,l.goldY).setScale(Math.min(1,(w-24)/252,l.compact?Math.max(.48,l.hudScale):1));
+    this.minimapRoot.setPosition(l.mapX,l.mapY).setScale(l.mapScale);
+    this.minimapContainer.setPosition(l.mapX,l.mapY).setScale(l.mapScale);
+    this.minimapMaskShape.clear().fillStyle(0xffffff).fillCircle(l.mapX,l.mapY,80*l.mapScale);
+    this.minimapText.setPosition(l.mapX,l.mapY+99*l.mapScale).setScale(l.mapScale);
+    for(const [i,item] of this.questTrackerItems.entries()){
+      const y=l.mapY+128*l.mapScale+i*45*l.mapScale,x=w-150*l.mapScale;
+      item.nameText.setPosition(x,y).setScale(l.mapScale);item.objective1Text.setPosition(x,y+15*l.mapScale).setScale(l.mapScale);item.objective2Text.setPosition(x,y+28*l.mapScale).setScale(l.mapScale);
+    }
+    this.comboContainer?.setX(w/2);
   }
 
   createBar(x, y, width, height, color, label, parent=null) {
@@ -395,23 +408,24 @@ export class UIScene extends Phaser.Scene {
   /**
    * 원형 미니맵 생성
    */
-  createMinimap(x, y) {
+  createMinimap(x, y, scale=1) {
     const radius=80;
-    this.add.image(x,y+7,'royal_map_ring').setDisplaySize(196,196);
+    this.minimapRoot=this.add.container(x,y).setScale(scale);
+    this.minimapRoot.add(this.add.image(0,7,'royal_map_ring').setDisplaySize(196,196));
     
     // 원형 마스크 생성
-    const maskShape = this.make.graphics();
+    const maskShape = this.minimapMaskShape=this.make.graphics({add:false});
     maskShape.fillStyle(0xffffff);
-    maskShape.fillCircle(x, y, radius);
+    maskShape.fillCircle(x,y,radius*scale);
     
     const mask = maskShape.createGeometryMask();
     
     // 미니맵 배경 (반투명)
-    this.minimapBg = this.add.circle(x, y, radius, 0x1a1a1a, 0.7);
-    this.minimapBg.setStrokeStyle(1,0x9d8153);
+    this.minimapBg=this.add.circle(0,0,radius,0x101a2a,.95).setStrokeStyle(1,0x9d8153);
+    this.minimapRoot.add(this.minimapBg);
     
     // 미니맵 컨테이너
-    this.minimapContainer = this.add.container(x, y);
+    this.minimapContainer = this.add.container(x,y).setScale(scale);
     this.minimapContainer.setMask(mask);
     
     // 맵 그래픽 (실제 맵을 축소하여 표시)
@@ -421,8 +435,7 @@ export class UIScene extends Phaser.Scene {
     this.minimapContainer.add(this.minimapBoss);
     
     // 플레이어 위치 표시 (빨간 점) - 크기 키워서 가시성 향상
-    this.minimapPlayer = this.add.circle(0, 0, 6, 0xFF0000, 0.9);
-    this.minimapPlayer.setStrokeStyle(1, 0xFFFFFF);
+    this.minimapPlayer=this.add.triangle(0,0,0,12,6,0,12,12,0x5ceaff,1).setStrokeStyle(1,0xe5ffff);
     this.minimapContainer.add(this.minimapPlayer);
     
     // 포탈 표시를 위한 컨테이너
@@ -781,12 +794,17 @@ export class UIScene extends Phaser.Scene {
       finalY *= ratio;
     }
 
-    this.minimapPlayer.setPosition(finalX, finalY);
+    this.minimapPlayer.setPosition(finalX,finalY).setAngle(({up:0,right:90,down:180,left:270})[this.player.lastMoveDirection]??0);
     
     // 포탈 표시 업데이트
     if (this.renderedPortalMap !== gameScene.map || this.renderedPortalScale !== scale) {
       this.updateMinimapPortals(gameScene, scale, minimapRadius);
       this.minimapMapGraphics.clear();
+      const layer=gameScene.groundLayer?.layer?.data;
+      if(layer?.length){const rows=layer.length,cols=layer[0].length,tw=mapWidth*scale/cols,th=mapHeight*scale/rows;
+        const palette={2:0x4b8250,3:0x4b8250,4:0x4b8250,5:0x4b8250,14:0x8899a0,15:0x8899a0,16:0x8899a0,17:0x8899a0,18:0x4f8957,19:0x4f8957,20:0x4f8957,29:0xb49965,30:0xb49965,31:0xb49965,32:0xb49965};
+        for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){const tile=layer[row][col];if(tile?.index>0)this.minimapMapGraphics.fillStyle(palette[tile.index]??0x49684d,.82).fillRect(-mapWidth*scale/2+col*tw,-mapHeight*scale/2+row*th,tw+.05,th+.05);}
+      }
       if(gameScene.currentMap==='field'){
         let y=-80;
         for(const zone of FIELD_ZONES){const h=zone.end/64*160-80-y;this.minimapMapGraphics.fillStyle(zone.color,.24);this.minimapMapGraphics.fillRect(-80,y,160,h);y+=h;}
@@ -1139,12 +1157,13 @@ export class UIScene extends Phaser.Scene {
     slotUI.icon=state.id&&this.textures.exists(state.id)
       ?this.add.image(slotUI.x,slotUI.y,state.id).setDisplaySize(slotUI.size,slotUI.size)
       :this.add.rectangle(slotUI.x,slotUI.y,slotUI.size,slotUI.size,0x28323d);
-    slotUI.icon.setDepth(2).setAlpha(state.ready?1:.4).setVisible(!!state.id);
+    slotUI.icon.setAlpha(state.ready?1:.4).setVisible(!!state.id);
+    this.hotbarRoot.add(slotUI.icon);for(const object of [slotUI.cooldownOverlay,slotUI.cooldownText,slotUI.keyText,slotUI.lockText,slotUI.hit])this.hotbarRoot.bringToTop(object);
     slotUI.keyText.setDepth(12);
     slotUI.slot.setStrokeStyle(2,state.ready?0xcbb279:0x555e64);
     slotUI.lockText.setText(state.locked?'Lv.'+state.required:state.ready?'':'미장착');
     slotUI.lockText.setVisible(!!state.id&&!state.ready);
-    slotUI.cooldownOverlay.setDepth(5).setVisible(!!skill&&skill.currentCooldown>0);
+    slotUI.cooldownOverlay.setVisible(!!skill&&skill.currentCooldown>0);
     slotUI.cooldownText.setDepth(10);
   }
 

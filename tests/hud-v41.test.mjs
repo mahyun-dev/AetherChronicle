@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {hudLayout,pageItems} from '../src/ui/ChronicleLayout.js';
+test('HUD avoids portrait/minimap overlap and keeps controls in view',()=>{for(const [w,h] of [[320,568],[390,844],[844,390],[1024,600],[1280,720],[1920,1080]]){const l=hudLayout(w,h);assert.ok(8+510*l.hudScale<=l.mapX-98*l.mapScale);assert.ok(l.menuY+51*l.menuScale<=h);assert.ok(l.skillY-54*l.skillScale>=0);if(l.compact)assert.ok(l.skillY+48*l.skillScale<l.menuY-38*l.menuScale);}});
+test('quest pagination preserves access to every quest',()=>{const items=Array.from({length:17},(_,i)=>i);assert.deepEqual(Array.from({length:4},(_,i)=>pageItems(items,i,5).items).flat(),items);assert.equal(pageItems(items,99,5).index,3);});

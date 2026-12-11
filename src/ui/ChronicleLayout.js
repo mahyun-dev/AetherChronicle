@@ -19,3 +19,12 @@ export function inventoryIndices(slots,category){
  const gear=new Set(['weapon','helmet','armor','gloves','boots','belt','necklace','ring']);
  return slots.map((item,index)=>({item,index})).filter(({item})=>category==='all'||(item&&(category==='gear'?gear.has(item.type):category==='other'?!gear.has(item.type)&&!['consumable','material','quest'].includes(item.type):item.type===category))).map(({index})=>index);
 }
+
+export function hudLayout(w,h){
+ const compact=w<1250;
+ const mapScale=Math.min(1,Math.max(.48,w/760),Math.max(.48,h/560));
+ const hudScale=Math.min(1,Math.max(.20,(w-200*mapScale-24)/510),Math.max(.26,h/520));
+ const menuScale=Math.min(1,Math.max(.25,(w-20)/400),Math.max(.40,h/480));
+ const skillScale=Math.min(1,Math.max(.25,(w-24)/390),Math.max(.42,h/540));
+ return {compact,mapScale,hudScale,menuScale,skillScale,mapX:w-100*mapScale-5,mapY:100*mapScale+5,skillY:h-(compact?116*menuScale+54*skillScale:66*skillScale),menuY:h-60*menuScale,goldY:compact?8+166*hudScale+8:h-42};
+}

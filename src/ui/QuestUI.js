@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {panelSkin,skinRect,closeSkin,part} from './ChronicleTheme.js';
-import {frameTitleY} from './ChronicleLayout.js';
+import {frameTitleY,pageItems} from './ChronicleLayout.js';
 /**
  * QuestUI - 퀘스트 목록 UI
  */
@@ -58,7 +58,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     this.add(this.titleText);
     
     // 탭 (진행 중 / 완료 가능 / 가능 / 완료)
-    this.currentTab = 'active'; // active, completable, available, completed
+    this.questPage=0;this.currentTab = 'active'; // active, completable, available, completed
     this.createTabs(centerX, centerY, uiWidth, uiHeight);
     
     // 퀘스트 리스트 영역
@@ -77,6 +77,9 @@ export class QuestUI extends Phaser.GameObjects.Container {
     this.questItems = [];
     this.listHeading=this.scene.add.text(listX,listY-listHeight/2+25,'퀘스트 목록',{font:'bold 19px Arial',color:'#f6d99a'}).setOrigin(.5);this.add(this.listHeading);
     this.createQuestList(listX, centerY, uiWidth, uiHeight);
+    const navY=listY+listHeight/2-23;
+    this.pageLabel=this.scene.add.text(listX,navY,'1 / 1',{font:'bold 15px Arial',color:'#ffe1a4'}).setOrigin(.5);this.add(this.pageLabel);
+    this.pageNav=[-1,1].map(dir=>{const x=listX+dir*65,bg=skinRect(this.scene,this,x,navY,40,28,'dark_button');this.add(bg);this.add(this.scene.add.text(x,navY,dir<0?'‹':'›',{font:'bold 22px Arial',color:'#fff'}).setOrigin(.5));bg.setInteractive({useHandCursor:true}).on('pointerup',()=>{this.questPage+=dir;this.updateQuestList();});return {dir,bg};});
     
     // 퀘스트 상세 텍스트
     const detailFontSize=18;
@@ -177,7 +180,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
    * 탭 전환
    */
   switchTab(tabKey) {
-    this.currentTab = tabKey;
+    this.currentTab=tabKey;this.questPage=0;this.selectedQuest=null;this.selectedQuestIndex=-1;
     this.updateTabStyle();
     this.updateQuestList();
   }
@@ -258,7 +261,8 @@ export class QuestUI extends Phaser.GameObjects.Container {
   createButton(x, y, text, callback) {
     const container = this.scene.add.container(x, y);
     
-    const bg = skinRect(this.scene,container,0,0,100,40,'button');
+    const bg = skinRect(this.scene,container,0,0,100,40,'dark_button');
+    if(text==='수락'||text==='완료')bg.setRoyalState(true);
     bg.setInteractive({ useHandCursor: true });
     
     const buttonText = this.scene.add.text(0, 0, text, {
@@ -372,7 +376,11 @@ export class QuestUI extends Phaser.GameObjects.Container {
         break;
     }
     
+    const previousId=this.selectedQuest?.id;
     this.listHeading.setText('퀘스트 목록  ('+quests.length+')');
+    const result=pageItems(quests,this.questPage,this.questItems.length);this.questPage=result.index;quests=result.items;
+    this.pageLabel.setText((result.index+1)+' / '+result.pages);
+    for(const {dir,bg} of this.pageNav){const enabled=result.index+dir>=0&&result.index+dir<result.pages;bg.royalArt.setAlpha(enabled?1:.35);if(enabled)bg.setInteractive({useHandCursor:true});else bg.disableInteractive();}
     // 리스트 항목 업데이트
     this.questItems.forEach((item, index) => {
       if (index < quests.length) {
@@ -402,7 +410,7 @@ export class QuestUI extends Phaser.GameObjects.Container {
     
     // 첫 번째 퀘스트 선택
     if (quests.length > 0) {
-      this.selectQuest(0);
+      this.selectQuest(Math.max(0,quests.findIndex(q=>q.id===previousId)));
     } else {
       this.selectedQuest = null;
       this.selectedQuestIndex = -1;

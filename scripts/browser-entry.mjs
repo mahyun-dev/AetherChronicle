@@ -37,6 +37,13 @@ try {
    await page.screenshot({path:'ui-screenshots/'+key+'.png'});
    await page.evaluate(({key,close})=>window.game.scene.getScene('UIScene')[key][close](),{key,close});
  }
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForTimeout(400);
+ await page.evaluate(()=>{const u=window.game.scene.getScene('UIScene');if(u.menuRoot.y>844||u.hotbarRoot.y>844)throw Error('mobile HUD overflow');u.questUI.open();u.questUI.switchTab('all');});
+ await page.screenshot({path:'ui-screenshots/mobile-quest.png'});
+ await page.evaluate(()=>window.game.scene.getScene('UIScene').questUI.close());
+ await page.screenshot({path:'ui-screenshots/mobile-hud.png'});
+ await page.setViewportSize({width:1280,height:720});
  await page.waitForTimeout(500);if(errors.length)throw Error(errors.join('; '));
  await page.evaluate(()=>{const g=window.game.scene.getScene('GameScene');if(!g.saveGame(true))throw Error('save failed');});
  await page.reload();await menu();
