@@ -28,6 +28,13 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify new game and continue in Chromium
         run: node scripts/browser-entry.mjs
+      - name: Preserve real gameplay UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gameplay-ui-screenshots
+          path: ui-screenshots/
+          if-no-files-found: ignore
       - name: Stamp build
         run: |
           printf '%s\n' "$GITHUB_SHA" > dist/build-version.txt

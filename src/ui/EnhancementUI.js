@@ -586,7 +586,7 @@ export class EnhancementUI {
 
   updateInfoPanel() {
     if (!this.selectedEquipment) {
-      this.infoText.setText('강화할 장비와 강화석을 선택해주세요.\n\n장비 슬롯을 클릭하면 보유 장비를 확인할 수 있습니다.\n성공 확률과 필요한 재료는 선택한 장비에 따라 달라집니다.');
+      this.infoText.setFontSize(17).setText('강화할 장비와 강화석을 선택해주세요.\n\n장비 슬롯을 클릭하면 보유 장비를 확인할 수 있습니다.\n성공 확률과 필요한 재료는 선택한 장비에 따라 달라집니다.');
       return;
     }
 
@@ -617,13 +617,15 @@ export class EnhancementUI {
       text += `💥 실패 시 파괴 확률: ${destroyRate}%`;
     }
 
-    this.infoText.setText(text);
+    this.infoText.setFontSize(17).setText(text);
+    for(let size=17;size>12&&this.infoText.height>182;size--)this.infoText.setFontSize(size-1);
   }
 
   updateEnhanceButton() {
     if (!this.enhanceButton) return;
     const check = enhancementCheck(this.player, this.selectedEquipment, this.selectedEnhancementStone?.id);
     this.enhanceButton.setAlpha(check.ok ? 1 : 0.5);
+    this.enhanceButton.bg?.setRoyalState(check.ok);
   }
 
   attemptEnhance() {

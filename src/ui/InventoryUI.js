@@ -137,11 +137,13 @@ export class InventoryUI {
     closeBtn.on('pointerup',()=>this.close());
 
 
+    this.categoryButtons=new Map();
     const tabs=[['all','전체'],['gear','장비'],['consumable','소비'],['material','재료'],['other','기타'],['quest','퀘스트']];
     const tabW=(panelWidth-44)/tabs.length;
     tabs.forEach(([id,label],i)=>{
       const x=panelX-panelWidth/2+22+tabW*(i+.5),y=top+l.header-54;
       const btn=skinRect(this.scene,this.container,x,y,tabW-5,compact?25:34,'button');
+      this.container.add(btn);this.categoryButtons.set(id,btn);
       btn.setRoyalState(this.category===id);btn.setInteractive({useHandCursor:true}).on('pointerup',()=>{if(this.category===id)return;this.close();this.category=id;this.page=0;this.open();});
       this.container.add(this.scene.add.text(x,y,label,{font:`bold ${compact?11:16}px Arial`,color:'#f4e2b9'}).setOrigin(.5));
     });
@@ -150,7 +152,7 @@ export class InventoryUI {
     for(const [dir,mark] of [[-1,'‹'],[1,'›']]){
       const next=this.page+dir,enabled=next>=0&&next<pages;
       const x=panelX+dir*52,btn=skinRect(this.scene,this.container,x,pageY,30,24,'button');
-      btn.royalArt.setAlpha(enabled?1:.4);
+      this.container.add(btn);btn.royalArt.setAlpha(enabled?1:.4);
       this.container.add(this.scene.add.text(x,pageY,mark,{font:'bold 20px Arial',color:enabled?'#ffe3a0':'#888888'}).setOrigin(.5));
       if(enabled)btn.setInteractive({useHandCursor:true}).on('pointerup',()=>{this.close();this.page=next;this.open();});
     }
@@ -173,10 +175,10 @@ export class InventoryUI {
 
     // 퀵슬롯 UI 추가
     part(this.scene,this.container,'divider',panelX,bottom-l.footer+8,panelWidth-56,10);
-    this.createQuickSlots(panelX+ (compact?18:0),bottom-49);
+    this.createQuickSlots(panelX+ (compact?26:0),bottom-51);
 
     // 정보 텍스트
-    const infoText = this.scene.add.text(panelX, bottom-15, '우클릭: 사용 | Shift+클릭: 강화 | 드래그: 퀵슬롯 설정', {
+    const infoText = this.scene.add.text(panelX, bottom-23, '우클릭: 사용 | Shift+클릭: 강화 | 드래그: 퀵슬롯 설정', {
       font: `${compact?10:13}px Arial`,
       fill: '#e0cfae'
     });

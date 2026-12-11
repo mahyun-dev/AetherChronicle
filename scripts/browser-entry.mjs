@@ -1,6 +1,6 @@
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 const root=resolve('dist'),types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 const server=createServer(async(req,res)=>{try{const p=resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/\/$/,'/index.html'));if(!p.startsWith(root+'/'))throw Error('path');res.setHeader('Content-Type',types[extname(p)]||'application/octet-stream');res.end(await readFile(p));}catch{res.statusCode=404;res.end();}});
@@ -17,16 +17,26 @@ try {
  await page.waitForFunction(()=>window.game.scene.isActive('CharacterSelectScene'));
  await page.evaluate(()=>window.game.scene.getScene('CharacterSelectScene').startGame());
  await ready();
- await page.evaluate(()=>{
-   const ui=window.game.scene.getScene('UIScene');
-   for(const [key,open,close] of [['inventoryUI','open','close'],['equipmentUI','show','hide'],['questUI','open','close'],['statsUI','show','hide'],['enhancementUI','open','close']]){
-     const panel=ui[key];if(!panel)throw Error('missing '+key);
-     panel[open]();if(key==='questUI')panel.switchTab('available');
+ await mkdir('ui-screenshots',{recursive:true});
+ await page.screenshot({path:'ui-screenshots/00-hud.png'});
+ for(const [key,open,close] of [['inventoryUI','open','close'],['equipmentUI','show','hide'],['questUI','open','close'],['statsUI','show','hide'],['enhancementUI','open','close']]){
+   await page.evaluate(({key,open})=>{
+     const ui=window.game.scene.getScene('UIScene'),panel=ui[key];if(!panel)throw Error('missing '+key);
+     panel[open]();
+     if(key==='questUI')panel.switchTab('available');
+     if(key==='inventoryUI'){
+       const first=panel.container;
+       panel.categoryButtons.get('gear').emit('pointerup');
+       if(panel.category!=='gear'||panel.container===first||panel.slotButtons.some(({index})=>!['weapon','helmet','armor','gloves','boots','belt','necklace','ring'].includes(panel.inventory.slots[index]?.type)))throw Error('inventory filter failed');
+       panel.categoryButtons.get('all').emit('pointerup');
+     }
      const root=panel.container||panel;
      if(!root.visible)throw Error('panel did not open: '+key);
-     panel[close]();
-   }
- });
+   },{key,open});
+   await page.waitForTimeout(250);
+   await page.screenshot({path:'ui-screenshots/'+key+'.png'});
+   await page.evaluate(({key,close})=>window.game.scene.getScene('UIScene')[key][close](),{key,close});
+ }
  await page.waitForTimeout(500);if(errors.length)throw Error(errors.join('; '));
  await page.evaluate(()=>{const g=window.game.scene.getScene('GameScene');if(!g.saveGame(true))throw Error('save failed');});
  await page.reload();await menu();
